@@ -1,0 +1,3274 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F3EBDD">
+<title>一杯志 · 我的咖啡手账</title>
+<meta name="description" content="一杯志：把每天喝过的咖啡、口味和花费记成一本小账。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='32' fill='%232A1A12'/%3E%3Cpath d='M18 27h22v10a8 8 0 0 1-8 8h-6a8 8 0 0 1-8-8V27Z' fill='%23F6EDDF'/%3E%3Cpath d='M40 29h3a5 5 0 0 1 0 10h-3' fill='none' stroke='%23F6EDDF' stroke-width='3'/%3E%3Cpath d='M24 17c0-2 2-3 2-5M31 17c0-2 2-3 2-5' fill='none' stroke='%23F0A66B' stroke-width='2.5' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --paper: #F3EBDD;
+    --paper-light: #FBF7EF;
+    --ink: #261811;
+    --ink-soft: #6D594B;
+    --ink-faint: #948071;
+    --tomato: #C24F26;
+    --tomato-deep: #A33E1C;
+    --tomato-soft: rgba(194, 79, 38, .10);
+    --accent-light: #F0A66B;
+    --espresso: #2A1A12;
+    --cream: #F6EDDF;
+    --cream-soft: rgba(246, 237, 223, .64);
+    --line: rgba(38, 24, 17, .13);
+    --line-strong: rgba(38, 24, 17, .24);
+    --green: #526B44;
+    --green-bg: #E7EFE0;
+    --shadow-card: 0 10px 30px -24px rgba(38, 24, 17, .38);
+    --shadow-lift: 0 26px 46px -28px rgba(38, 24, 17, .42);
+    --font-display: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", "Songti SC", "STSong", "Source Han Serif SC", "Noto Serif CJK SC", "SimSun", serif;
+    --font-body: "Avenir Next", "Optima", "Candara", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    --font-num: "Bodoni 72", "Didot", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 90px; }
+  html.modal-open { overflow: hidden; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    overflow-x: hidden;
+    color: var(--ink);
+    font-family: var(--font-body);
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    background:
+      radial-gradient(1100px 600px at 88% -8%, rgba(213, 153, 95, .20), transparent 60%),
+      radial-gradient(800px 500px at -8% 28%, rgba(168, 92, 50, .09), transparent 60%),
+      var(--paper);
+  }
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    pointer-events: none;
+    opacity: .05;
+    mix-blend-mode: multiply;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.55'/%3E%3C/svg%3E");
+    background-size: 180px 180px;
+  }
+  a { color: inherit; text-decoration: none; }
+  button, input, textarea, select { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  svg { display: block; }
+  [hidden] { display: none !important; }
+  ::selection { background: var(--tomato); color: #FFF7EC; }
+  :focus-visible { outline: 2px solid var(--tomato); outline-offset: 3px; }
+  .sr-only {
+    position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+    overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+  }
+  .skip-link {
+    position: fixed; top: 10px; left: 10px; z-index: 200;
+    padding: 9px 14px; border-radius: 9px;
+    background: var(--ink); color: var(--cream); font-size: .82rem;
+    transform: translateY(-150%); transition: transform .2s ease;
+  }
+  .skip-link:focus { transform: translateY(0); }
+
+  /* ---------- header ---------- */
+  .site-header {
+    position: sticky; top: 0; z-index: 80;
+    background: rgba(243, 235, 221, .84);
+    -webkit-backdrop-filter: blur(16px) saturate(1.1);
+    backdrop-filter: blur(16px) saturate(1.1);
+    border-bottom: 1px solid rgba(38, 24, 17, .08);
+  }
+  .header-inner {
+    max-width: 1200px; margin: 0 auto; padding: 13px 28px;
+    display: flex; align-items: center; gap: 32px;
+  }
+  .brand { display: inline-flex; align-items: center; gap: 11px; flex-shrink: 0; border-radius: 999px; }
+  .brand-mark {
+    width: 38px; height: 38px; border-radius: 50%; flex-shrink: 0;
+    display: grid; place-items: center;
+    background: var(--espresso); color: var(--cream);
+    box-shadow: inset 0 0 0 1px rgba(246, 237, 223, .16);
+  }
+  .brand-mark svg { width: 22px; height: 22px; }
+  .brand-text { display: flex; flex-direction: column; gap: 2px; line-height: 1; }
+  .brand-text strong {
+    font-family: var(--font-display); font-size: 1.28rem; font-weight: 700;
+    letter-spacing: .14em; color: var(--ink);
+  }
+  .brand-text small { font-size: .5rem; font-weight: 600; letter-spacing: .2em; color: var(--ink-soft); }
+  .site-nav { display: flex; align-items: center; gap: 26px; margin-left: 18px; }
+  .site-nav a {
+    position: relative; padding: 6px 0;
+    font-size: .84rem; letter-spacing: .12em; color: var(--ink-soft);
+    transition: color .25s;
+  }
+  .site-nav a::after {
+    content: ""; position: absolute; left: 0; right: 100%; bottom: 0;
+    height: 1px; background: var(--ink);
+    transition: right .3s cubic-bezier(.2, .8, .2, 1);
+  }
+  .site-nav a:hover { color: var(--ink); }
+  .site-nav a:hover::after { right: 0; }
+  .header-tools { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+  .header-date {
+    padding-right: 18px; border-right: 1px solid var(--line);
+    font-family: var(--font-num); font-size: .88rem; letter-spacing: .1em;
+    color: var(--ink-soft); white-space: nowrap;
+  }
+  .add-btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 9px 16px 9px 12px; border-radius: 999px;
+    border: 1px solid var(--ink); background: transparent; color: var(--ink);
+    font-size: .82rem; font-weight: 600; letter-spacing: .08em; white-space: nowrap;
+    transition: background .25s, color .25s, transform .25s;
+  }
+  .add-btn svg { width: 15px; height: 15px; transition: transform .3s; }
+  .add-btn:hover { background: var(--ink); color: var(--cream); transform: translateY(-1px); }
+  .add-btn:hover svg { transform: rotate(90deg); }
+  .add-btn-primary { background: var(--ink); color: var(--cream); border-color: var(--ink); }
+  .add-btn-primary:hover { background: var(--tomato-deep); border-color: var(--tomato-deep); color: var(--cream); }
+  .add-btn-primary:hover svg { transform: none; }
+  .add-btn:disabled, .btn-solid:disabled, .btn-outline:disabled { opacity: .5; cursor: not-allowed; transform: none; }
+
+  /* ---------- layout ---------- */
+  .page { position: relative; z-index: 1; width: 100%; max-width: 1200px; margin: 0 auto; padding: 0 28px; }
+
+  /* ---------- hero ---------- */
+  .hero {
+    display: grid; grid-template-columns: minmax(0, 1.02fr) minmax(390px, .88fr);
+    gap: clamp(34px, 5.2vw, 72px); align-items: center;
+    min-height: 620px; padding: 54px 0 48px;
+  }
+  .hero-copy { position: relative; min-width: 0; }
+  .hero-copy::before {
+    content: ""; position: absolute; z-index: -1; pointer-events: none;
+    width: 280px; height: 280px; top: -90px; left: -120px;
+    border-radius: 50%; border: 26px solid rgba(194, 79, 38, .055);
+  }
+  .eyebrow {
+    display: flex; align-items: center; flex-wrap: wrap; gap: 10px;
+    margin: 0 0 22px;
+    font-size: .72rem; font-weight: 600; letter-spacing: .2em;
+    color: var(--ink-soft); text-transform: uppercase;
+  }
+  .eyebrow-dot {
+    width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0;
+    background: var(--tomato); box-shadow: 0 0 0 4px var(--tomato-soft);
+  }
+  .eyebrow-vol {
+    margin-left: 8px; padding: 4px 9px; border: 1px solid var(--line-strong);
+    border-radius: 999px; font-family: var(--font-num); font-size: .68rem;
+    letter-spacing: .1em; color: var(--tomato-deep); line-height: 1.2;
+  }
+  .hero h1 {
+    margin: 0 0 24px;
+    font-family: var(--font-display); font-weight: 700;
+    font-size: clamp(3rem, 6.1vw, 5.2rem); line-height: 1.13; letter-spacing: -.02em;
+    color: var(--ink);
+  }
+  .hero h1 em { position: relative; display: inline-block; font-style: normal; color: var(--tomato); white-space: nowrap; }
+  .scribble {
+    position: absolute; left: 2%; bottom: -.16em; width: 96%; height: .22em;
+    color: var(--tomato); opacity: .55; overflow: visible; pointer-events: none;
+  }
+  .hero-lede {
+    max-width: 31em; margin: 0 0 32px;
+    font-size: 1rem; line-height: 1.95; letter-spacing: .01em; color: var(--ink-soft);
+  }
+  .hero-actions { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 16px 18px; }
+  .cta {
+    display: inline-flex; align-items: center; gap: 12px;
+    padding: 14px 22px 14px 26px; border-radius: 999px;
+    border: 1px solid transparent; background: var(--espresso);
+    color: var(--cream);
+    font-size: .88rem; font-weight: 600; letter-spacing: .12em;
+    box-shadow: 0 16px 30px -18px rgba(42, 26, 18, .7);
+    transition: transform .3s cubic-bezier(.2, .8, .2, 1), background .3s, box-shadow .3s;
+  }
+  .cta svg { width: 17px; height: 17px; transition: transform .3s; }
+  .cta:hover { background: var(--tomato-deep); transform: translateY(-2px); box-shadow: 0 22px 34px -18px rgba(163, 62, 28, .65); }
+  .cta:hover svg { transform: translateX(4px); }
+  .cta-secondary { padding: 14px 22px; background: transparent; color: var(--ink); border-color: var(--line-strong); box-shadow: none; }
+  .cta-secondary:hover { background: rgba(38, 24, 17, .05); color: var(--ink); border-color: var(--ink); box-shadow: none; }
+  .cta-secondary:hover svg { transform: translateX(4px); }
+  .hero-numbers { display: flex; gap: 26px; margin: 0; }
+  .hero-numbers div { display: flex; flex-direction: column; gap: 4px; }
+  .hero-numbers dt { font-size: .72rem; letter-spacing: .12em; color: var(--ink-faint); }
+  .hero-numbers dd {
+    margin: 0; display: flex; align-items: baseline; gap: 4px;
+    font-family: var(--font-num); font-size: 1.95rem; line-height: 1; letter-spacing: -.02em; color: var(--ink);
+  }
+  .hero-numbers dd small { font-family: var(--font-body); font-size: .8rem; font-weight: 500; letter-spacing: .04em; color: var(--ink-soft); }
+
+  .hero-visual { position: relative; min-width: 0; }
+  .cup-card {
+    position: relative; overflow: hidden;
+    padding: 22px 24px 24px; border-radius: 30px 30px 10px 30px;
+    background:
+      radial-gradient(120% 90% at 84% 4%, rgba(213, 128, 64, .34) 0%, rgba(213, 128, 64, 0) 46%),
+      linear-gradient(155deg, #372419 0%, #281811 52%, #1D110C 100%);
+    color: var(--cream); border: 1px solid rgba(246, 237, 223, .14);
+    box-shadow: 0 34px 70px -34px rgba(38, 24, 17, .72), inset 0 1px 0 rgba(246, 237, 223, .1);
+  }
+  .cup-card::after {
+    content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+    background-image:
+      linear-gradient(rgba(246, 237, 223, .035) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(246, 237, 223, .035) 1px, transparent 1px);
+    background-size: 44px 44px;
+    -webkit-mask-image: linear-gradient(180deg, rgba(0, 0, 0, .7), transparent 70%);
+    mask-image: linear-gradient(180deg, rgba(0, 0, 0, .7), transparent 70%);
+  }
+  .cup-card > * { position: relative; z-index: 1; }
+  .cup-card-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .cup-badge { display: inline-flex; align-items: center; gap: 8px; font-size: .7rem; font-weight: 600; letter-spacing: .18em; color: rgba(246, 237, 223, .76); }
+  .cup-badge i { width: 6px; height: 6px; border-radius: 50%; background: var(--accent-light); animation: pulse 2.4s ease-in-out infinite; }
+  .cup-no { font-family: var(--font-num); font-size: .82rem; letter-spacing: .1em; color: rgba(246, 237, 223, .55); }
+  .cup-no b { font-size: .95rem; font-weight: 500; color: var(--cream); }
+  .cup-stage { position: relative; isolation: isolate; display: grid; place-items: center; height: 320px; margin: 4px -6px 2px; }
+  .stage-index {
+    position: absolute; left: 0; bottom: 4px; z-index: 0;
+    font-family: var(--font-num); font-size: clamp(8.5rem, 11vw, 10.4rem); line-height: .8; letter-spacing: -.07em;
+    color: transparent; -webkit-text-stroke: 1px rgba(246, 237, 223, .16);
+    pointer-events: none; user-select: none;
+  }
+  .cup-svg { position: relative; z-index: 2; width: min(100%, 372px); height: auto; filter: drop-shadow(0 20px 24px rgba(0, 0, 0, .28)); }
+  .steam path { transform-box: fill-box; transform-origin: 50% 100%; animation: steam 5.5s ease-in-out infinite; }
+  .steam path:nth-child(2) { animation-delay: -1.8s; }
+  .steam path:nth-child(3) { animation-delay: -3.2s; }
+  .seal { position: absolute; z-index: 3; top: 6px; right: -2px; width: 98px; height: 98px; color: rgba(246, 237, 223, .68); pointer-events: none; animation: spin 32s linear infinite; }
+  .seal svg { width: 100%; height: 100%; overflow: visible; }
+  .seal-text { font-family: var(--font-body); font-size: 8.2px; font-weight: 600; letter-spacing: 1.65px; fill: currentColor; }
+  .cup-card-foot {
+    display: flex; align-items: flex-end; justify-content: space-between; gap: 18px;
+    padding-top: 17px; border-top: 1px dashed rgba(246, 237, 223, .18);
+  }
+  .cup-main { min-width: 0; }
+  .cup-brand { margin: 0 0 7px; overflow: hidden; font-size: .74rem; letter-spacing: .1em; color: rgba(246, 237, 223, .6); white-space: nowrap; text-overflow: ellipsis; }
+  .cup-title {
+    display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin: 0;
+    font-family: var(--font-display); font-weight: 600; line-height: 1.15; letter-spacing: .01em;
+    font-size: clamp(1.6rem, 2.4vw, 1.95rem); color: var(--cream);
+  }
+  .cup-title span {
+    padding: 3px 9px; border: 1px solid rgba(246, 237, 223, .24); border-radius: 999px;
+    font-family: var(--font-body); font-size: .68rem; font-weight: 500; line-height: 1.4;
+    letter-spacing: .08em; color: rgba(246, 237, 223, .78);
+  }
+  .cup-price { flex-shrink: 0; text-align: right; }
+  .cup-price span { display: block; margin-bottom: 5px; font-size: .66rem; letter-spacing: .16em; color: rgba(246, 237, 223, .58); }
+  .cup-price strong { font-family: var(--font-num); font-size: 1.9rem; font-weight: 500; line-height: 1; letter-spacing: -.01em; color: var(--cream); white-space: nowrap; }
+  .cup-specs { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 14px; }
+  .cup-time { margin: 11px 0 0; font-size: .68rem; line-height: 1.5; letter-spacing: .08em; color: rgba(246, 237, 223, .48); }
+  .spec-pill {
+    padding: 5px 10px; border: 1px solid rgba(246, 237, 223, .17); border-radius: 999px;
+    background: rgba(246, 237, 223, .06);
+    font-size: .72rem; line-height: 1.3; letter-spacing: .03em; color: rgba(246, 237, 223, .82); white-space: nowrap;
+  }
+  .spec-pill-accent { background: var(--accent-light); border-color: transparent; color: #2B1A11; font-weight: 700; }
+  .cup-card-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; min-height: 430px; padding: 48px 28px; text-align: center; }
+  .cup-card-empty h2 { margin: 0; font-family: var(--font-display); font-size: 2rem; font-weight: 600; color: var(--cream); }
+  .cup-card-empty p { margin: 0; font-size: .88rem; color: rgba(246, 237, 223, .65); }
+
+  /* ---------- stats ---------- */
+  .stats-band {
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+    margin-bottom: clamp(70px, 9vw, 110px); overflow: hidden;
+    border: 1px solid var(--line); border-radius: 22px;
+    background: rgba(252, 247, 238, .78);
+    box-shadow: 0 30px 60px -44px rgba(36, 24, 18, .45);
+  }
+  .stat { min-width: 0; padding: 24px 28px; }
+  .stat + .stat { border-left: 1px dashed rgba(38, 24, 17, .18); }
+  .stat-label { display: block; margin-bottom: 10px; font-size: .8rem; letter-spacing: .1em; color: var(--ink-soft); }
+  .stat-value { display: flex; align-items: baseline; gap: 5px; }
+  .stat-value strong {
+    font-family: var(--font-num); font-size: clamp(1.9rem, 3vw, 2.75rem);
+    font-weight: 500; line-height: 1; letter-spacing: -.03em; color: var(--ink); white-space: nowrap;
+  }
+  .stat-value small { font-family: var(--font-body); font-size: .8rem; font-weight: 500; letter-spacing: .04em; color: var(--ink-soft); }
+  .stat-accent .stat-value strong { color: var(--tomato); }
+
+  /* ---------- journal ---------- */
+  .journal { padding-bottom: 10px; }
+  .section-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; margin-bottom: 28px; }
+  .section-kicker, .side-kicker, .form-kicker {
+    margin: 0 0 7px; font-size: .66rem; font-weight: 700; letter-spacing: .2em; color: var(--tomato-deep);
+  }
+  .section-head h2 {
+    margin: 0; font-family: var(--font-display); font-weight: 700;
+    font-size: clamp(2.2rem, 4vw, 3.25rem); line-height: 1.08; letter-spacing: -.015em; color: var(--ink);
+  }
+  .section-note { margin: 0 0 7px; font-size: .8rem; letter-spacing: .06em; color: var(--ink-soft); white-space: nowrap; }
+  .journal-layout { display: grid; grid-template-columns: minmax(0, 1fr) 326px; gap: 34px; align-items: start; }
+  .journal-main { min-width: 0; }
+
+  .filters { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 18px; margin-bottom: 24px; }
+  .filter-chips { display: flex; align-items: center; gap: 8px; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 6px; padding: 8px 15px;
+    border: 1px solid var(--line); border-radius: 999px;
+    background: rgba(251, 247, 239, .5); color: var(--ink-soft);
+    font-size: .8rem; letter-spacing: .04em; white-space: nowrap;
+    transition: background .25s, color .25s, border-color .25s, transform .25s;
+  }
+  .chip span { font-family: var(--font-num); font-size: .76rem; opacity: .7; }
+  .chip:hover { border-color: var(--line-strong); color: var(--ink); transform: translateY(-1px); }
+  .chip[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--cream); }
+  .chip[aria-pressed="true"] span { opacity: .75; }
+  .search-box {
+    display: flex; align-items: center; gap: 8px; width: 230px; max-width: 100%;
+    padding: 7px 2px; border-bottom: 1px solid var(--line-strong);
+    transition: border-color .25s;
+  }
+  .search-box:focus-within { border-color: var(--ink); }
+  .search-box svg { width: 16px; height: 16px; flex-shrink: 0; color: var(--ink-soft); }
+  .search-box input { width: 100%; padding: 0; border: 0; background: transparent; font-size: .84rem; color: var(--ink); outline: none; }
+  .search-box input::placeholder { color: var(--ink-faint); }
+
+  .timeline { min-height: 80px; }
+  .month-label {
+    display: flex; align-items: center; gap: 14px; margin: 0 0 16px;
+    font-family: var(--font-display); font-style: italic; font-size: .92rem;
+    letter-spacing: .04em; color: var(--ink-soft);
+  }
+  .month-label:not(:first-child) { margin-top: 30px; }
+  .month-label i { flex: 1; height: 1px; background-image: linear-gradient(90deg, var(--line-strong) 33%, transparent 0); background-size: 8px 1px; background-repeat: repeat-x; }
+  .entry { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 16px; align-items: start; margin-bottom: 20px; }
+  .entry-date { display: flex; flex-direction: column; align-items: center; padding-top: 8px; text-align: center; line-height: 1; }
+  .entry-day { font-family: var(--font-num); font-size: 2.85rem; letter-spacing: -.05em; color: var(--ink); }
+  .entry-week { margin-top: 7px; font-size: .74rem; letter-spacing: .1em; color: var(--ink-soft); }
+  .entry-year { margin-top: 5px; font-family: var(--font-num); font-size: .68rem; letter-spacing: .05em; color: var(--ink-faint); }
+  .entry-card {
+    appearance: none; -webkit-appearance: none; width: 100%;
+    display: grid; grid-template-columns: 92px minmax(0, 1fr) auto; gap: 20px; align-items: center;
+    padding: 17px 18px; border: 1px solid var(--line); border-radius: 22px;
+    background: rgba(251, 247, 239, .88); color: var(--ink); text-align: left;
+    box-shadow: var(--shadow-card);
+    transition: transform .32s cubic-bezier(.2, .8, .2, 1), box-shadow .32s, border-color .32s, background .32s;
+  }
+  .entry-card:hover { transform: translateY(-3px); border-color: var(--line-strong); background: var(--paper-light); box-shadow: var(--shadow-lift); }
+  .entry-card:active { transform: translateY(-1px); }
+  .entry-thumb {
+    position: relative; display: grid; place-items: center; flex-shrink: 0;
+    width: 92px; height: 92px; overflow: hidden; border: 1px solid rgba(38, 24, 17, .08); border-radius: 17px;
+    background: radial-gradient(120% 100% at 25% 14%, #F9EAD4 0%, #EFD5B3 55%, #E4C092 100%);
+  }
+  .entry-thumb::after { content: ""; position: absolute; inset: 0; background: linear-gradient(135deg, rgba(255, 255, 255, .35), transparent 45%); pointer-events: none; }
+  .entry-thumb svg { position: relative; z-index: 1; width: 76px; height: 76px; }
+  .entry-no { position: absolute; z-index: 2; top: 7px; left: 9px; font-family: var(--font-num); font-size: .54rem; font-weight: 600; letter-spacing: .08em; color: rgba(38, 24, 17, .56); }
+  .entry-body { display: block; min-width: 0; }
+  .entry-topline { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 8px; margin-bottom: 7px; font-size: .76rem; line-height: 1.4; letter-spacing: .05em; color: var(--ink-soft); }
+  .entry-brand { font-weight: 700; letter-spacing: .06em; color: var(--ink); }
+  .entry-dot { width: 3px; height: 3px; border-radius: 50%; flex-shrink: 0; background: var(--ink-faint); }
+  .entry-status {
+    display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; border-radius: 999px;
+    background: var(--green-bg); color: var(--green); font-size: .66rem; font-weight: 600; letter-spacing: .06em;
+  }
+  .entry-status::before { content: ""; width: 4px; height: 4px; border-radius: 50%; background: currentColor; }
+  .entry-title {
+    display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 7px;
+    font-family: var(--font-display); font-size: 1.58rem; font-weight: 700; line-height: 1.2;
+    letter-spacing: -.005em; color: var(--ink);
+  }
+  .entry-size {
+    padding: 3px 8px; border: 1px solid var(--line-strong); border-radius: 999px;
+    font-family: var(--font-body); font-size: .67rem; font-weight: 500; line-height: 1.3;
+    letter-spacing: .06em; color: var(--ink-soft);
+  }
+  .entry-specs { display: block; font-size: .84rem; line-height: 1.7; letter-spacing: .01em; color: var(--ink-soft); overflow-wrap: anywhere; }
+  .entry-foot { display: flex; align-items: center; flex-wrap: wrap; gap: 7px 10px; margin-top: 11px; font-size: .73rem; line-height: 1.4; color: var(--ink-faint); }
+  .entry-time { display: inline-flex; align-items: center; gap: 5px; letter-spacing: .03em; }
+  .entry-time svg { width: 13px; height: 13px; flex-shrink: 0; }
+  .entry-platform { padding-left: 10px; border-left: 1px solid var(--line); letter-spacing: .05em; color: var(--ink-soft); }
+  .entry-saved {
+    display: inline-flex; align-items: center; margin-left: auto; padding: 3px 8px; border-radius: 999px;
+    background: var(--tomato-soft); color: var(--tomato-deep); font-size: .68rem; font-weight: 700; letter-spacing: .03em; white-space: nowrap;
+  }
+  .entry-price {
+    display: flex; flex-direction: column; align-items: flex-end; min-width: 128px;
+    padding-left: 22px; border-left: 1px dashed var(--line-strong); text-align: right;
+  }
+  .price-label { margin-bottom: 4px; font-size: .68rem; letter-spacing: .16em; color: var(--ink-faint); }
+  .entry-price strong { font-family: var(--font-num); font-size: 1.8rem; font-weight: 500; line-height: 1; letter-spacing: -.02em; color: var(--ink); white-space: nowrap; }
+  .entry-price s { margin-top: 5px; font-family: var(--font-num); font-size: .8rem; color: var(--ink-faint); text-decoration-thickness: 1px; }
+  .entry-more { display: inline-flex; align-items: center; gap: 4px; margin-top: 10px; font-size: .68rem; letter-spacing: .06em; color: var(--ink-soft); transition: color .25s; }
+  .entry-more svg { width: 12px; height: 12px; transition: transform .25s; }
+  .entry-card:hover .entry-more { color: var(--tomato-deep); }
+  .entry-card:hover .entry-more svg { transform: translateX(3px); }
+
+  .empty-state {
+    display: flex; flex-direction: column; align-items: center; padding: 48px 24px; text-align: center;
+    border: 1px dashed var(--line-strong); border-radius: 22px; background: rgba(251, 247, 239, .5);
+  }
+  .empty-icon { display: grid; place-items: center; width: 64px; height: 64px; margin-bottom: 16px; border-radius: 50%; background: var(--tomato-soft); color: var(--tomato-deep); }
+  .empty-icon svg { width: 30px; height: 30px; }
+  .empty-state h3 { margin: 0 0 8px; font-family: var(--font-display); font-size: 1.5rem; font-weight: 700; }
+  .empty-state p { margin: 0 0 20px; font-size: .86rem; line-height: 1.7; color: var(--ink-soft); }
+  .empty-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+
+  /* ---------- buttons ---------- */
+  .btn-solid, .btn-outline, .btn-ghost, .btn-danger {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    padding: 11px 20px; border: 1px solid transparent; border-radius: 999px;
+    font-size: .82rem; font-weight: 600; letter-spacing: .06em; white-space: nowrap;
+    transition: background .25s, color .25s, border-color .25s, transform .25s;
+  }
+  .btn-solid { background: var(--espresso); border-color: var(--espresso); color: var(--cream); }
+  .btn-solid:hover { background: var(--tomato-deep); border-color: var(--tomato-deep); transform: translateY(-1px); }
+  .btn-outline { background: transparent; border-color: var(--line-strong); color: var(--ink); }
+  .btn-outline:hover { background: rgba(38, 24, 17, .04); border-color: var(--ink); }
+  .btn-ghost { background: transparent; border-color: transparent; color: var(--ink-soft); }
+  .btn-ghost:hover { background: rgba(38, 24, 17, .05); color: var(--ink); }
+  .btn-danger { background: transparent; border-color: rgba(194, 79, 38, .28); color: var(--tomato-deep); }
+  .btn-danger:hover { background: var(--tomato-soft); border-color: rgba(194, 79, 38, .5); }
+  .btn-small { padding: 7px 14px; font-size: .74rem; }
+
+  /* ---------- side cards ---------- */
+  .journal-side { min-width: 0; }
+  .side-card {
+    position: relative; margin-bottom: 18px; padding: 22px;
+    border: 1px solid var(--line); border-radius: 22px;
+    background: rgba(251, 247, 239, .72);
+    box-shadow: 0 14px 34px -30px rgba(38, 24, 17, .45);
+  }
+  .side-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+  .side-head h3 { margin: 0; font-family: var(--font-display); font-size: 1.45rem; font-weight: 700; line-height: 1.15; letter-spacing: .01em; }
+  .side-kicker { margin-bottom: 5px; font-family: var(--font-body); font-size: .58rem; font-weight: 700; letter-spacing: .2em; }
+  .bill-card {
+    overflow: hidden; color: var(--cream);
+    background:
+      radial-gradient(110% 90% at 88% 0%, rgba(213, 128, 64, .26) 0%, rgba(213, 128, 64, 0) 48%),
+      linear-gradient(155deg, #342217 0%, #261711 62%, #1D110C 100%);
+    border-color: rgba(246, 237, 223, .13);
+    box-shadow: 0 30px 56px -34px rgba(38, 24, 17, .7);
+  }
+  .bill-card .side-kicker { color: var(--accent-light); }
+  .bill-card .side-head h3 { color: var(--cream); }
+  .bill-ring {
+    --paid-deg: 162deg;
+    position: relative; display: grid; place-items: center;
+    width: 174px; height: 174px; margin: 20px auto 14px; border-radius: 50%;
+    background: conic-gradient(var(--accent-light) 0deg var(--paid-deg), rgba(246, 237, 223, .15) var(--paid-deg) 360deg);
+    filter: drop-shadow(0 8px 16px rgba(0, 0, 0, .2));
+  }
+  .bill-ring::before {
+    content: ""; position: absolute; inset: 15px; border-radius: 50%;
+    background: radial-gradient(circle at 50% 35%, #372419 0%, #25160F 80%);
+    box-shadow: inset 0 0 0 1px rgba(246, 237, 223, .08);
+  }
+  .bill-ring-center { position: relative; z-index: 1; text-align: center; }
+  .bill-ring-center span { display: block; margin-bottom: 6px; font-size: .62rem; letter-spacing: .2em; color: rgba(246, 237, 223, .58); }
+  .bill-ring-center strong { font-family: var(--font-num); font-size: 1.78rem; font-weight: 500; line-height: 1; letter-spacing: -.02em; color: var(--cream); white-space: nowrap; }
+  .bill-caption { margin: 0 0 18px; text-align: center; font-size: .72rem; letter-spacing: .08em; color: rgba(246, 237, 223, .6); }
+  .bill-legend { display: grid; gap: 10px; margin: 0; padding: 16px 0 0; border-top: 1px dashed rgba(246, 237, 223, .18); list-style: none; }
+  .bill-legend li { display: flex; align-items: center; gap: 9px; font-size: .78rem; letter-spacing: .03em; color: rgba(246, 237, 223, .72); }
+  .bill-legend strong { margin-left: auto; font-family: var(--font-num); font-size: .92rem; font-weight: 500; letter-spacing: .01em; color: var(--cream); }
+  .legend-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+  .dot-paid { background: var(--accent-light); }
+  .dot-saved { background: rgba(246, 237, 223, .34); }
+  .dot-total { background: rgba(246, 237, 223, .7); }
+  .taste-card .tag-cloud { display: flex; flex-wrap: wrap; gap: 8px; min-height: 44px; }
+  .tag-chip {
+    display: inline-flex; align-items: center; gap: 5px; padding: 6px 11px;
+    border: 1px solid rgba(38, 24, 17, .07); border-radius: 9px;
+    background: rgba(38, 24, 17, .055);
+    font-size: .78rem; line-height: 1.3; letter-spacing: .02em; color: var(--ink-soft);
+  }
+  .tag-chip b { font-family: var(--font-num); font-size: .72rem; font-weight: 500; color: var(--ink-faint); }
+  .tag-chip-top { border-color: rgba(194, 79, 38, .16); background: var(--tomato-soft); color: var(--tomato-deep); }
+  .tag-chip-top b { color: var(--tomato-deep); opacity: .75; }
+  .side-empty { margin: 0; font-size: .82rem; line-height: 1.7; color: var(--ink-soft); }
+  .data-card { background: rgba(251, 247, 239, .5); }
+  .save-status {
+    display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0;
+    padding: 4px 9px; border-radius: 999px; background: var(--green-bg); color: var(--green);
+    font-size: .66rem; font-weight: 600; letter-spacing: .05em; white-space: nowrap;
+  }
+  .save-status i { width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+  .save-status.is-warn { background: rgba(194, 79, 38, .12); color: var(--tomato-deep); }
+  .data-copy { margin: 0 0 15px; font-size: .8rem; line-height: 1.8; color: var(--ink-soft); }
+  .data-actions { display: flex; flex-wrap: wrap; gap: 9px; }
+  .data-actions .btn-outline { flex: 1; padding: 9px 12px; font-size: .76rem; }
+
+  /* ---------- footer ---------- */
+  .site-footer {
+    position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
+    gap: 14px 24px; width: 100%; max-width: 1200px; margin: 64px auto 0; padding: 22px 28px 36px;
+    border-top: 1px solid var(--line);
+    font-size: .74rem; letter-spacing: .04em; color: var(--ink-faint);
+  }
+  .site-footer p { margin: 0; line-height: 1.6; }
+
+  /* ---------- dialogs ---------- */
+  .order-dialog, .entry-dialog, .vision-dialog {
+    width: min(560px, calc(100vw - 24px)); max-width: none; max-height: none;
+    margin: auto; padding: 0; overflow: visible;
+    border: 0; background: transparent; color: var(--ink);
+  }
+  .vision-dialog { width: min(660px, calc(100vw - 24px)); }
+  .order-dialog:focus, .order-dialog:focus-visible,
+  .entry-dialog:focus, .entry-dialog:focus-visible,
+  .vision-dialog:focus, .vision-dialog:focus-visible { outline: none; }
+  .order-dialog::backdrop, .entry-dialog::backdrop, .vision-dialog::backdrop {
+    background: rgba(20, 12, 8, .6);
+    -webkit-backdrop-filter: blur(5px);
+    backdrop-filter: blur(5px);
+  }
+  .order-dialog[open], .entry-dialog[open], .vision-dialog[open] { animation: dialog-in .32s cubic-bezier(.2, .8, .2, 1) both; }
+  .dialog-panel, .entry-form, .vision-panel {
+    padding: 24px 26px 20px; border: 1px solid rgba(38, 24, 17, .1); border-radius: 26px;
+    background: var(--paper-light); box-shadow: 0 34px 80px -20px rgba(0, 0, 0, .5);
+    max-height: calc(100vh - 24px); max-height: calc(100dvh - 24px);
+    overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+  }
+  .vision-panel { padding: 26px 26px 22px; }
+  .dialog-panel:focus, .dialog-panel:focus-visible,
+  .entry-form:focus, .entry-form:focus-visible,
+  .vision-panel:focus, .vision-panel:focus-visible { outline: none; }
+  .receipt-head, .form-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+  .receipt-kicker {
+    margin: 0 0 8px; font-size: .63rem; font-weight: 700; letter-spacing: .17em; color: var(--tomato-deep);
+  }
+  .receipt-kicker span { margin-left: 6px; color: var(--ink-soft); }
+  .receipt-head h2, .form-head h2 {
+    margin: 0 0 6px; font-family: var(--font-display); font-weight: 700;
+    font-size: 2rem; line-height: 1.15; letter-spacing: -.01em;
+  }
+  .receipt-head h2 span {
+    margin-left: 6px; padding: 3px 8px; border: 1px solid var(--line-strong); border-radius: 999px;
+    font-family: var(--font-body); font-size: .7rem; font-weight: 500; line-height: 1.3;
+    letter-spacing: .06em; color: var(--ink-soft); vertical-align: middle;
+  }
+  .receipt-brandline { margin: 0; font-size: .84rem; letter-spacing: .05em; color: var(--ink-soft); }
+  .dialog-close {
+    display: grid; place-items: center; flex-shrink: 0;
+    width: 38px; height: 38px; border: 1px solid var(--line); border-radius: 50%;
+    background: transparent; color: var(--ink-soft);
+    transition: background .25s, color .25s, transform .25s, border-color .25s;
+  }
+  .dialog-close svg { width: 16px; height: 16px; }
+  .dialog-close:hover { background: var(--ink); border-color: var(--ink); color: var(--cream); transform: rotate(90deg); }
+  .receipt-tags { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 13px; }
+  .receipt-tag {
+    padding: 4px 10px; border: 1px solid var(--line); border-radius: 999px;
+    background: rgba(255, 255, 255, .45);
+    font-size: .72rem; letter-spacing: .03em; color: var(--ink-soft);
+  }
+  .tag-status { background: var(--green-bg); border-color: transparent; color: var(--green); }
+  .receipt-meta {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 1px; margin-bottom: 16px;
+    overflow: hidden; border: 1px solid var(--line); border-radius: 14px; background: var(--line);
+  }
+  .receipt-meta div { display: flex; flex-direction: column; gap: 2px; padding: 9px 13px; background: #F5EFE4; }
+  .receipt-meta .meta-wide { grid-column: 1 / -1; }
+  .receipt-meta span { font-size: .68rem; letter-spacing: .08em; color: var(--ink-soft); }
+  .receipt-meta strong { font-size: .86rem; font-weight: 600; color: var(--ink); overflow-wrap: anywhere; }
+  .receipt-specs { display: flex; align-items: flex-start; gap: 14px; margin-bottom: 15px; }
+  .receipt-label { flex-shrink: 0; padding-top: 6px; font-size: .72rem; letter-spacing: .12em; color: var(--ink-soft); }
+  .receipt-spec-list { display: flex; flex-wrap: wrap; gap: 7px; }
+  .receipt-chip { padding: 4px 10px; border-radius: 6px; background: #EFE5D5; font-size: .75rem; line-height: 1.4; color: #4F3D31; }
+  .receipt-block { margin-top: 2px; padding-top: 12px; border-top: 1px dashed rgba(38, 24, 17, .2); }
+  .receipt-block h3 { margin: 0 0 7px; font-size: .72rem; font-weight: 600; letter-spacing: .14em; color: var(--ink-soft); }
+  .receipt-row { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 3.5px 0; font-size: .88rem; color: #4D3A2E; }
+  .receipt-row span:last-child { font-family: var(--font-num); font-size: .96rem; color: var(--ink); white-space: nowrap; }
+  .receipt-row.is-sub { margin-top: 4px; padding-top: 8px; border-top: 1px solid rgba(38, 24, 17, .1); font-weight: 600; color: var(--ink); }
+  .receipt-row.discount span:last-child { color: var(--tomato-deep); }
+  .receipt-total {
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    margin-top: 13px; padding: 14px 18px; border-radius: 16px;
+    background: var(--espresso); color: var(--cream);
+  }
+  .receipt-total span { display: block; font-size: .82rem; letter-spacing: .1em; }
+  .receipt-total small { display: block; margin-top: 4px; font-size: .68rem; line-height: 1.5; color: rgba(246, 237, 223, .62); }
+  .receipt-total strong { flex-shrink: 0; font-family: var(--font-num); font-size: 1.9rem; font-weight: 500; line-height: 1; letter-spacing: -.02em; color: var(--cream); white-space: nowrap; }
+  .receipt-foot { display: grid; gap: 8px; margin: 14px 0 0; padding-top: 12px; border-top: 1px dashed rgba(38, 24, 17, .2); }
+  .receipt-foot div { display: flex; align-items: baseline; gap: 16px; font-size: .8rem; }
+  .receipt-foot dt { flex: 0 0 56px; margin: 0; font-size: .76rem; letter-spacing: .08em; color: var(--ink-soft); }
+  .receipt-foot dd { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; flex: 1; min-width: 0; margin: 0; color: var(--ink); }
+  .order-no { font-family: var(--font-num); letter-spacing: .04em; word-break: break-all; }
+  .copy-btn {
+    padding: 3px 9px; border: 1px solid var(--line); border-radius: 999px;
+    background: transparent; color: var(--ink-soft); font-size: .68rem; line-height: 1.4;
+    font-family: var(--font-body); transition: border-color .2s, color .2s, background .2s;
+  }
+  .copy-btn:hover { border-color: var(--ink); color: var(--ink); }
+  .copy-btn.is-copied { border-color: transparent; background: var(--green-bg); color: var(--green); }
+  .receipt-remark { font-family: var(--font-body) !important; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.6; }
+  .receipt-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 14px; padding-top: 13px; border-top: 1px dashed rgba(38, 24, 17, .2); }
+  .receipt-privacy { display: flex; align-items: center; gap: 8px; margin: 12px 0 0; font-size: .7rem; line-height: 1.6; color: var(--ink-faint); }
+  .receipt-privacy span { flex-shrink: 0; padding: 2px 6px; border: 1px solid rgba(38, 24, 17, .15); border-radius: 4px; font-size: .62rem; letter-spacing: .1em; color: var(--ink-soft); }
+
+  /* ---------- entry form ---------- */
+  .form-kicker { margin-bottom: 7px; }
+  .form-sub { margin: 0; font-size: .8rem; line-height: 1.7; color: var(--ink-soft); }
+  .entry-form { padding: 26px 26px 20px; }
+  .entry-form .form-head { margin-bottom: 18px; }
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 16px; }
+  .field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  .field-full { grid-column: 1 / -1; }
+  .field > span:first-child, .field-label { font-size: .74rem; font-weight: 600; line-height: 1.4; letter-spacing: .06em; color: var(--ink-soft); }
+  .field b { font-weight: 700; color: var(--tomato-deep); }
+  .field input[type="text"], .field input[type="number"], .field input[type="datetime-local"], .field textarea {
+    width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px;
+    background: #FFFDF8; color: var(--ink); font-size: .86rem; line-height: 1.4;
+    color-scheme: light; outline: none;
+    transition: border-color .2s, box-shadow .2s, background .2s;
+  }
+  .field textarea { min-height: 68px; resize: vertical; }
+  .field input::placeholder, .field textarea::placeholder { color: var(--ink-faint); opacity: .75; }
+  .field input:focus, .field textarea:focus { border-color: var(--ink); background: #FFF; box-shadow: 0 0 0 3px rgba(38, 24, 17, .08); }
+  .field input[aria-invalid="true"], .field textarea[aria-invalid="true"] { border-color: var(--tomato); box-shadow: 0 0 0 3px rgba(194, 79, 38, .12); }
+  .money-input {
+    display: flex; align-items: center; gap: 6px; padding: 0 12px;
+    border: 1px solid var(--line); border-radius: 10px; background: #FFFDF8;
+    transition: border-color .2s, box-shadow .2s;
+  }
+  .money-input:focus-within { border-color: var(--ink); box-shadow: 0 0 0 3px rgba(38, 24, 17, .08); }
+  .money-input:has(input[aria-invalid="true"]) { border-color: var(--tomato); box-shadow: 0 0 0 3px rgba(194, 79, 38, .12); }
+  .money-input > span { font-family: var(--font-num); font-size: .9rem; color: var(--ink-soft); }
+  .money-input input { flex: 1; width: auto; min-width: 0; padding: 10px 0 !important; border: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; }
+  .field-error { margin: 0; font-size: .7rem; font-style: normal; line-height: 1.4; color: var(--tomato-deep); }
+  .field-error:empty { display: none; }
+  .segmented {
+    display: inline-flex; align-items: center; flex-wrap: wrap; gap: 4px; width: fit-content; max-width: 100%;
+    padding: 4px; border: 1px solid var(--line); border-radius: 12px; background: #F6F0E5;
+  }
+  .segmented label { position: relative; cursor: pointer; }
+  .segmented input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+  .segmented span {
+    display: inline-flex; align-items: center; justify-content: center; min-width: 58px; padding: 7px 15px;
+    border-radius: 9px; font-size: .82rem; color: var(--ink-soft);
+    transition: background .2s, color .2s, box-shadow .2s;
+  }
+  .segmented input:checked + span { background: var(--espresso); color: var(--cream); box-shadow: 0 6px 12px -8px rgba(42, 26, 18, .7); }
+  .segmented input:focus-visible + span { outline: 2px solid var(--tomato); outline-offset: 2px; }
+  .form-actions { display: flex; align-items: center; justify-content: flex-end; gap: 10px; margin-top: 20px; padding-top: 16px; border-top: 1px dashed rgba(38, 24, 17, .18); }
+
+  /* ---------- vision import ---------- */
+  .vision-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 18px; }
+  .vision-head h2 { margin: 0 0 6px; font-family: var(--font-display); font-size: 2rem; font-weight: 700; line-height: 1.15; letter-spacing: -.01em; }
+  .vision-sub { margin: 0; font-size: .8rem; line-height: 1.7; color: var(--ink-soft); }
+  .vision-step[hidden] { display: none; }
+  .dropzone {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px;
+    min-height: 176px; padding: 24px 18px; text-align: center;
+    border: 1.5px dashed var(--line-strong); border-radius: 16px;
+    background: rgba(246, 240, 229, .65); color: var(--ink-soft); cursor: pointer;
+    transition: border-color .25s, background .25s;
+  }
+  .dropzone:hover, .dropzone.is-dragover { border-color: var(--tomato); background: rgba(194, 79, 38, .055); }
+  .dropzone:focus-visible { outline: 2px solid var(--tomato); outline-offset: 3px; }
+  .dropzone-icon { display: grid; place-items: center; width: 44px; height: 44px; margin-bottom: 2px; border-radius: 50%; background: var(--tomato-soft); color: var(--tomato-deep); }
+  .dropzone-icon svg { width: 22px; height: 22px; }
+  .dropzone strong { font-size: .92rem; font-weight: 700; letter-spacing: .03em; color: var(--ink); }
+  .dropzone span { font-size: .8rem; line-height: 1.6; }
+  .dropzone small { font-size: .7rem; line-height: 1.5; color: var(--ink-faint); }
+  .dropzone-cta {
+    display: inline-flex; align-items: center; justify-content: center;
+    margin-top: 4px; padding: 7px 18px; border-radius: 999px;
+    background: var(--espresso); color: var(--cream) !important;
+    font-size: .78rem !important; font-weight: 600; letter-spacing: .06em; line-height: 1.4 !important;
+  }
+  .vision-preview { display: flex; align-items: flex-start; gap: 16px; padding: 14px; border: 1px solid var(--line); border-radius: 16px; background: #F6F0E5; }
+  .vision-preview[hidden] { display: none; }
+  .vision-preview img { flex-shrink: 0; width: 128px; height: 170px; object-fit: contain; border: 1px solid rgba(38, 24, 17, .08); border-radius: 10px; background: #EFE5D5; }
+  .vision-file { flex: 1; min-width: 0; padding-top: 4px; }
+  .vision-file strong { display: block; font-size: .86rem; line-height: 1.5; color: var(--ink); overflow-wrap: anywhere; }
+  .vision-file > span { display: block; margin-top: 5px; font-size: .74rem; line-height: 1.6; color: var(--ink-soft); }
+  .vision-file-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+  .vision-file-actions .btn-small { padding: 6px 11px; font-size: .72rem; }
+  .vision-config { margin-top: 16px; overflow: hidden; border: 1px solid var(--line); border-radius: 14px; background: rgba(251, 247, 239, .55); }
+  .vision-config summary { display: flex; align-items: center; gap: 10px; padding: 12px 14px; cursor: pointer; list-style: none; font-size: .8rem; font-weight: 600; letter-spacing: .04em; color: var(--ink); }
+  .vision-config summary::-webkit-details-marker { display: none; }
+  .vision-config summary::after { content: "+"; margin-left: auto; flex-shrink: 0; font-family: var(--font-num); font-size: 1rem; line-height: 1; color: var(--ink-soft); }
+  .vision-config[open] summary::after { content: "−"; }
+  .vision-config-summary-label { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
+  .vision-config-state { max-width: 250px; margin-left: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .7rem; font-weight: 500; letter-spacing: .02em; color: var(--ink-faint); }
+  .vision-config-body { display: grid; grid-template-columns: 1fr; gap: 12px; padding: 2px 14px 14px; border-top: 1px dashed var(--line); }
+  .vision-config-body .field { gap: 5px; }
+  .vision-config .field > span:first-child { font-size: .72rem; }
+  .vision-config .field input[type="text"], .vision-config .field input[type="url"], .vision-config .field input[type="password"], .vision-config .field select {
+    width: 100%; padding: 9px 11px; border: 1px solid var(--line); border-radius: 9px;
+    background: #FFFDF8; color: var(--ink); font-size: .82rem; line-height: 1.4;
+    color-scheme: light; outline: none; transition: border-color .2s, box-shadow .2s;
+  }
+  .vision-config .field input:focus, .vision-config .field select:focus { border-color: var(--ink); box-shadow: 0 0 0 3px rgba(38, 24, 17, .08); }
+  .key-input { display: flex; align-items: center; gap: 6px; }
+  .key-input input { flex: 1; min-width: 0; }
+  .key-toggle { flex-shrink: 0; padding: 8px 10px; border: 1px solid var(--line); border-radius: 9px; background: transparent; color: var(--ink-soft); font-size: .72rem; line-height: 1.2; transition: border-color .2s, color .2s; }
+  .key-toggle:hover { border-color: var(--ink); color: var(--ink); }
+  .config-check { display: flex; align-items: flex-start; gap: 8px; font-size: .74rem; line-height: 1.6; color: var(--ink-soft); cursor: pointer; }
+  .config-check input { margin-top: 3px; accent-color: var(--ink); }
+  .config-note { margin: 0; font-size: .7rem; line-height: 1.7; color: var(--ink-faint); }
+  .config-note code { padding: 1px 4px; border-radius: 4px; background: rgba(38, 24, 17, .06); font-family: Consolas, "SFMono-Regular", Menlo, monospace; font-size: .7rem; }
+  .vision-error { margin-top: 14px; padding: 11px 13px; border: 1px solid rgba(194, 79, 38, .24); border-radius: 11px; background: rgba(194, 79, 38, .07); color: var(--tomato-deep); font-size: .8rem; line-height: 1.7; overflow-wrap: anywhere; }
+  .vision-error-actions { margin-top: 8px; }
+  .vision-loading { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-size: .76rem; color: var(--ink-soft); }
+  .spinner { flex-shrink: 0; width: 14px; height: 14px; border: 2px solid rgba(38, 24, 17, .18); border-top-color: var(--tomato); border-radius: 50%; animation: spin .8s linear infinite; }
+  .vision-actions { margin-top: 16px; }
+  .vision-result-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 12px; padding: 16px; border: 1px solid var(--line); border-radius: 16px; background: #F6F0E5; }
+  .vision-result-main { min-width: 0; }
+  .vision-ai-tag { display: inline-flex; align-items: center; gap: 6px; margin-bottom: 7px; font-size: .68rem; font-weight: 700; letter-spacing: .08em; color: var(--tomato-deep); }
+  .vision-ai-tag svg { width: 13px; height: 13px; }
+  .vision-result-main h3 { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 6px; font-family: var(--font-display); font-size: 1.7rem; font-weight: 700; line-height: 1.15; }
+  .vision-result-main h3 span { padding: 3px 8px; border: 1px solid var(--line-strong); border-radius: 999px; font-family: var(--font-body); font-size: .66rem; font-weight: 500; line-height: 1.3; letter-spacing: .05em; color: var(--ink-soft); }
+  .vision-result-main p { margin: 0; font-size: .8rem; line-height: 1.6; letter-spacing: .04em; color: var(--ink-soft); overflow-wrap: anywhere; }
+  .vision-result-price { flex-shrink: 0; text-align: right; }
+  .vision-result-price span { display: block; margin-bottom: 4px; font-size: .64rem; letter-spacing: .16em; color: var(--ink-faint); }
+  .vision-result-price strong { font-family: var(--font-num); font-size: 1.9rem; font-weight: 500; line-height: 1; letter-spacing: -.02em; color: var(--ink); white-space: nowrap; }
+  .vision-result-chips { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 12px; }
+  .vision-result-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; margin-bottom: 12px; overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: var(--line); }
+  .vision-result-grid div { display: flex; flex-direction: column; gap: 2px; padding: 9px 12px; background: #F6F0E5; }
+  .vision-result-grid span { font-size: .66rem; letter-spacing: .07em; color: var(--ink-soft); }
+  .vision-result-grid strong { font-size: .8rem; font-weight: 600; color: var(--ink); overflow-wrap: anywhere; }
+  .vision-breakdown { margin-bottom: 12px; padding: 0 12px; border: 1px solid var(--line); border-radius: 12px; background: rgba(246, 240, 229, .55); }
+  .vision-breakdown summary { padding: 10px 0; cursor: pointer; font-size: .78rem; font-weight: 600; letter-spacing: .04em; color: var(--ink-soft); }
+  .vision-breakdown .receipt-row:last-child { padding-bottom: 10px; }
+  .vision-warn { margin: 0 0 10px; padding: 9px 11px; border-radius: 10px; background: rgba(194, 79, 38, .08); color: var(--tomato-deep); font-size: .76rem; line-height: 1.65; }
+  .vision-warn-error { border: 1px solid rgba(194, 79, 38, .2); }
+  .vision-source { margin: 0; font-size: .7rem; line-height: 1.6; color: var(--ink-faint); }
+
+  /* ---------- toast ---------- */
+  .toast {
+    position: fixed; left: 50%; bottom: 28px; z-index: 120; max-width: calc(100vw - 32px);
+    padding: 11px 18px; border-radius: 14px; background: var(--espresso); color: var(--cream);
+    font-size: .8rem; line-height: 1.5; letter-spacing: .03em; text-align: center;
+    box-shadow: 0 18px 40px -14px rgba(0, 0, 0, .5);
+    opacity: 0; pointer-events: none; transform: translate(-50%, 14px);
+    transition: opacity .28s ease, transform .28s cubic-bezier(.2, .8, .2, 1);
+  }
+  .toast.is-visible { opacity: 1; transform: translate(-50%, 0); }
+
+  /* ---------- animation ---------- */
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes pulse {
+    0%, 100% { box-shadow: 0 0 0 4px rgba(240, 166, 107, .14); }
+    50% { box-shadow: 0 0 0 7px rgba(240, 166, 107, .04); }
+  }
+  @keyframes steam {
+    0%, 100% { transform: translateY(4px); opacity: .16; }
+    50% { transform: translateY(-5px); opacity: .5; }
+  }
+  @keyframes rise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+  @keyframes dialog-in { from { opacity: 0; transform: translateY(16px) scale(.975); } to { opacity: 1; transform: none; } }
+  .hero-copy > * { animation: rise .65s cubic-bezier(.2, .8, .2, 1) both; }
+  .hero-copy > *:nth-child(2) { animation-delay: .07s; }
+  .hero-copy > *:nth-child(3) { animation-delay: .14s; }
+  .hero-copy > *:nth-child(4) { animation-delay: .21s; }
+  .hero-visual { animation: rise .8s .1s cubic-bezier(.2, .8, .2, 1) both; }
+  .stats-band { animation: rise .7s .22s cubic-bezier(.2, .8, .2, 1) both; }
+
+  /* ---------- responsive ---------- */
+  @media (min-width: 961px) and (min-height: 760px) {
+    .journal-side {
+      position: sticky; top: 96px; max-height: calc(100vh - 112px);
+      overflow-y: auto; scrollbar-width: none; padding-bottom: 2px;
+    }
+    .journal-side::-webkit-scrollbar { display: none; }
+  }
+  @media (max-width: 940px) {
+    .hero { grid-template-columns: 1fr; gap: 38px; min-height: 0; padding: 38px 0 36px; }
+    .hero-copy { max-width: 660px; }
+    .hero-copy::before { top: -50px; left: -70px; width: 200px; height: 200px; border-width: 18px; }
+    .hero-visual { width: 100%; max-width: 520px; margin: 0 auto; }
+    .cup-stage { height: 310px; }
+    .journal-layout { grid-template-columns: 1fr; gap: 30px; }
+    .journal-side { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+    .side-card { margin-bottom: 0; }
+    .data-card { grid-column: 1 / -1; }
+  }
+  @media (max-width: 760px) {
+    .site-header { padding-top: env(safe-area-inset-top); }
+    .header-inner { gap: 10px; padding: 12px max(18px, env(safe-area-inset-right)) 12px max(18px, env(safe-area-inset-left)); }
+    .site-nav { display: none; }
+    .header-tools { gap: 6px; }
+    .add-btn { min-height: 40px; padding: 8px 13px 8px 11px; font-size: .78rem; }
+    .page { padding: 0 max(18px, env(safe-area-inset-right)) 0 max(18px, env(safe-area-inset-left)); }
+    .hero { gap: 30px; padding: 30px 0 32px; }
+    .hero h1 { margin-bottom: 20px; font-size: clamp(2.35rem, 11.8vw, 3.4rem); }
+    .hero-lede { margin-bottom: 26px; font-size: .95rem; line-height: 1.85; }
+    .hero-actions { gap: 12px 14px; }
+    .cta { min-height: 46px; padding: 12px 18px 12px 22px; font-size: .82rem; }
+    .cta-secondary { padding: 12px 18px; }
+    .hero-numbers { gap: 22px; }
+    .hero-numbers dd { font-size: 1.65rem; }
+    .cup-card { padding: 18px 16px 20px; border-radius: 26px 26px 9px 26px; }
+    .cup-stage { height: 286px; margin: 2px -4px 0; }
+    .cup-svg { width: min(100%, 330px); }
+    .stage-index { bottom: 0; font-size: 8rem; }
+    .seal { top: 2px; right: -2px; width: 84px; height: 84px; }
+    .cup-card-foot { gap: 12px; padding-top: 15px; }
+    .cup-title { font-size: 1.5rem; }
+    .cup-price strong { font-size: 1.55rem; }
+    .stats-band { grid-template-columns: 1fr 1fr; margin-bottom: 64px; }
+    .stat { padding: 18px; }
+    .stat:nth-child(3) { border-top: 1px dashed rgba(38, 24, 17, .18); border-left: 0; }
+    .stat:nth-child(4) { border-top: 1px dashed rgba(38, 24, 17, .18); }
+    .stat-value strong { font-size: clamp(1.75rem, 7vw, 2.2rem); }
+    .section-head { flex-direction: column; align-items: flex-start; gap: 5px; margin-bottom: 22px; }
+    .section-note { margin: 0; white-space: normal; }
+    .filters { flex-direction: column-reverse; align-items: stretch; gap: 14px; margin-bottom: 20px; }
+    .search-box { width: 100%; min-height: 42px; padding: 9px 2px; }
+    .search-box input { font-size: 16px; }
+    .filter-chips { flex-wrap: wrap; }
+    .chip { min-height: 40px; padding: 9px 15px; }
+    .entry { grid-template-columns: 1fr; gap: 7px; margin-bottom: 18px; }
+    .entry-date { flex-direction: row; align-items: baseline; justify-content: flex-start; gap: 8px; padding: 2px 4px 0; text-align: left; }
+    .entry-day { font-size: 1.7rem; }
+    .entry-week { margin-top: 0; font-size: .76rem; }
+    .entry-year { margin-top: 0; margin-left: auto; font-size: .7rem; }
+    .entry-card { grid-template-columns: 72px minmax(0, 1fr); gap: 13px; align-items: start; padding: 14px; border-radius: 19px; }
+    .entry-thumb { width: 72px; height: 72px; border-radius: 14px; }
+    .entry-thumb svg { width: 60px; height: 60px; }
+    .entry-no { top: 5px; left: 7px; font-size: .48rem; }
+    .entry-topline { margin-bottom: 6px; font-size: .72rem; }
+    .entry-title { gap: 6px; margin-bottom: 5px; font-size: 1.38rem; }
+    .entry-size { padding: 2px 7px; font-size: .62rem; }
+    .entry-specs { font-size: .79rem; line-height: 1.62; }
+    .entry-foot { gap: 6px 8px; margin-top: 9px; font-size: .69rem; }
+    .entry-saved { margin-left: 0; font-size: .64rem; }
+    .entry-price {
+      grid-column: 1 / -1; flex-direction: row; align-items: baseline; flex-wrap: wrap; gap: 8px;
+      min-width: 0; padding: 11px 0 0; border-top: 1px dashed var(--line-strong); border-left: 0; text-align: left;
+    }
+    .price-label { margin-bottom: 0; font-size: .64rem; }
+    .entry-price strong { font-size: 1.38rem; }
+    .entry-price s { margin-top: 0; margin-right: auto; font-size: .76rem; }
+    .entry-more { margin-top: 0; margin-left: auto; font-size: .66rem; }
+    .journal-side { grid-template-columns: 1fr; }
+    .data-card { grid-column: auto; }
+    .site-footer { flex-direction: column; align-items: flex-start; gap: 6px; margin-top: 48px; padding: 20px max(18px, env(safe-area-inset-right)) calc(26px + env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left)); }
+    .order-dialog, .entry-dialog, .vision-dialog { width: 100%; max-width: 100%; margin: auto 0 0; }
+    .dialog-panel, .entry-form, .vision-panel {
+      max-height: 92vh; max-height: 92dvh;
+      padding-bottom: calc(20px + env(safe-area-inset-bottom));
+      border-right: 0; border-bottom: 0; border-left: 0;
+      border-radius: 24px 24px 0 0;
+    }
+    .dialog-close { width: 42px; height: 42px; }
+    .btn-solid, .btn-outline, .btn-ghost, .btn-danger { min-height: 42px; }
+    .btn-small { min-height: 40px; padding: 9px 16px; font-size: .78rem; }
+    .copy-btn { padding: 7px 12px; font-size: .72rem; }
+    .field input[type="text"], .field input[type="number"], .field input[type="datetime-local"], .field textarea { min-height: 44px; font-size: 16px; }
+    .field textarea { min-height: 84px; }
+    .vision-config .field input[type="text"], .vision-config .field input[type="url"], .vision-config .field input[type="password"], .vision-config .field select { min-height: 44px; font-size: 16px; }
+    .segmented span { min-height: 42px; padding: 10px 16px; font-size: .88rem; }
+    .key-toggle { min-height: 44px; padding: 8px 12px; font-size: .76rem; }
+    .dropzone { min-height: 160px; padding: 20px 16px; }
+    .config-check { padding: 2px 0; }
+    .vision-actions, .entry-form .form-actions { margin-top: 16px; }
+  }
+  @media (max-width: 560px) {
+    .header-date { display: none; }
+    .hero h1 { letter-spacing: -.025em; }
+    .hero-actions { align-items: flex-start; }
+    .hero-visual { max-width: none; }
+    .cup-stage { height: 260px; }
+    .cup-svg { width: min(100%, 292px); }
+    .stage-index { font-size: 7rem; }
+    .seal { width: 74px; height: 74px; }
+    .cup-card-foot { gap: 10px; }
+    .cup-title { font-size: 1.38rem; gap: 7px; }
+    .cup-price strong { font-size: 1.4rem; }
+    .cup-brand { font-size: .68rem; letter-spacing: .06em; }
+    .spec-pill { padding: 4px 9px; font-size: .68rem; }
+    .bill-ring { width: 160px; height: 160px; }
+    .section-head h2 { font-size: 2.2rem; }
+    .entry-card { grid-template-columns: 64px minmax(0, 1fr); gap: 11px; padding: 13px; }
+    .entry-thumb { width: 64px; height: 64px; border-radius: 13px; }
+    .entry-thumb svg { width: 54px; height: 54px; }
+    .entry-title { font-size: 1.3rem; }
+    .entry-status { padding: 2px 7px; font-size: .6rem; }
+    .dialog-panel, .entry-form, .vision-panel { padding: 20px 16px calc(16px + env(safe-area-inset-bottom)); border-radius: 22px 22px 0 0; }
+    .vision-head h2 { font-size: 1.7rem; }
+    .vision-config-state { max-width: 140px; }
+    .vision-preview { gap: 12px; padding: 12px; }
+    .vision-preview img { width: 96px; height: 136px; }
+    .vision-result-top { gap: 10px; padding: 14px; }
+    .vision-result-main h3 { font-size: 1.45rem; }
+    .vision-result-price strong { font-size: 1.55rem; }
+    .receipt-head h2, .form-head h2 { font-size: 1.7rem; }
+    .receipt-meta div { padding: 10px 11px; }
+    .receipt-meta strong { font-size: .78rem; }
+    .receipt-total { padding: 14px 15px; }
+    .receipt-total strong { font-size: 1.65rem; }
+    .receipt-total small { font-size: .64rem; }
+    .receipt-specs { gap: 10px; }
+    .receipt-foot div { align-items: flex-start; }
+    .form-grid { grid-template-columns: 1fr; gap: 13px; }
+    .field-full { grid-column: auto; }
+  }
+  @media (max-width: 380px) {
+    .brand-mark { width: 34px; height: 34px; }
+    .brand-text small { display: none; }
+    .add-btn { padding: 8px 13px 8px 10px; font-size: .78rem; }
+    .add-btn:not(.add-btn-primary) { justify-content: center; width: 40px; height: 40px; padding: 0; }
+    .add-btn:not(.add-btn-primary) .add-btn-text { display: none; }
+    .hero-numbers { gap: 16px; }
+    .stat { padding: 16px 14px; }
+  }
+  @media (max-width: 340px) {
+    .hero-actions { gap: 10px; }
+    .cta { padding-left: 15px; padding-right: 14px; letter-spacing: .08em; }
+    .cta-secondary { padding-left: 14px; padding-right: 14px; }
+  }
+  @media (hover: none) {
+    .entry-card:hover { transform: none; border-color: var(--line); background: rgba(251, 247, 239, .88); box-shadow: var(--shadow-card); }
+    .entry-card:active { transform: scale(.995); border-color: var(--line-strong); }
+    .cta:hover, .add-btn:hover, .btn-solid:hover, .btn-outline:hover, .btn-ghost:hover, .btn-danger:hover, .chip:hover, .dropzone:hover { transform: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: .001ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: .001ms !important;
+      scroll-behavior: auto !important;
+    }
+    .seal { animation: none; }
+  }
+</style>
+</head>
+<body id="top">
+<a class="skip-link" href="#journal">跳到咖啡记录</a>
+
+<header class="site-header">
+  <div class="header-inner">
+    <a class="brand" href="#top" aria-label="一杯志，回到顶部">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none">
+          <path d="M4.5 9.2h11.2v5.2a4.6 4.6 0 0 1-4.6 4.6H9.1a4.6 4.6 0 0 1-4.6-4.6V9.2Z" fill="currentColor"/>
+          <path d="M15.7 10.6h1.3a2.4 2.4 0 0 1 0 4.8h-1.3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+          <path d="M8.2 5.8c0-1 1-1.5 1-2.6M11.7 5.8c0-1 1-1.5 1-2.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" opacity=".65"/>
+        </svg>
+      </span>
+      <span class="brand-text">
+        <strong>一杯志</strong>
+        <small>MY COFFEE LEDGER</small>
+      </span>
+    </a>
+    <nav class="site-nav" aria-label="主导航">
+      <a href="#journal">记录</a>
+      <a href="#breakdown">账单</a>
+    </nav>
+    <div class="header-tools">
+      <span class="header-date" id="headerDate">2026.12</span>
+      <button class="add-btn add-btn-primary" id="visionBtn" type="button" aria-label="导入订单图片，识图入账">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="3" stroke="currentColor" stroke-width="1.7"/><circle cx="8.3" cy="9.5" r="1.5" fill="currentColor"/><path d="M4 17l4.8-4.8 3.8 3.8 2.9-2.9L20 17.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        导入图片
+      </button>
+      <button class="add-btn" id="addRecordBtn" type="button" aria-label="手动记一杯">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        <span class="add-btn-text">记一杯</span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main class="page">
+  <section class="hero" aria-labelledby="heroTitle">
+    <div class="hero-copy">
+      <p class="eyebrow">
+        <span class="eyebrow-dot" aria-hidden="true"></span>
+        咖啡因生活档案
+        <span class="eyebrow-vol">VOL. 01</span>
+      </p>
+      <h1 id="heroTitle">把每一天，<br><em>喝成一本账。<svg class="scribble" viewBox="0 0 300 18" preserveAspectRatio="none" aria-hidden="true"><path d="M5 11 C 68 3 155 17 295 7" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/></svg></em></h1>
+      <p class="hero-lede">每一杯咖啡，都是一天醒来的证据。这里收好小票上的品牌、口味与花费，也收好那些没写进小票的日常。</p>
+      <div class="hero-actions">
+        <button class="cta" id="heroVisionBtn" type="button">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="3" stroke="currentColor" stroke-width="1.7"/><circle cx="8.3" cy="9.5" r="1.5" fill="currentColor"/><path d="M4 17l4.8-4.8 3.8 3.8 2.9-2.9L20 17.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span>导入订单图片</span>
+        </button>
+        <a class="cta cta-secondary" href="#journal">
+          <span>翻看记录</span>
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </a>
+        <dl class="hero-numbers">
+          <div><dt>已入账</dt><dd><span id="heroCups">1</span><small>杯</small></dd></div>
+          <div><dt>累计实付</dt><dd><small>¥</small><span id="heroPaid">14.40</span></dd></div>
+        </dl>
+      </div>
+    </div>
+    <div class="hero-visual" id="heroVisual" aria-label="最新一杯咖啡"></div>
+  </section>
+
+  <section class="stats-band" aria-label="咖啡账本概览">
+    <div class="stat">
+      <span class="stat-label">入账杯数</span>
+      <div class="stat-value"><strong id="statCups">01</strong><small>杯</small></div>
+    </div>
+    <div class="stat">
+      <span class="stat-label">累计实付</span>
+      <div class="stat-value"><small>¥</small><strong id="statPaid">14.40</strong></div>
+    </div>
+    <div class="stat">
+      <span class="stat-label">平均每杯</span>
+      <div class="stat-value"><small>¥</small><strong id="statAvg">14.40</strong></div>
+    </div>
+    <div class="stat stat-accent">
+      <span class="stat-label">累计省下</span>
+      <div class="stat-value"><small>¥</small><strong id="statSaved">17.60</strong></div>
+    </div>
+  </section>
+
+  <section class="journal" id="journal" aria-labelledby="journalTitle">
+    <div class="section-head">
+      <div>
+        <p class="section-kicker">THE LOG</p>
+        <h2 id="journalTitle">喝过的每一杯</h2>
+      </div>
+      <p class="section-note" id="recordCount">共 1 条记录</p>
+    </div>
+    <div class="journal-layout">
+      <div class="journal-main">
+        <div class="filters">
+          <div class="filter-chips" id="tempFilters" role="group" aria-label="按温度筛选">
+            <button class="chip" type="button" data-temp="all" aria-pressed="true">全部 <span id="countAll">1</span></button>
+            <button class="chip" type="button" data-temp="热" aria-pressed="false">热饮 <span id="countHot">1</span></button>
+            <button class="chip" type="button" data-temp="冰" aria-pressed="false">冰饮 <span id="countIce">0</span></button>
+          </div>
+          <label class="search-box" for="searchInput">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="11" cy="11" r="6.5" stroke="currentColor" stroke-width="1.7"/><path d="M16 16l4.2 4.2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+            <input id="searchInput" type="search" placeholder="搜索品牌、咖啡或门店" autocomplete="off" enterkeyhint="search">
+            <span class="sr-only">搜索咖啡记录</span>
+          </label>
+        </div>
+        <div class="timeline" id="timeline" aria-live="polite"></div>
+        <div class="empty-state" id="emptyState" hidden>
+          <span class="empty-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none"><path d="M4.5 9.2h11.2v5.2a4.6 4.6 0 0 1-4.6 4.6H9.1a4.6 4.6 0 0 1-4.6-4.6V9.2Z" fill="currentColor"/><path d="M15.7 10.6h1.3a2.4 2.4 0 0 1 0 4.8h-1.3M8.2 5.8c0-1 1-1.5 1-2.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+          </span>
+          <h3>这一页还没有这一杯</h3>
+          <p>换一个筛选条件试试，或者把刚喝的那杯记下来。</p>
+          <div class="empty-actions">
+            <button type="button" class="btn-outline" id="clearFilters">清除筛选</button>
+            <button type="button" class="btn-solid" id="emptyVisionBtn">导入图片</button>
+            <button type="button" class="btn-outline" id="emptyAddBtn">手动记一杯</button>
+          </div>
+        </div>
+      </div>
+
+      <aside class="journal-side" aria-label="咖啡账本侧栏">
+        <section class="side-card bill-card" id="breakdown" aria-labelledby="billTitle">
+          <div class="side-head">
+            <div>
+              <p class="side-kicker">THE BILL</p>
+              <h3 id="billTitle">咖啡账单</h3>
+            </div>
+          </div>
+          <div class="bill-ring" id="billRing" aria-hidden="true">
+            <div class="bill-ring-center">
+              <span>实付</span>
+              <strong id="billPaid">¥14.40</strong>
+            </div>
+          </div>
+          <p class="bill-caption" id="billSaving">优惠占 55%</p>
+          <ul class="bill-legend">
+            <li><span class="legend-dot dot-paid"></span><span>实付合计</span><strong id="legendPaid">¥14.40</strong></li>
+            <li><span class="legend-dot dot-saved"></span><span>累计优惠</span><strong id="legendSaved">¥17.60</strong></li>
+            <li><span class="legend-dot dot-total"></span><span>订单总价</span><strong id="legendTotal">¥32.00</strong></li>
+          </ul>
+        </section>
+
+        <section class="side-card taste-card" aria-labelledby="tasteTitle">
+          <div class="side-head">
+            <div>
+              <p class="side-kicker">PALATE</p>
+              <h3 id="tasteTitle">口味关键词</h3>
+            </div>
+          </div>
+          <div class="tag-cloud" id="tagCloud"></div>
+        </section>
+
+        <section class="side-card data-card" aria-labelledby="dataTitle">
+          <div class="side-head">
+            <div>
+              <p class="side-kicker">SAVED LOCALLY</p>
+              <h3 id="dataTitle">我的数据</h3>
+            </div>
+            <span class="save-status" id="saveStatus"><i></i>已存本机</span>
+          </div>
+          <p class="data-copy" id="dataCopy">手动新增和修改会自动保存在此浏览器，下次打开还在。换设备时用备份文件带走。</p>
+          <div class="data-actions">
+            <button class="btn-outline" id="exportBtn" type="button">导出备份</button>
+            <button class="btn-outline" id="importBtn" type="button">导入备份</button>
+          </div>
+        </section>
+      </aside>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <p>© <span id="footerYear">2026</span> 一杯志 · 数据来自订单截图、模型识图与本机记录</p>
+  <p>隐私说明：已省略收货地址、联系电话等个人信息</p>
+</footer>
+
+<dialog class="order-dialog" id="orderDialog" aria-labelledby="dialogTitle">
+  <div class="dialog-panel" id="dialogPanel"></div>
+</dialog>
+
+<dialog class="entry-dialog" id="entryDialog" aria-labelledby="entryDialogTitle">
+  <form class="entry-form" id="entryForm" novalidate>
+    <div class="form-head">
+      <div>
+        <p class="form-kicker">MANUAL ENTRY</p>
+        <h2 id="entryDialogTitle">记一杯咖啡</h2>
+        <p class="form-sub" id="entryFormSub">没有订单截图时，也可以把这一杯手写记下来。</p>
+      </div>
+      <button class="dialog-close" type="button" id="closeEntryDialog" aria-label="关闭表单">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+    <input type="hidden" id="formRecordId" value="">
+    <div class="form-grid">
+      <label class="field field-full" for="fName">
+        <span>咖啡名称 <b>*</b></span>
+        <input id="fName" name="name" type="text" maxlength="40" placeholder="例如：丝绒拿铁" autocomplete="off">
+        <em class="field-error" data-error-for="name"></em>
+      </label>
+      <label class="field" for="fBrand">
+        <span>品牌</span>
+        <input id="fBrand" name="brand" type="text" maxlength="30" placeholder="例如：瑞幸咖啡" autocomplete="off">
+      </label>
+      <label class="field" for="fShop">
+        <span>门店</span>
+        <input id="fShop" name="shop" type="text" maxlength="30" placeholder="选填" autocomplete="off">
+      </label>
+      <label class="field" for="fTime">
+        <span>下单时间 <b>*</b></span>
+        <input id="fTime" name="orderedAt" type="datetime-local">
+        <em class="field-error" data-error-for="orderedAt"></em>
+      </label>
+      <label class="field" for="fSize">
+        <span>杯型</span>
+        <input id="fSize" name="size" type="text" maxlength="10" list="sizeOptions" placeholder="大杯" autocomplete="off">
+      </label>
+      <div class="field field-full">
+        <span class="field-label">温度</span>
+        <div class="segmented" role="radiogroup" aria-label="温度">
+          <label><input type="radio" name="temperature" value="热" checked><span>热</span></label>
+          <label><input type="radio" name="temperature" value="冰"><span>冰</span></label>
+          <label><input type="radio" name="temperature" value="常温"><span>常温</span></label>
+        </div>
+        <em class="field-error" data-error-for="temperature"></em>
+      </div>
+      <label class="field field-full" for="fSpecs">
+        <span>规格 / 口味</span>
+        <input id="fSpecs" name="specs" type="text" maxlength="100" placeholder="用逗号或顿号分隔，如：不另外加糖、鲜牛奶" autocomplete="off">
+      </label>
+      <label class="field" for="fPaid">
+        <span>实付金额 <b>*</b></span>
+        <span class="money-input">
+          <span aria-hidden="true">¥</span>
+          <input id="fPaid" name="paid" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0.00">
+        </span>
+        <em class="field-error" data-error-for="paid"></em>
+      </label>
+      <label class="field" for="fOriginal">
+        <span>原价 / 总价</span>
+        <span class="money-input">
+          <span aria-hidden="true">¥</span>
+          <input id="fOriginal" name="original" type="number" inputmode="decimal" min="0" step="0.01" placeholder="不填则同实付">
+        </span>
+        <em class="field-error" data-error-for="original"></em>
+      </label>
+      <label class="field field-full" for="fNote">
+        <span>备注 / 这一杯的心情</span>
+        <textarea id="fNote" name="remark" rows="2" maxlength="140" placeholder="选填，留一句给以后的自己"></textarea>
+      </label>
+    </div>
+    <datalist id="sizeOptions">
+      <option value="大杯"></option>
+      <option value="中杯"></option>
+      <option value="小杯"></option>
+    </datalist>
+    <div class="form-actions">
+      <button class="btn-ghost" type="button" id="cancelEntryBtn">取消</button>
+      <button class="btn-solid" type="submit" id="saveEntryBtn">保存这一杯</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog class="vision-dialog" id="visionDialog" aria-labelledby="visionDialogTitle">
+  <div class="vision-panel">
+    <div class="vision-head">
+      <div>
+        <p class="form-kicker">VISION IMPORT</p>
+        <h2 id="visionDialogTitle">导入订单图片</h2>
+        <p class="vision-sub">上传订单截图，由视觉模型自动识别；核对确认后写入账本。</p>
+      </div>
+      <button class="dialog-close" type="button" id="closeVisionDialog" aria-label="关闭识图窗口">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+
+    <div class="vision-step" id="visionUploadStep">
+      <div class="vision-upload">
+        <div class="dropzone" id="visionDropzone" role="button" tabindex="0" aria-label="上传订单截图">
+          <span class="dropzone-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M8 12h8M12 8v7" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" opacity=".7"/></svg>
+          </span>
+          <strong>点击选择订单截图</strong>
+          <span>点击从相册选择，也可以拖拽或粘贴截图</span>
+          <small>PNG / JPG / WebP · 最大 15MB · 本机压缩后发送</small>
+          <span class="dropzone-cta">选择图片</span>
+        </div>
+        <div class="vision-preview" id="visionPreview" hidden>
+          <img id="visionPreviewImg" alt="订单截图预览">
+          <div class="vision-file">
+            <strong id="visionFileName"></strong>
+            <span id="visionFileMeta"></span>
+            <div class="vision-file-actions">
+              <button type="button" class="btn-outline btn-small" id="visionReplaceBtn">更换图片</button>
+              <button type="button" class="btn-ghost btn-small" id="visionRemoveBtn">移除</button>
+            </div>
+          </div>
+        </div>
+        <input type="file" id="visionFileInput" accept="image/png,image/jpeg,image/webp,image/*" hidden>
+      </div>
+
+      <details class="vision-config" id="visionConfigDetails">
+        <summary>
+          <span class="vision-config-summary-label">模型接口设置 <span class="vision-config-state" id="aiConfigState">待配置</span></span>
+        </summary>
+        <div class="vision-config-body">
+          <label class="field" for="aiProvider">
+            <span>服务商预设</span>
+            <select id="aiProvider" name="aiProvider">
+              <option value="qwen">通义千问 Qwen-VL（阿里云百炼）</option>
+              <option value="openai">OpenAI 兼容接口（OpenAI）</option>
+              <option value="zhipu">智谱 GLM-4V</option>
+              <option value="doubao">豆包视觉（火山方舟）</option>
+              <option value="local">本地 / 自建 OpenAI 兼容网关</option>
+              <option value="custom">自定义</option>
+            </select>
+          </label>
+          <label class="field" for="aiEndpoint">
+            <span>API 地址（chat/completions）</span>
+            <input id="aiEndpoint" name="aiEndpoint" type="url" inputmode="url" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="https://…/v1/chat/completions">
+          </label>
+          <label class="field" for="aiModel">
+            <span>模型名称 / 接入点 ID</span>
+            <input id="aiModel" name="aiModel" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="如 qwen-vl-plus">
+          </label>
+          <label class="field" for="aiKey">
+            <span>API Key</span>
+            <span class="key-input">
+              <input id="aiKey" name="aiKey" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="粘贴服务商 API Key（本地接口可留空）">
+              <button type="button" class="key-toggle" id="aiKeyToggle" aria-label="显示或隐藏 API Key">显示</button>
+            </span>
+          </label>
+          <label class="config-check" for="aiRemember">
+            <input type="checkbox" id="aiRemember" name="aiRemember">
+            <span>记住 API Key（仅保存在当前浏览器本地；不勾选则只在本次打开期间保留）</span>
+          </label>
+          <p class="config-note">接口需兼容 OpenAI 的 chat/completions 格式并支持 <code>image_url</code> 图片输入。截图会发送到上面填写的接口地址（可能包含收货信息），模型返回的地址、电话等字段不会被保存；API Key 不会写入账本备份。</p>
+        </div>
+      </details>
+
+      <div class="vision-error" id="visionError" role="alert" hidden>
+        <span id="visionErrorText"></span>
+        <div class="vision-error-actions" id="visionErrorActions" hidden>
+          <button type="button" class="btn-outline btn-small" id="visionManualFallback">改用手动填写</button>
+        </div>
+      </div>
+      <div class="vision-loading" id="visionLoading" hidden>
+        <span class="spinner" aria-hidden="true"></span>
+        <span id="visionLoadingText">正在请求模型，通常需要几秒到几十秒…</span>
+      </div>
+      <div class="form-actions vision-actions">
+        <button type="button" class="btn-ghost" id="visionCancelBtn">取消</button>
+        <button type="button" class="btn-solid" id="visionRecognizeBtn" disabled>开始识图</button>
+      </div>
+    </div>
+
+    <div class="vision-step" id="visionResultStep" hidden>
+      <div id="visionResultContent"></div>
+      <div class="form-actions vision-actions">
+        <button type="button" class="btn-ghost" id="visionBackBtn">返回重试</button>
+        <button type="button" class="btn-solid" id="visionConfirmBtn">确认入账</button>
+      </div>
+    </div>
+  </div>
+</dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<input type="file" id="importFile" accept="application/json,.json" hidden>
+
+<script>
+(() => {
+  'use strict';
+
+  const STORAGE_KEY = 'coffee-diary-v1';
+  const AI_CONFIG_KEY = 'coffee-diary-ai-config-v1';
+  const TZ = 'Asia/Shanghai';
+  const VISION_PRESETS = {
+    qwen: {
+      endpoint: 'https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions',
+      model: 'qwen-vl-plus'
+    },
+    openai: {
+      endpoint: 'https://api.openai.com/v1/chat/completions',
+      model: 'gpt-4.1-mini'
+    },
+    zhipu: {
+      endpoint: 'https://open.bigmodel.cn/api/paas/v4/chat/completions',
+      model: 'glm-4v-flash'
+    },
+    doubao: {
+      endpoint: 'https://ark.cn-beijing.volces.com/api/v3/chat/completions',
+      model: ''
+    },
+    local: {
+      endpoint: 'http://localhost:11434/v1/chat/completions',
+      model: ''
+    },
+    custom: {
+      endpoint: '',
+      model: ''
+    }
+  };
+  const VISION_SYSTEM_PROMPT = '你是一个严谨的中文咖啡订单 OCR 助手。你的任务是从订单截图里提取信息，并严格按指定 JSON 格式输出；只输出 JSON，不要输出解释、Markdown 代码块或多余文字。不要识别或输出收货人姓名、收货地址、手机号等隐私信息。';
+  const VISION_USER_PROMPT = `请识别这张咖啡订单截图并输出一个 JSON 对象。字段结构如下（金额单位为元，纯数字，保留两位小数）：
+{
+  "id": "订单号，只保留数字和字母；没有则空字符串",
+  "orderedAt": "带 +08:00 时区的 ISO 时间，如 2026-12-15T09:18:16+08:00；没有则空字符串",
+  "brand": "咖啡品牌，如 瑞幸咖啡；没有则空字符串",
+  "shop": "门店名，如 三鲁公路店；没有则空字符串",
+  "platform": "下单平台，如 闪购、美团、饿了么；没有则空字符串",
+  "fulfillment": "配送方式，如 商家自配送、平台配送；没有则空字符串",
+  "status": "订单状态，如 已送达；没有则空字符串",
+  "deliveryNote": "送达时间说明，如 尽快送达；没有则空字符串",
+  "item": {
+    "name": "咖啡名称，不要带杯型后缀",
+    "size": "杯型，如 大杯、中杯；没有则空字符串",
+    "temperature": "只能是 热、冰、常温 或空字符串",
+    "specs": ["不另外加糖", "鲜牛奶"],
+    "quantity": 1,
+    "originalPrice": 0,
+    "paidPrice": 0
+  },
+  "fees": { "packaging": 0, "deliveryOriginal": 0, "deliveryPaid": 0 },
+  "discounts": { "item": 0, "delivery": 0, "coupon": 0 },
+  "totals": { "original": 0, "discount": 0, "paid": 0 },
+  "remark": "备注；没有则空字符串"
+}
+识别与计算要求：
+1. 只提取截图真实出现的信息，不要编造；看不清的字符串留空。
+2. 字段含义：item.originalPrice 是商品原价（不含打包费与配送费）；item.paidPrice 是商品实付；fees.packaging 是打包费；fees.deliveryOriginal 是配送费原价；fees.deliveryPaid 是配送费实付；discounts.item 是商品优惠；discounts.delivery 是配送费优惠；discounts.coupon 是红包/抵用券；totals.original 是总价；totals.discount 是总优惠；totals.paid 是实付合计。
+3. 金额必须同时满足：
+   totals.original = item.originalPrice + fees.packaging + fees.deliveryOriginal
+   totals.discount = discounts.item + discounts.delivery + discounts.coupon
+   totals.paid = totals.original - totals.discount = item.paidPrice + fees.packaging + fees.deliveryPaid
+   fees.deliveryPaid = fees.deliveryOriginal - discounts.delivery
+   item.paidPrice = item.originalPrice - discounts.item - discounts.coupon
+4. 截图没有打包费或配送费时，对应费用填 0；没有某项优惠时，对应优惠填 0。如果截图只给出“实付”而没有拆分，按总价、总优惠和已知费用推算；无法拆分时，把打包费、配送费及其优惠都填 0，令 item.originalPrice = totals.original、discounts.coupon = totals.discount、item.paidPrice = totals.paid，保证等式成立。
+5. orderedAt 只看到分钟就补全为 :00；年份不要猜。
+6. item.specs 保留截图中除杯型和温度以外的规格/口味，每个规格单独一项；temperature 单独填写。
+7. 不要输出收货地址、收货人、手机号。`;
+
+  /* 截图识别出的记录写在这里；手动记录与本地修改会自动保存在浏览器的 localStorage。 */
+  const COFFEE_RECORDS = [
+    {
+      id: '8050360408518529472',
+      source: 'seed',
+      orderedAt: '2026-12-15T09:18:16.820+08:00',
+      brand: '瑞幸咖啡',
+      shop: '三鲁公路店',
+      platform: '闪购',
+      fulfillment: '商家自配送',
+      status: '已送达',
+      deliveryNote: '尽快送达',
+      item: {
+        name: '丝绒拿铁',
+        size: '大杯',
+        temperature: '热',
+        specs: ['不另外加糖', '意式拼配', '默认浓度', '鲜牛奶'],
+        quantity: 1,
+        originalPrice: 25,
+        paidPrice: 12.9
+      },
+      fees: { packaging: 1, deliveryOriginal: 6, deliveryPaid: 0.5 },
+      discounts: { item: 5.1, delivery: 5.5, coupon: 7 },
+      totals: { original: 32, discount: 17.6, paid: 14.4 },
+      remark: '依据餐量提供餐具'
+    }
+  ];
+
+  const SEED_IDS = new Set(COFFEE_RECORDS.map(record => record.id));
+  const WEEKDAYS = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+  const dateTimePartsFormatter = new Intl.DateTimeFormat('zh-CN', {
+    timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
+  });
+  const moneyFormatter = new Intl.NumberFormat('zh-CN', {
+    minimumFractionDigits: 2, maximumFractionDigits: 2
+  });
+
+  const X_ICON = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
+  const ARROW_ICON = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const CLOCK_ICON = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="8" stroke="currentColor" stroke-width="1.6"/><path d="M12 7.5v4.8l3 1.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const MINI_CUP_SVG = '<svg viewBox="0 0 96 96" aria-hidden="true" focusable="false"><ellipse cx="48" cy="77" rx="31" ry="6" fill="rgba(38,24,17,.14)"/><ellipse cx="48" cy="71" rx="30" ry="6" fill="#D7B995"/><ellipse cx="48" cy="69" rx="28" ry="5.5" fill="#F5E6D2"/><path d="M67 38c13-3 18 12 5 17" fill="none" stroke="#B5885C" stroke-width="6" stroke-linecap="round"/><path d="M23 36c1 18 7 29 25 31 18-2 24-13 25-31z" fill="#D6AD80"/><path d="M28 42c2 12 6 19 14 23" fill="none" stroke="#FFF4E5" stroke-width="3" stroke-linecap="round" opacity=".55"/><ellipse cx="48" cy="36" rx="25" ry="7" fill="#FAEEDD"/><ellipse cx="48" cy="36" rx="21" ry="5.2" fill="#9A6038"/><path d="M40 36c4-3 11-3 16 0M42 34c2 2 9 2 12 0" fill="none" stroke="#F7E8D2" stroke-width="2" stroke-linecap="round" opacity=".9"/></svg>';
+  const HERO_CUP_SVG = `
+    <svg class="cup-svg" viewBox="0 0 420 360" role="img" aria-label="一杯热拿铁插画">
+      <defs>
+        <linearGradient id="heroCupBody" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#F8EBDA"/>
+          <stop offset=".45" stop-color="#E5CBA9"/>
+          <stop offset="1" stop-color="#B88D61"/>
+        </linearGradient>
+        <radialGradient id="heroCoffee" cx=".4" cy=".3" r=".8">
+          <stop offset="0" stop-color="#D59A5F"/>
+          <stop offset=".55" stop-color="#A96836"/>
+          <stop offset="1" stop-color="#77411F"/>
+        </radialGradient>
+        <clipPath id="heroCoffeeClip"><ellipse cx="210" cy="149" rx="101" ry="25"/></clipPath>
+      </defs>
+      <g class="steam" fill="none" stroke="#F6EDDF" stroke-width="4" stroke-linecap="round">
+        <path d="M174 96 C160 78 186 66 172 46" opacity=".4"/>
+        <path d="M212 88 C196 68 226 54 210 32" opacity=".3"/>
+        <path d="M250 98 C236 80 262 66 248 48" opacity=".36"/>
+      </g>
+      <g fill="#F0A66B">
+        <path d="M334 82 l4 10 10 4 -10 4 -4 10 -4 -10 -10 -4 10 -4z" opacity=".86"/>
+        <circle cx="82" cy="112" r="3" opacity=".5"/>
+        <circle cx="116" cy="72" r="2" opacity=".35"/>
+      </g>
+      <ellipse cx="214" cy="314" rx="148" ry="22" fill="#000" opacity=".28"/>
+      <ellipse cx="210" cy="292" rx="148" ry="28" fill="#CDB596"/>
+      <ellipse cx="210" cy="285" rx="146" ry="27" fill="#F2E2CB"/>
+      <ellipse cx="210" cy="282" rx="112" ry="19" fill="#E4CEB0"/>
+      <path d="M304 162 C364 152 382 212 320 230" fill="none" stroke="#C79F75" stroke-width="26" stroke-linecap="round"/>
+      <path d="M308 164 C354 157 369 204 322 219" fill="none" stroke="#EFE0CA" stroke-width="7" stroke-linecap="round" opacity=".55"/>
+      <path d="M96 148 C101 214 127 268 210 274 C293 268 319 214 324 148 Z" fill="url(#heroCupBody)"/>
+      <path d="M120 168 C125 210 141 244 164 260" fill="none" stroke="#FFF8ED" stroke-width="8" stroke-linecap="round" opacity=".32"/>
+      <path d="M312 175 C304 215 287 247 264 262" fill="none" stroke="#8E6745" stroke-width="7" stroke-linecap="round" opacity=".14"/>
+      <ellipse cx="210" cy="148" rx="115" ry="32" fill="#FBF1E1"/>
+      <ellipse cx="210" cy="149" rx="106" ry="27" fill="#E2C9A8"/>
+      <ellipse cx="210" cy="149" rx="101" ry="25" fill="url(#heroCoffee)"/>
+      <g clip-path="url(#heroCoffeeClip)">
+        <g fill="none" stroke="#F9EBD6" stroke-linecap="round">
+          <path d="M210 131 C207 139 207 160 210 170" stroke-width="3.2"/>
+          <path d="M209 137 C190 132 168 134 154 139 C170 143 189 146 207 144" stroke-width="6.5"/>
+          <path d="M210 147 C187 143 162 146 148 152 C166 154 190 156 209 154" stroke-width="7.5"/>
+          <path d="M211 157 C193 154 171 157 158 163 C176 165 195 167 211 164" stroke-width="6.5"/>
+          <path d="M212 137 C231 132 252 134 266 139 C250 143 232 146 213 144" stroke-width="6.5"/>
+          <path d="M212 147 C235 143 258 146 272 152 C254 154 231 156 213 154" stroke-width="7.5"/>
+          <path d="M213 157 C231 154 252 157 265 163 C248 165 230 167 213 164" stroke-width="6.5"/>
+        </g>
+        <ellipse cx="181" cy="143" rx="14" ry="4" fill="#F9EBD6" opacity=".55"/>
+      </g>
+      <path d="M96 147 C99 129 146 115 210 115 C274 115 320 129 324 148" fill="none" stroke="#FFF9F0" stroke-width="2.5" opacity=".75"/>
+      <ellipse cx="210" cy="149" rx="102" ry="26" fill="none" stroke="#5D341C" stroke-width="1.5" opacity=".32"/>
+    </svg>`;
+
+  /* ---------- 纯函数：格式化、计算与校验 ---------- */
+  function esc(value) {
+    return String(value == null ? '' : value).replace(/[&<>"']/g, ch => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    })[ch]);
+  }
+
+  function toCents(value) {
+    return Math.round((Number(value) || 0) * 100);
+  }
+
+  function roundMoney(value) {
+    return toCents(value) / 100;
+  }
+
+  function formatMoney(value) {
+    const num = Number(value);
+    return moneyFormatter.format(Number.isFinite(num) ? num : 0);
+  }
+
+  function pad2(value) {
+    return String(value).padStart(2, '0');
+  }
+
+  function pad3(value) {
+    return String(value).padStart(3, '0');
+  }
+
+  function getDateParts(iso) {
+    const date = new Date(iso);
+    if (Number.isNaN(date.getTime())) return null;
+    const parts = {};
+    for (const part of dateTimePartsFormatter.formatToParts(date)) {
+      if (part.type !== 'literal') parts[part.type] = part.value;
+    }
+    const weekday = WEEKDAYS[new Date(Date.UTC(Number(parts.year), Number(parts.month) - 1, Number(parts.day))).getUTCDay()];
+    return {
+      year: parts.year, month: parts.month, day: parts.day,
+      hour: parts.hour, minute: parts.minute, weekday
+    };
+  }
+
+  function sortRecords(records, direction = 'desc') {
+    const sign = direction === 'asc' ? 1 : -1;
+    return [...records].sort((a, b) => {
+      const diff = new Date(a.orderedAt).getTime() - new Date(b.orderedAt).getTime();
+      if (diff !== 0) return diff * sign;
+      return String(a.id).localeCompare(String(b.id)) * sign;
+    });
+  }
+
+  function calcSummary(records) {
+    let cups = 0, paidCents = 0, originalCents = 0, savedCents = 0;
+    for (const record of records) {
+      cups += Number(record.item.quantity) || 0;
+      paidCents += toCents(record.totals.paid);
+      originalCents += toCents(record.totals.original);
+      savedCents += toCents(record.totals.discount);
+    }
+    return {
+      cups,
+      paid: paidCents / 100,
+      original: originalCents / 100,
+      saved: savedCents / 100,
+      avg: cups > 0 ? paidCents / cups / 100 : 0
+    };
+  }
+
+  function calcTags(records) {
+    const counts = new Map();
+    const add = tag => {
+      const label = String(tag == null ? '' : tag).trim();
+      if (!label) return;
+      counts.set(label, (counts.get(label) || 0) + 1);
+    };
+    for (const record of records) {
+      add(record.item.name);
+      add(record.item.size);
+      add(record.item.temperature);
+      for (const spec of record.item.specs) add(spec);
+    }
+    return [...counts.entries()]
+      .map(([label, count]) => ({ label, count }))
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 12);
+  }
+
+  function validateRecord(record) {
+    const errors = [];
+    if (!record || typeof record !== 'object' || !record.item || !record.fees || !record.discounts || !record.totals) {
+      return ['缺少订单、费用或优惠数据'];
+    }
+    const i = record.item, f = record.fees, d = record.discounts, t = record.totals;
+    if (toCents(t.original) !== toCents(i.originalPrice) + toCents(f.packaging) + toCents(f.deliveryOriginal)) {
+      errors.push('订单总价与商品、打包、配送原价之和不一致');
+    }
+    if (toCents(t.discount) !== toCents(d.item) + toCents(d.delivery) + toCents(d.coupon)) {
+      errors.push('总优惠与各优惠项之和不一致');
+    }
+    if (toCents(t.paid) !== toCents(t.original) - toCents(t.discount)) {
+      errors.push('实付金额不等于总价减总优惠');
+    }
+    if (toCents(i.paidPrice) !== toCents(i.originalPrice) - toCents(d.item) - toCents(d.coupon)) {
+      errors.push('商品实付与商品原价、商品优惠、红包抵用券不一致');
+    }
+    if (toCents(f.deliveryPaid) !== toCents(f.deliveryOriginal) - toCents(d.delivery)) {
+      errors.push('配送费实付与配送费原价、配送费优惠不一致');
+    }
+    if (toCents(t.paid) !== toCents(i.paidPrice) + toCents(f.packaging) + toCents(f.deliveryPaid)) {
+      errors.push('实付合计与商品实付、打包费、配送费实付之和不一致');
+    }
+    if (!Number.isInteger(Number(i.quantity)) || Number(i.quantity) < 1) {
+      errors.push('商品数量不合法');
+    }
+    return errors;
+  }
+
+  function isValidRecord(record) {
+    if (!record || typeof record !== 'object') return false;
+    if (typeof record.id !== 'string' || !record.id.trim()) return false;
+    if (typeof record.orderedAt !== 'string' || Number.isNaN(new Date(record.orderedAt).getTime())) return false;
+    if (typeof record.brand !== 'string') return false;
+    const i = record.item, f = record.fees, d = record.discounts, t = record.totals;
+    if (!i || !f || !d || !t || typeof i !== 'object') return false;
+    if (typeof i.name !== 'string' || !i.name.trim()) return false;
+    if (typeof i.size !== 'string' || typeof i.temperature !== 'string') return false;
+    if (!Array.isArray(i.specs) || !i.specs.every(spec => typeof spec === 'string')) return false;
+    const numeric = [
+      i.originalPrice, i.paidPrice,
+      f.packaging, f.deliveryOriginal, f.deliveryPaid,
+      d.item, d.delivery, d.coupon,
+      t.original, t.discount, t.paid
+    ];
+    if (!numeric.every(n => typeof n === 'number' && Number.isFinite(n) && n >= 0)) return false;
+    if (!Number.isInteger(i.quantity) || i.quantity < 1) return false;
+    return validateRecord(record).length === 0;
+  }
+
+  function normalizeRecord(record, source) {
+    const textOrEmpty = value => typeof value === 'string' ? value : '';
+    return {
+      ...record,
+      source,
+      brand: textOrEmpty(record.brand) || '自记咖啡',
+      shop: textOrEmpty(record.shop),
+      platform: textOrEmpty(record.platform),
+      fulfillment: textOrEmpty(record.fulfillment),
+      status: textOrEmpty(record.status),
+      deliveryNote: textOrEmpty(record.deliveryNote),
+      remark: textOrEmpty(record.remark),
+      item: {
+        ...record.item,
+        name: record.item.name.trim(),
+        size: textOrEmpty(record.item.size),
+        temperature: textOrEmpty(record.item.temperature),
+        specs: record.item.specs.map(spec => String(spec).trim()).filter(Boolean)
+      },
+      fees: { ...record.fees },
+      discounts: { ...record.discounts },
+      totals: { ...record.totals }
+    };
+  }
+
+  function parseSpecs(text) {
+    const seen = new Set();
+    const result = [];
+    for (const raw of String(text == null ? '' : text).split(/[,，、;；/]+/)) {
+      const spec = raw.trim();
+      if (!spec || seen.has(spec)) continue;
+      seen.add(spec);
+      result.push(spec);
+    }
+    return result;
+  }
+
+  function normalizeOrderedAt(value) {
+    let text = String(value == null ? '' : value).trim();
+    if (/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}(:\d{2}(\.\d{1,3})?)?$/.test(text)) text = text.replace(' ', 'T');
+    if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(text)) return `${text}:00+08:00`;
+    if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,3})?$/.test(text)) return `${text}+08:00`;
+    const date = new Date(text);
+    return Number.isNaN(date.getTime()) ? '' : date.toISOString();
+  }
+
+  function toDateTimeInputValue(iso) {
+    const parts = getDateParts(iso);
+    if (!parts) return '';
+    return `${parts.year}-${parts.month}-${parts.day}T${parts.hour}:${parts.minute}`;
+  }
+
+  function nowDateTimeInputValue() {
+    return toDateTimeInputValue(new Date().toISOString());
+  }
+
+  function validateEntryValues(values) {
+    const errors = {};
+    if (!String(values.name || '').trim()) errors.name = '请填写咖啡名称';
+    const orderedAt = normalizeOrderedAt(values.orderedAt);
+    if (!orderedAt || Number.isNaN(new Date(orderedAt).getTime())) errors.orderedAt = '请选择下单时间';
+    if (!['热', '冰', '常温'].includes(values.temperature)) errors.temperature = '请选择温度';
+    const paidText = String(values.paid == null ? '' : values.paid).trim();
+    const paid = Number(paidText);
+    if (paidText === '' || !Number.isFinite(paid) || paid < 0) errors.paid = '请输入正确的实付金额';
+    else if (paid > 99999) errors.paid = '金额过大，请检查';
+    const originalText = String(values.original == null ? '' : values.original).trim();
+    if (originalText !== '') {
+      const original = Number(originalText);
+      if (!Number.isFinite(original) || original < 0) errors.original = '请输入正确的原价';
+      else if (original > 99999) errors.original = '金额过大，请检查';
+      else if (Number.isFinite(paid) && paid >= 0 && toCents(original) < toCents(paid)) errors.original = '原价不能低于实付金额';
+    }
+    return errors;
+  }
+
+  function recordMatches(record, filters) {
+    if (filters.temp !== 'all' && record.item.temperature !== filters.temp) return false;
+    const query = String(filters.query || '').trim().toLowerCase();
+    if (!query) return true;
+    const haystack = [
+      record.brand, record.shop, record.item.name, record.item.size,
+      record.item.temperature, ...record.item.specs, record.remark
+    ].filter(Boolean).join(' ').toLowerCase();
+    return query.split(/\s+/).every(token => haystack.includes(token));
+  }
+
+  function sanitizeText(value, maxLength = 80) {
+    return String(value == null ? '' : value)
+      .replace(/[\u0000-\u001F\u007F]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, maxLength);
+  }
+
+  function sanitizeOrderId(value) {
+    return String(value == null ? '' : value).replace(/[^0-9A-Za-z_-]/g, '').slice(0, 80);
+  }
+
+  function parseMoneyLoose(value) {
+    if (typeof value === 'number') return Number.isFinite(value) ? Math.abs(roundMoney(value)) : null;
+    if (value == null) return null;
+    const cleaned = String(value)
+      .replace(/[¥￥,，\s元]/g, '')
+      .replace(/[−–—]/g, '-')
+      .replace(/[^\d.-]/g, '');
+    if (cleaned === '' || cleaned === '-' || cleaned === '.') return null;
+    const num = Number(cleaned);
+    return Number.isFinite(num) ? Math.abs(roundMoney(num)) : null;
+  }
+
+  function normalizeTemperature(value) {
+    const text = String(value == null ? '' : value).trim();
+    if (text.includes('常温')) return '常温';
+    if (text.includes('冰')) return '冰';
+    if (text.includes('热')) return '热';
+    return '';
+  }
+
+  function simplifyVisionRecord(record) {
+    let paid = toCents(record.totals.paid) > 0 ? toCents(record.totals.paid) : null;
+    if (paid === null && toCents(record.item.paidPrice) > 0) paid = toCents(record.item.paidPrice);
+    if (paid === null) return null;
+    let original = toCents(record.totals.original);
+    if (original <= 0) {
+      original = toCents(record.item.originalPrice) + toCents(record.fees.packaging) + toCents(record.fees.deliveryOriginal);
+    }
+    if (original <= 0 || original < paid) original = paid;
+    const discount = original - paid;
+    const candidate = {
+      ...record,
+      source: 'ai',
+      fees: { packaging: 0, deliveryOriginal: 0, deliveryPaid: 0 },
+      discounts: { item: 0, delivery: 0, coupon: discount / 100 },
+      item: {
+        ...record.item,
+        quantity: Number.isInteger(record.item.quantity) && record.item.quantity > 0 ? record.item.quantity : 1,
+        size: record.item.size || '',
+        temperature: record.item.temperature || '',
+        originalPrice: original / 100,
+        paidPrice: paid / 100
+      },
+      totals: { original: original / 100, discount: discount / 100, paid: paid / 100 }
+    };
+    return validateRecord(candidate).length ? null : candidate;
+  }
+
+  function normalizeVisionRecord(raw) {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+      throw new Error('模型返回的内容不是有效的 JSON 对象');
+    }
+    const itemRaw = raw.item && typeof raw.item === 'object' ? raw.item : {};
+    const feesRaw = raw.fees && typeof raw.fees === 'object' ? raw.fees : {};
+    const discountsRaw = raw.discounts && typeof raw.discounts === 'object' ? raw.discounts : {};
+    const totalsRaw = raw.totals && typeof raw.totals === 'object' ? raw.totals : {};
+    const amount = value => parseMoneyLoose(value) || 0;
+
+    const name = sanitizeText(itemRaw.name, 60);
+    if (!name) throw new Error('模型没有识别出咖啡名称，请重试或改用手动填写');
+    const orderedAt = normalizeOrderedAt(sanitizeText(raw.orderedAt, 60));
+    if (!orderedAt || Number.isNaN(new Date(orderedAt).getTime())) {
+      throw new Error('模型没有识别出有效的下单时间，请重试或改用手动填写');
+    }
+    const temperature = normalizeTemperature(itemRaw.temperature);
+    let specs = Array.isArray(itemRaw.specs)
+      ? itemRaw.specs.map(spec => sanitizeText(spec, 40)).filter(Boolean)
+      : parseSpecs(itemRaw.specs);
+    specs = [...new Set(specs)].filter(spec => spec !== temperature).slice(0, 12);
+    const quantityNumber = Number(itemRaw.quantity);
+    const quantity = Number.isInteger(quantityNumber) && quantityNumber > 0 ? quantityNumber : 1;
+
+    let id = sanitizeOrderId(raw.id);
+    if (!id) id = 'ai-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 7);
+
+    let record = {
+      id,
+      source: 'ai',
+      orderedAt,
+      brand: sanitizeText(raw.brand, 60) || '未知品牌',
+      shop: sanitizeText(raw.shop, 60),
+      platform: sanitizeText(raw.platform, 40),
+      fulfillment: sanitizeText(raw.fulfillment, 40),
+      status: sanitizeText(raw.status, 30),
+      deliveryNote: sanitizeText(raw.deliveryNote, 40),
+      item: {
+        name,
+        size: sanitizeText(itemRaw.size, 20),
+        temperature,
+        specs,
+        quantity,
+        originalPrice: amount(itemRaw.originalPrice),
+        paidPrice: amount(itemRaw.paidPrice)
+      },
+      fees: {
+        packaging: amount(feesRaw.packaging),
+        deliveryOriginal: amount(feesRaw.deliveryOriginal),
+        deliveryPaid: amount(feesRaw.deliveryPaid)
+      },
+      discounts: {
+        item: amount(discountsRaw.item),
+        delivery: amount(discountsRaw.delivery),
+        coupon: amount(discountsRaw.coupon)
+      },
+      totals: {
+        original: amount(totalsRaw.original),
+        discount: amount(totalsRaw.discount),
+        paid: amount(totalsRaw.paid)
+      },
+      remark: sanitizeText(raw.remark, 160)
+    };
+
+    const hasAnyAmount = [record.totals.paid, record.item.paidPrice, record.totals.original, record.item.originalPrice]
+      .some(value => toCents(value) > 0);
+    if (!hasAnyAmount) {
+      throw new Error('模型没有识别出有效金额，请重试或改用手动填写');
+    }
+
+    let simplified = false;
+    if (validateRecord(record).length) {
+      const fallback = simplifyVisionRecord(record);
+      if (!fallback) {
+        throw new Error('模型返回的金额不一致（' + validateRecord(record).join('；') + '），请重新识别或改用手动填写。');
+      }
+      record = fallback;
+      simplified = true;
+    }
+    return { record, simplified };
+  }
+
+  function extractJsonObject(text) {
+    const cleaned = String(text == null ? '' : text)
+      .replace(/^\s*```(?:json)?\s*/i, '')
+      .replace(/\s*```\s*$/i, '')
+      .trim();
+    const start = cleaned.indexOf('{');
+    const end = cleaned.lastIndexOf('}');
+    if (start === -1 || end === -1 || end <= start) {
+      throw new Error('模型返回的内容不是 JSON 格式，请重新尝试');
+    }
+    try {
+      return JSON.parse(cleaned.slice(start, end + 1));
+    } catch (error) {
+      throw new Error('模型返回的 JSON 无法解析：' + error.message);
+    }
+  }
+
+  /* ---------- 本地存储：内置截图记录 + 本机手动/识图记录/备份覆盖 ---------- */
+  function emptyLocalState() {
+    return { manualRecords: [], seedOverrides: {} };
+  }
+
+  let storage = null;
+  try {
+    const probe = '__coffee_diary_probe__';
+    window.localStorage.setItem(probe, '1');
+    window.localStorage.removeItem(probe);
+    storage = window.localStorage;
+  } catch (error) {
+    storage = null;
+  }
+
+  let storageOK = !!storage;
+
+  function loadLocalState() {
+    const fallback = emptyLocalState();
+    if (!storage) return fallback;
+    try {
+      const raw = storage.getItem(STORAGE_KEY);
+      if (!raw) return fallback;
+      const parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== 'object') return fallback;
+      const seen = new Set();
+      const manualRecords = [];
+      if (Array.isArray(parsed.manualRecords)) {
+        for (const record of parsed.manualRecords) {
+          if (seen.has(record && record.id)) continue;
+          if (!isValidRecord(record)) continue;
+          seen.add(record.id);
+          manualRecords.push(normalizeRecord(record, record.source === 'ai' ? 'ai' : 'manual'));
+        }
+      }
+      const seedOverrides = {};
+      if (parsed.seedOverrides && typeof parsed.seedOverrides === 'object') {
+        for (const [id, record] of Object.entries(parsed.seedOverrides)) {
+          if (SEED_IDS.has(id) && isValidRecord(record)) {
+            seedOverrides[id] = normalizeRecord(record, 'seed');
+          }
+        }
+      }
+      return { manualRecords, seedOverrides };
+    } catch (error) {
+      return fallback;
+    }
+  }
+
+  let localState = loadLocalState();
+
+  function persistLocalState() {
+    if (!storage) {
+      storageOK = false;
+      updateStorageBadge();
+      return false;
+    }
+    try {
+      storage.setItem(STORAGE_KEY, JSON.stringify(localState));
+      storageOK = true;
+    } catch (error) {
+      storageOK = false;
+    }
+    updateStorageBadge();
+    return storageOK;
+  }
+
+  function getEffectiveRecords() {
+    const seeds = COFFEE_RECORDS.map(record => localState.seedOverrides[record.id] || normalizeRecord(record, 'seed'));
+    return [...seeds, ...localState.manualRecords];
+  }
+
+  function getSeqMap(records) {
+    const ordered = sortRecords(records, 'asc');
+    return new Map(ordered.map((record, index) => [record.id, index + 1]));
+  }
+
+  function generateManualId() {
+    return 'manual-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 7);
+  }
+
+  /* ---------- DOM 引用 ---------- */
+  const $ = id => document.getElementById(id);
+  const uiState = { temp: 'all', query: '' };
+  const orderDialog = $('orderDialog');
+  const entryDialog = $('entryDialog');
+  const entryForm = $('entryForm');
+  const dialogPanel = $('dialogPanel');
+  const timeline = $('timeline');
+  const emptyState = $('emptyState');
+  const searchInput = $('searchInput');
+  const recordCount = $('recordCount');
+  const tempFilters = $('tempFilters');
+  const tagCloud = $('tagCloud');
+  const importFile = $('importFile');
+  const visionDialog = $('visionDialog');
+  const visionState = {
+    file: null,
+    prepared: null,
+    preparing: false,
+    loading: false,
+    abortController: null,
+    parsedDraft: null,
+    result: null
+  };
+  let toastTimer = null;
+
+  /* ---------- 通用 UI 辅助 ---------- */
+  function showToast(message) {
+    const toast = $('toast');
+    toast.textContent = message;
+    toast.classList.add('is-visible');
+    window.clearTimeout(toastTimer);
+    toastTimer = window.setTimeout(() => toast.classList.remove('is-visible'), 2600);
+  }
+
+  function updateStorageBadge() {
+    const badge = $('saveStatus');
+    if (!badge) return;
+    badge.classList.toggle('is-warn', !storageOK);
+    badge.innerHTML = '<i></i>' + (storageOK ? '已存本机' : '仅本次有效');
+    const copy = $('dataCopy');
+    if (copy) {
+      copy.textContent = storageOK
+        ? '手动新增、识图入账和修改会自动保存在此浏览器，下次打开还在。换设备时用备份文件带走。'
+        : '当前浏览器无法使用本地存储，新记录只在本次打开期间有效。请用「导出备份」保存记录。';
+    }
+  }
+
+  function openModal(dialog) {
+    if (dialog.open) return;
+    if (typeof dialog.showModal === 'function') dialog.showModal();
+    else dialog.setAttribute('open', '');
+    document.documentElement.classList.add('modal-open');
+  }
+
+  function closeModal(dialog) {
+    if (!dialog.open) return;
+    if (typeof dialog.close === 'function') dialog.close();
+    else dialog.removeAttribute('open');
+  }
+
+  /* ---------- 渲染：首屏与统计 ---------- */
+  function renderHero(sortedDesc) {
+    const hero = $('heroVisual');
+    const record = sortedDesc[0];
+    if (!record) {
+      hero.innerHTML = `
+        <div class="cup-card cup-card-empty">
+          <h2>第一杯，等你记下。</h2>
+          <p>点击右上角「记一杯」，开始这本咖啡账。</p>
+        </div>`;
+      return;
+    }
+    const item = record.item;
+    const seqMap = getSeqMap(sortedDesc);
+    const seq = pad3(seqMap.get(record.id) || 1);
+    const dateParts = getDateParts(record.orderedAt);
+    const specs = [item.temperature, ...item.specs].filter(Boolean);
+    const chips = specs.map((spec, index) =>
+      `<span class="spec-pill${index === 0 ? ' spec-pill-accent' : ''}">${esc(spec)}</span>`
+    ).join('');
+    hero.innerHTML = `
+      <div class="cup-card">
+        <div class="cup-card-top">
+          <span class="cup-badge"><i></i>最新入账</span>
+          <span class="cup-no">NO. <b>${seq}</b></span>
+        </div>
+        <div class="cup-stage">
+          <span class="stage-index" aria-hidden="true">${seq}</span>
+          ${HERO_CUP_SVG}
+          <span class="seal" aria-hidden="true">
+            <svg viewBox="0 0 120 120">
+              <defs><path id="sealCircle" d="M60,60 m-43,0 a43,43 0 1,1 86,0 a43,43 0 1,1 -86,0"/></defs>
+              <circle cx="60" cy="60" r="57" fill="none" stroke="currentColor" stroke-width="1" stroke-dasharray="2 5"/>
+              <text class="seal-text"><textPath href="#sealCircle" startOffset="0">FRESHLY LOGGED · COFFEE DIARY · </textPath></text>
+              <path d="M60 49c-6 3-8 9-4 14 4 5 11 4 14 0 3-4 0-9-4-11-2-1-4-2-6-3z" fill="none" stroke="currentColor" stroke-width="1.4"/>
+              <path d="M58 51c2 5 4 10 4 16" fill="none" stroke="currentColor" stroke-width="1.2"/>
+            </svg>
+          </span>
+        </div>
+        <div class="cup-card-foot">
+          <div class="cup-main">
+            <p class="cup-brand">${esc(record.brand)}${record.shop ? ' · ' + esc(record.shop) : ''}</p>
+            <h2 class="cup-title">${esc(item.name)}${item.size ? `<span>${esc(item.size)}</span>` : ''}</h2>
+          </div>
+          <div class="cup-price"><span>实付</span><strong>¥${formatMoney(record.totals.paid)}</strong></div>
+        </div>
+        <div class="cup-specs">${chips}</div>
+        ${dateParts ? `<p class="cup-time"><time datetime="${esc(record.orderedAt)}">下单时间 ${esc(dateParts.year)}-${esc(dateParts.month)}-${esc(dateParts.day)} ${esc(dateParts.hour)}:${esc(dateParts.minute)}</time></p>` : ''}
+      </div>`;
+  }
+
+  function renderStats(summary) {
+    $('statCups').textContent = pad2(summary.cups);
+    $('statPaid').textContent = formatMoney(summary.paid);
+    $('statAvg').textContent = formatMoney(summary.avg);
+    $('statSaved').textContent = formatMoney(summary.saved);
+    $('heroCups').textContent = String(summary.cups);
+    $('heroPaid').textContent = formatMoney(summary.paid);
+  }
+
+  function renderHeaderMeta(sortedDesc) {
+    const headerDate = $('headerDate');
+    const latest = sortedDesc[0];
+    const parts = latest ? getDateParts(latest.orderedAt) : null;
+    headerDate.textContent = parts ? `${parts.year}.${parts.month}` : '—';
+  }
+
+  /* ---------- 渲染：时间线 ---------- */
+  function entryMarkup(record, dateParts, seq) {
+    const item = record.item;
+    const specs = [item.temperature, ...item.specs].filter(Boolean).join(' · ');
+    const sizeBadge = item.size ? `<span class="entry-size">${esc(item.size)}</span>` : '';
+    const status = record.status ? `<span class="entry-status">${esc(record.status)}</span>` : '';
+    const platform = record.platform ? `<span class="entry-platform">${esc(record.platform)}</span>` : '';
+    const saved = toCents(record.totals.discount) > 0
+      ? `<span class="entry-saved">省下 ¥${formatMoney(record.totals.discount)}</span>` : '';
+    return `
+      <article class="entry">
+        <div class="entry-date" aria-label="${esc(dateParts.year)}年${Number(dateParts.month)}月${Number(dateParts.day)}日 ${esc(dateParts.weekday)} ${esc(dateParts.hour)}:${esc(dateParts.minute)}">
+          <span class="entry-day">${esc(dateParts.day)}</span>
+          <span class="entry-week">${esc(dateParts.weekday)}</span>
+          <span class="entry-year">${esc(dateParts.year)}.${esc(dateParts.month)}</span>
+        </div>
+        <button class="entry-card" type="button" data-entry-id="${esc(record.id)}" aria-label="查看 ${esc(record.brand)} ${esc(item.name)} 的订单明细">
+          <span class="entry-thumb" aria-hidden="true">
+            <span class="entry-no">NO. ${pad3(seq)}</span>
+            ${MINI_CUP_SVG}
+          </span>
+          <span class="entry-body">
+            <span class="entry-topline">
+              <span class="entry-brand">${esc(record.brand)}</span>
+              ${record.shop ? `<span class="entry-dot"></span><span>${esc(record.shop)}</span>` : ''}
+              ${status}
+            </span>
+            <span class="entry-title">${esc(item.name)}${sizeBadge}</span>
+            <span class="entry-specs">${esc(specs || '未填写规格')}</span>
+            <span class="entry-foot">
+              <span class="entry-time">${CLOCK_ICON}${esc(dateParts.year)}-${esc(dateParts.month)}-${esc(dateParts.day)} ${esc(dateParts.hour)}:${esc(dateParts.minute)} 下单</span>
+              ${platform}
+              ${saved}
+            </span>
+          </span>
+          <span class="entry-price">
+            <span class="price-label">实付</span>
+            <strong>¥${formatMoney(record.totals.paid)}</strong>
+            <s>¥${formatMoney(record.totals.original)}</s>
+            <span class="entry-more">查看明细 ${ARROW_ICON}</span>
+          </span>
+        </button>
+      </article>`;
+  }
+
+  function renderTimeline(sortedDesc) {
+    const filtered = sortedDesc.filter(record => recordMatches(record, uiState));
+    const total = sortedDesc.length;
+    const isFiltered = uiState.temp !== 'all' || uiState.query.trim() !== '';
+    recordCount.textContent = isFiltered
+      ? `显示 ${filtered.length} / ${total} 条记录`
+      : `共 ${total} 条记录`;
+
+    if (!filtered.length) {
+      timeline.innerHTML = '';
+      emptyState.hidden = false;
+      return;
+    }
+    emptyState.hidden = true;
+
+    const seqMap = getSeqMap(sortedDesc);
+    let html = '';
+    let lastMonth = '';
+    for (const record of filtered) {
+      const dateParts = getDateParts(record.orderedAt);
+      if (!dateParts) continue;
+      const monthKey = `${dateParts.year}-${dateParts.month}`;
+      if (monthKey !== lastMonth) {
+        html += `<div class="month-label"><span>${esc(dateParts.year)} 年 ${Number(dateParts.month)} 月</span><i></i></div>`;
+        lastMonth = monthKey;
+      }
+      html += entryMarkup(record, dateParts, seqMap.get(record.id) || 1);
+    }
+    timeline.innerHTML = html;
+  }
+
+  function updateFiltersUI(records) {
+    const counts = { all: records.length, 热: 0, 冰: 0 };
+    for (const record of records) {
+      if (record.item.temperature === '热') counts.热 += 1;
+      if (record.item.temperature === '冰') counts.冰 += 1;
+    }
+    $('countAll').textContent = counts.all;
+    $('countHot').textContent = counts.热;
+    $('countIce').textContent = counts.冰;
+    tempFilters.querySelectorAll('.chip').forEach(chip => {
+      chip.setAttribute('aria-pressed', String(chip.dataset.temp === uiState.temp));
+    });
+  }
+
+  /* ---------- 渲染：侧栏 ---------- */
+  function renderSide(records, summary) {
+    const originalCents = toCents(summary.original);
+    const paidCents = toCents(summary.paid);
+    const savedCents = toCents(summary.saved);
+    const degree = originalCents > 0
+      ? Math.max(0, Math.min(360, Math.round((paidCents / originalCents) * 360)))
+      : 0;
+    $('billRing').style.setProperty('--paid-deg', `${degree}deg`);
+    $('billPaid').textContent = '¥' + formatMoney(summary.paid);
+    $('legendPaid').textContent = '¥' + formatMoney(summary.paid);
+    $('legendSaved').textContent = '¥' + formatMoney(summary.saved);
+    $('legendTotal').textContent = '¥' + formatMoney(summary.original);
+    $('billSaving').textContent = originalCents > 0
+      ? `优惠占 ${Math.round((savedCents / originalCents) * 100)}%`
+      : '还没有优惠记录';
+
+    const tags = calcTags(records);
+    tagCloud.innerHTML = tags.length
+      ? tags.map((tag, index) =>
+          `<span class="tag-chip${index === 0 ? ' tag-chip-top' : ''}">#${esc(tag.label)}<b>${tag.count}</b></span>`
+        ).join('')
+      : '<p class="side-empty">记下一杯后，这里会出现你的口味关键词。</p>';
+  }
+
+  function renderAll() {
+    const records = getEffectiveRecords();
+    const sortedDesc = sortRecords(records, 'desc');
+    const summary = calcSummary(records);
+    renderHero(sortedDesc);
+    renderStats(summary);
+    renderHeaderMeta(sortedDesc);
+    updateFiltersUI(records);
+    renderTimeline(sortedDesc);
+    renderSide(records, summary);
+  }
+
+  /* ---------- 订单明细弹层 ---------- */
+  function buildReceiptMarkup(record, seq) {
+    const item = record.item;
+    const fees = record.fees;
+    const discounts = record.discounts;
+    const totals = record.totals;
+    const dateParts = getDateParts(record.orderedAt);
+    const isManual = record.source === 'manual';
+    const isAi = record.source === 'ai';
+    const isLocal = isManual || isAi;
+
+    const specList = [...new Set([item.size, item.temperature, ...item.specs].filter(Boolean))];
+    const meta = [];
+    if (dateParts) meta.push(['下单时间', `${dateParts.year}-${dateParts.month}-${dateParts.day} ${dateParts.hour}:${dateParts.minute}`]);
+    if (record.deliveryNote) meta.push(['送达时间', record.deliveryNote]);
+    if (record.platform) meta.push(['下单平台', record.platform]);
+    if (record.fulfillment) meta.push(['配送方式', record.fulfillment]);
+    if (isManual) meta.push(['记录方式', '本机手动记录']);
+    else if (isAi) meta.push(['记录方式', '模型识图入账']);
+
+    const tags = [];
+    if (record.status) tags.push(`<span class="receipt-tag tag-status">${esc(record.status)}</span>`);
+    if (record.platform) tags.push(`<span class="receipt-tag">${esc(record.platform)}</span>`);
+    if (record.fulfillment) tags.push(`<span class="receipt-tag">${esc(record.fulfillment)}</span>`);
+    if (isManual) tags.push('<span class="receipt-tag">手动记录</span>');
+    else if (isAi) tags.push('<span class="receipt-tag">模型识图</span>');
+
+    const hasFees = toCents(fees.packaging) > 0 || toCents(fees.deliveryOriginal) > 0;
+    let feeRows = `<div class="receipt-row"><span>商品原价</span><span>¥${formatMoney(item.originalPrice)}</span></div>`;
+    if (toCents(fees.packaging) > 0) {
+      feeRows += `<div class="receipt-row"><span>打包费</span><span>¥${formatMoney(fees.packaging)}</span></div>`;
+    }
+    if (toCents(fees.deliveryOriginal) > 0) {
+      feeRows += `<div class="receipt-row"><span>配送费</span><span>¥${formatMoney(fees.deliveryOriginal)}</span></div>`;
+    }
+    if (hasFees) {
+      feeRows += `<div class="receipt-row is-sub"><span>总价</span><span>¥${formatMoney(totals.original)}</span></div>`;
+    }
+
+    const discountParts = [
+      { label: '商品优惠', value: discounts.item },
+      { label: '配送费优惠', value: discounts.delivery },
+      {
+        label: toCents(discounts.item) === 0 && toCents(discounts.delivery) === 0 ? '优惠' : '红包 / 抵用券',
+        value: discounts.coupon
+      }
+    ].filter(part => toCents(part.value) > 0);
+    let discountRows = '';
+    for (const part of discountParts) {
+      discountRows += `<div class="receipt-row discount"><span>${esc(part.label)}</span><span>−¥${formatMoney(part.value)}</span></div>`;
+    }
+    if (discountParts.length > 1) {
+      discountRows += `<div class="receipt-row is-sub discount"><span>总优惠</span><span>−¥${formatMoney(totals.discount)}</span></div>`;
+    }
+
+    const splitParts = [];
+    if (hasFees) {
+      splitParts.push(`商品 ¥${formatMoney(item.paidPrice)}`);
+      splitParts.push(`配送 ¥${formatMoney(fees.deliveryPaid)}`);
+    }
+    if (toCents(fees.packaging) > 0) splitParts.push(`打包 ¥${formatMoney(fees.packaging)}`);
+    const splitHtml = splitParts.length ? `<small>其中：${esc(splitParts.join(' · '))}</small>` : '';
+
+    const actionsHtml = isLocal
+      ? `<div class="receipt-actions">
+           <button type="button" class="btn-danger btn-small" data-delete-record="${esc(record.id)}">删除</button>
+           <button type="button" class="btn-outline btn-small" data-edit-record="${esc(record.id)}">编辑</button>
+         </div>`
+      : '';
+
+    return `
+      <div class="receipt-head">
+        <div>
+          <p class="receipt-kicker">ORDER RECEIPT <span>NO. ${pad3(seq)}</span></p>
+          <h2 id="dialogTitle">${esc(item.name)}${item.size ? `<span>${esc(item.size)}</span>` : ''}</h2>
+          <p class="receipt-brandline">${esc(record.brand)}${record.shop ? ' · ' + esc(record.shop) : ''}</p>
+        </div>
+        <button class="dialog-close" type="button" data-close-dialog aria-label="关闭订单明细">${X_ICON}</button>
+      </div>
+      ${tags.length ? `<div class="receipt-tags">${tags.join('')}</div>` : ''}
+      ${meta.length ? `<div class="receipt-meta">${meta.map(([key, value], index) => `<div${meta.length % 2 === 1 && index === meta.length - 1 ? ' class="meta-wide"' : ''}><span>${esc(key)}</span><strong>${esc(value)}</strong></div>`).join('')}</div>` : ''}
+      ${specList.length ? `<div class="receipt-specs"><span class="receipt-label">规格</span><div class="receipt-spec-list">${specList.map(spec => `<span class="receipt-chip">${esc(spec)}</span>`).join('')}</div></div>` : ''}
+      <section class="receipt-block" aria-label="费用明细">
+        <h3>费用明细</h3>
+        ${feeRows}
+      </section>
+      ${discountParts.length ? `<section class="receipt-block" aria-label="优惠明细"><h3>优惠</h3>${discountRows}</section>` : ''}
+      <div class="receipt-total">
+        <div><span>实付合计</span>${splitHtml}</div>
+        <strong>¥${formatMoney(totals.paid)}</strong>
+      </div>
+      <dl class="receipt-foot">
+        <div>
+          <dt>${isManual || /^ai-/.test(record.id) ? '记录编号' : '订单号'}</dt>
+          <dd><span class="order-no">${esc(record.id)}</span><button class="copy-btn" type="button" data-copy="${esc(record.id)}" aria-label="复制编号">复制</button></dd>
+        </div>
+        ${record.remark ? `<div><dt>备注</dt><dd class="receipt-remark">${esc(record.remark)}</dd></div>` : ''}
+      </dl>
+      ${actionsHtml}
+      <p class="receipt-privacy"><span>${isLocal ? '本地记录' : '隐私保护'}</span>${isManual ? '仅保存在当前浏览器本地' : isAi ? '仅保存在当前浏览器本地 · 已省略地址与电话' : '已省略收货地址与联系电话'}</p>`;
+  }
+
+  function openOrderDialog(id) {
+    const records = getEffectiveRecords();
+    const record = records.find(item => item.id === id);
+    if (!record) return;
+    const seqMap = getSeqMap(records);
+    dialogPanel.innerHTML = buildReceiptMarkup(record, seqMap.get(record.id) || 1);
+    openModal(orderDialog);
+  }
+
+  async function copyToClipboard(text) {
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(text);
+        return true;
+      }
+    } catch (error) {
+      /* 继续尝试兼容方案 */
+    }
+    try {
+      const helper = document.createElement('textarea');
+      helper.value = text;
+      helper.setAttribute('readonly', '');
+      helper.style.position = 'fixed';
+      helper.style.opacity = '0';
+      document.body.appendChild(helper);
+      helper.select();
+      const ok = document.execCommand('copy');
+      helper.remove();
+      return ok;
+    } catch (error) {
+      return false;
+    }
+  }
+
+  /* ---------- 识图入账：模型配置、图片压缩、接口调用 ---------- */
+  function loadAiConfig() {
+    const fallback = { provider: 'qwen', ...VISION_PRESETS.qwen, apiKey: '', rememberKey: false };
+    if (!storage) return fallback;
+    try {
+      const raw = storage.getItem(AI_CONFIG_KEY);
+      if (!raw) return fallback;
+      const parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== 'object') return fallback;
+      const provider = Object.prototype.hasOwnProperty.call(VISION_PRESETS, parsed.provider) ? parsed.provider : 'custom';
+      return {
+        provider,
+        endpoint: typeof parsed.endpoint === 'string' && parsed.endpoint ? parsed.endpoint : VISION_PRESETS[provider].endpoint,
+        model: typeof parsed.model === 'string' ? parsed.model : VISION_PRESETS[provider].model,
+        apiKey: typeof parsed.apiKey === 'string' ? parsed.apiKey : '',
+        rememberKey: Boolean(parsed.rememberKey)
+      };
+    } catch (error) {
+      return fallback;
+    }
+  }
+
+  function saveAiConfig(config) {
+    if (!storage) return;
+    const stored = {
+      provider: config.provider,
+      endpoint: config.endpoint,
+      model: config.model,
+      rememberKey: config.rememberKey
+    };
+    if (config.rememberKey && config.apiKey) stored.apiKey = config.apiKey;
+    try {
+      storage.setItem(AI_CONFIG_KEY, JSON.stringify(stored));
+    } catch (error) {
+      /* 配置保存失败时不影响本次会话使用 */
+    }
+  }
+
+  function readAiConfigForm() {
+    return {
+      provider: $('aiProvider').value,
+      endpoint: $('aiEndpoint').value.trim(),
+      model: $('aiModel').value.trim(),
+      apiKey: $('aiKey').value.trim(),
+      rememberKey: $('aiRemember').checked
+    };
+  }
+
+  function applyAiConfigToForm(config) {
+    $('aiProvider').value = Object.prototype.hasOwnProperty.call(VISION_PRESETS, config.provider) ? config.provider : 'custom';
+    $('aiEndpoint').value = config.endpoint || '';
+    $('aiModel').value = config.model || '';
+    $('aiKey').value = config.apiKey || '';
+    $('aiRemember').checked = Boolean(config.rememberKey);
+    $('aiKey').type = 'password';
+    $('aiKeyToggle').textContent = '显示';
+    updateAiConfigState();
+  }
+
+  function updateAiConfigState() {
+    const stateEl = $('aiConfigState');
+    if (!stateEl) return;
+    const model = $('aiModel').value.trim();
+    const endpoint = $('aiEndpoint').value.trim();
+    const label = model || (endpoint ? '自定义接口' : '待配置');
+    stateEl.textContent = label;
+    stateEl.title = label;
+  }
+
+  function validateVisionConfig(config) {
+    if (!config.endpoint) return '请填写 API 地址';
+    if (!/^https?:\/\//i.test(config.endpoint)) return 'API 地址需要以 http:// 或 https:// 开头';
+    try {
+      const url = new URL(config.endpoint);
+      if (!url.hostname) return 'API 地址格式不正确';
+    } catch (error) {
+      return 'API 地址格式不正确';
+    }
+    if (!config.model) return '请填写模型名称或推理接入点 ID';
+    return '';
+  }
+
+  function loadImageElement(url) {
+    return new Promise((resolve, reject) => {
+      const image = new Image();
+      image.onload = () => resolve(image);
+      image.onerror = () => reject(new Error('无法读取这张图片，请换一张 PNG / JPG / WebP 图片'));
+      image.src = url;
+    });
+  }
+
+  async function prepareImagePayload(file) {
+    if (!file || (file.type && !file.type.startsWith('image/'))) {
+      throw new Error('请选择图片文件（PNG / JPG / WebP）');
+    }
+    if (file.size > 15 * 1024 * 1024) {
+      throw new Error('图片超过 15MB，请压缩或裁剪后再上传');
+    }
+    const objectUrl = URL.createObjectURL(file);
+    try {
+      const image = await loadImageElement(objectUrl);
+      const originalWidth = image.naturalWidth || image.width;
+      const originalHeight = image.naturalHeight || image.height;
+      if (!originalWidth || !originalHeight) throw new Error('图片尺寸无效，请换一张图片');
+      const maxSide = 2048;
+      const scale = Math.min(1, maxSide / Math.max(originalWidth, originalHeight));
+      const width = Math.max(1, Math.round(originalWidth * scale));
+      const height = Math.max(1, Math.round(originalHeight * scale));
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      const context = canvas.getContext('2d');
+      if (!context) throw new Error('浏览器无法处理这张图片，请换一张图片');
+      context.fillStyle = '#ffffff';
+      context.fillRect(0, 0, width, height);
+      context.drawImage(image, 0, 0, width, height);
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.86);
+      const base64 = dataUrl.split(',')[1] || '';
+      const bytes = Math.round(base64.length * 3 / 4);
+      return { dataUrl, width, height, originalWidth, originalHeight, bytes };
+    } finally {
+      URL.revokeObjectURL(objectUrl);
+    }
+  }
+
+  function renderVisionPreview(prepared, file) {
+    $('visionDropzone').hidden = true;
+    $('visionPreview').hidden = false;
+    $('visionPreviewImg').src = prepared.dataUrl;
+    $('visionFileName').textContent = file.name || '剪贴板截图.jpg';
+    const originalKb = Math.max(1, Math.round(file.size / 1024));
+    const sentKb = Math.max(1, Math.round(prepared.bytes / 1024));
+    $('visionFileMeta').textContent = `${prepared.width} × ${prepared.height} 像素 · 原图约 ${originalKb} KB → 压缩后约 ${sentKb} KB`;
+  }
+
+  function updateVisionRecognizeButton() {
+    const button = $('visionRecognizeBtn');
+    if (!button) return;
+    button.disabled = visionState.loading || visionState.preparing || !visionState.prepared;
+    button.textContent = visionState.loading ? '正在识图…' : '开始识图';
+  }
+
+  function setVisionLoading(loading) {
+    visionState.loading = loading;
+    $('visionLoading').hidden = !loading;
+    if (loading) $('visionLoadingText').textContent = '正在请求模型，通常需要几秒到几十秒…';
+    updateVisionRecognizeButton();
+  }
+
+  function abortVisionRequest() {
+    const controller = visionState.abortController;
+    visionState.abortController = null;
+    if (controller) controller.abort();
+    if (visionState.loading) setVisionLoading(false);
+  }
+
+  function clearVisionError() {
+    $('visionError').hidden = true;
+    $('visionErrorText').textContent = '';
+    $('visionErrorActions').hidden = true;
+    visionState.parsedDraft = null;
+  }
+
+  function showVisionError(message, draft = null) {
+    $('visionErrorText').textContent = message;
+    visionState.parsedDraft = draft || null;
+    $('visionErrorActions').hidden = !draft;
+    $('visionError').hidden = false;
+  }
+
+  function setVisionStep(step) {
+    const isResult = step === 'result';
+    $('visionUploadStep').hidden = isResult;
+    $('visionResultStep').hidden = !isResult;
+    const panel = visionDialog.querySelector('.vision-panel');
+    if (panel) panel.scrollTop = 0;
+  }
+
+  function resetVisionUpload() {
+    visionState.prepareToken = (visionState.prepareToken || 0) + 1;
+    visionState.file = null;
+    visionState.prepared = null;
+    visionState.preparing = false;
+    visionState.result = null;
+    $('visionFileInput').value = '';
+    $('visionPreview').hidden = true;
+    $('visionDropzone').hidden = false;
+    $('visionPreviewImg').removeAttribute('src');
+    $('visionFileName').textContent = '';
+    $('visionFileMeta').textContent = '';
+    clearVisionError();
+    setVisionStep('upload');
+    updateVisionRecognizeButton();
+  }
+
+  function openVisionDialog() {
+    abortVisionRequest();
+    resetVisionUpload();
+    updateAiConfigState();
+    if (!$('aiKey').value.trim()) $('visionConfigDetails').open = true;
+    openModal(visionDialog);
+    window.setTimeout(() => {
+      if (visionDialog.open) {
+        const panel = visionDialog.querySelector('.vision-panel');
+        if (panel) panel.scrollTop = 0;
+        $('visionDropzone').focus({ preventScroll: true });
+      }
+    }, 40);
+  }
+
+  function closeVisionDialog() {
+    abortVisionRequest();
+    closeModal(visionDialog);
+  }
+
+  async function handleVisionFile(file) {
+    if (!file || visionState.loading) return;
+    clearVisionError();
+    const token = (visionState.prepareToken || 0) + 1;
+    visionState.prepareToken = token;
+    visionState.file = null;
+    visionState.prepared = null;
+    visionState.preparing = true;
+    $('visionPreview').hidden = true;
+    $('visionDropzone').hidden = false;
+    updateVisionRecognizeButton();
+    try {
+      const prepared = await prepareImagePayload(file);
+      if (token !== visionState.prepareToken) return;
+      visionState.file = file;
+      visionState.prepared = prepared;
+      renderVisionPreview(prepared, file);
+    } catch (error) {
+      if (token !== visionState.prepareToken) return;
+      $('visionPreview').hidden = true;
+      $('visionDropzone').hidden = false;
+      showVisionError((error && error.message) || '图片处理失败，请换一张图片');
+    } finally {
+      if (token === visionState.prepareToken) {
+        visionState.preparing = false;
+        updateVisionRecognizeButton();
+      }
+    }
+  }
+
+  async function requestVisionCompletion(config, imageDataUrl, signal) {
+    const headers = { 'Content-Type': 'application/json' };
+    if (config.apiKey) headers.Authorization = 'Bearer ' + config.apiKey;
+    const payload = {
+      model: config.model,
+      stream: false,
+      messages: [
+        { role: 'system', content: VISION_SYSTEM_PROMPT },
+        {
+          role: 'user',
+          content: [
+            { type: 'text', text: VISION_USER_PROMPT },
+            { type: 'image_url', image_url: { url: imageDataUrl } }
+          ]
+        }
+      ]
+    };
+    const startedAt = Date.now();
+    let response;
+    try {
+      response = await fetch(config.endpoint, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify(payload),
+        signal
+      });
+    } catch (error) {
+      if (error && error.name === 'AbortError') throw error;
+      throw new Error('请求没有发出去：请检查网络、API 地址，或服务商是否允许浏览器跨域（CORS）调用。');
+    }
+    const rawText = await response.text();
+    let data = null;
+    try {
+      data = rawText ? JSON.parse(rawText) : null;
+    } catch (error) {
+      data = null;
+    }
+    if (!response.ok) {
+      let detail = '';
+      if (data && data.error) detail = typeof data.error === 'string' ? data.error : (data.error.message || '');
+      else if (data && (data.message || data.msg)) detail = data.message || data.msg;
+      if (!detail) detail = rawText.slice(0, 240).trim();
+      detail = String(detail).slice(0, 300);
+      let friendly = `接口返回 ${response.status}`;
+      if (response.status === 401 || response.status === 403) friendly += '（请检查 API Key 和模型权限）';
+      else if (response.status === 404) friendly += '（请检查 API 地址和模型名称）';
+      else if (response.status === 429) friendly += '（请求过于频繁或额度不足）';
+      throw new Error(friendly + (detail ? '：' + detail : ''));
+    }
+    if (!data) throw new Error('接口返回的内容不是有效 JSON');
+    const content = data.choices && data.choices[0] && data.choices[0].message
+      ? data.choices[0].message.content : null;
+    let answer = '';
+    if (typeof content === 'string') answer = content;
+    else if (Array.isArray(content)) {
+      answer = content.map(part => {
+        if (typeof part === 'string') return part;
+        if (part && typeof part.text === 'string') return part.text;
+        if (part && typeof part.content === 'string') return part.content;
+        return '';
+      }).join('');
+    } else if (typeof data.output_text === 'string') {
+      answer = data.output_text;
+    }
+    if (!String(answer).trim()) {
+      throw new Error('模型没有返回识别内容，请确认使用支持图片输入的视觉模型后重试');
+    }
+    return { answer: String(answer), elapsedMs: Date.now() - startedAt };
+  }
+
+  async function startVisionRecognition() {
+    if (visionState.loading) return;
+    clearVisionError();
+    if (!visionState.file || !visionState.prepared) {
+      showVisionError('请先选择一张订单截图');
+      return;
+    }
+    const config = readAiConfigForm();
+    const configError = validateVisionConfig(config);
+    if (configError) {
+      showVisionError(configError);
+      $('visionConfigDetails').open = true;
+      return;
+    }
+    saveAiConfig(config);
+    updateAiConfigState();
+    setVisionLoading(true);
+    const controller = new AbortController();
+    visionState.abortController = controller;
+    try {
+      const response = await requestVisionCompletion(config, visionState.prepared.dataUrl, controller.signal);
+      const parsed = extractJsonObject(response.answer);
+      visionState.parsedDraft = parsed;
+      const normalized = normalizeVisionRecord(parsed);
+      const duplicate = getEffectiveRecords().some(record => record.id === normalized.record.id);
+      visionState.result = {
+        ...normalized,
+        duplicate,
+        model: config.model,
+        elapsedMs: response.elapsedMs
+      };
+      visionState.parsedDraft = null;
+      renderVisionResult(visionState.result);
+      setVisionStep('result');
+    } catch (error) {
+      if (error && error.name === 'AbortError') {
+        if (visionDialog.open) showVisionError('已取消识图');
+      } else {
+        const message = (error && error.message) || '识图失败，请稍后重试';
+        showVisionError(message, visionState.parsedDraft);
+        if (/API Key|API 地址|模型|CORS|跨域/.test(message)) $('visionConfigDetails').open = true;
+      }
+    } finally {
+      if (visionState.abortController === controller) {
+        visionState.abortController = null;
+        setVisionLoading(false);
+      }
+    }
+  }
+
+  function renderVisionResult(result) {
+    const record = result.record;
+    const parts = getDateParts(record.orderedAt);
+    const specs = [...new Set([record.item.size, record.item.temperature, ...record.item.specs].filter(Boolean))];
+    const hasFees = toCents(record.fees.packaging) > 0 || toCents(record.fees.deliveryOriginal) > 0;
+    const discountParts = [
+      { label: '商品优惠', value: record.discounts.item },
+      { label: '配送费优惠', value: record.discounts.delivery },
+      { label: '优惠', value: record.discounts.coupon }
+    ].filter(part => toCents(part.value) > 0);
+    const breakdownRows = [`<div class="receipt-row"><span>商品原价</span><span>¥${formatMoney(record.item.originalPrice)}</span></div>`];
+    if (toCents(record.fees.packaging) > 0) {
+      breakdownRows.push(`<div class="receipt-row"><span>打包费</span><span>¥${formatMoney(record.fees.packaging)}</span></div>`);
+    }
+    if (toCents(record.fees.deliveryOriginal) > 0) {
+      breakdownRows.push(`<div class="receipt-row"><span>配送费</span><span>¥${formatMoney(record.fees.deliveryOriginal)}</span></div>`);
+    }
+    if (hasFees) {
+      breakdownRows.push(`<div class="receipt-row is-sub"><span>总价</span><span>¥${formatMoney(record.totals.original)}</span></div>`);
+    }
+    for (const part of discountParts) {
+      breakdownRows.push(`<div class="receipt-row discount"><span>${esc(part.label)}</span><span>−¥${formatMoney(part.value)}</span></div>`);
+    }
+    if (discountParts.length > 1) {
+      breakdownRows.push(`<div class="receipt-row is-sub discount"><span>总优惠</span><span>−¥${formatMoney(record.totals.discount)}</span></div>`);
+    }
+    if (!hasFees && !discountParts.length) {
+      breakdownRows.push(`<div class="receipt-row is-sub"><span>总价 / 实付</span><span>¥${formatMoney(record.totals.paid)}</span></div>`);
+    }
+    const dateText = parts ? `${parts.year}-${parts.month}-${parts.day} ${parts.hour}:${parts.minute}` : record.orderedAt;
+    const platformText = [record.platform, record.fulfillment].filter(Boolean).join(' · ') || '未识别';
+    const isGeneratedId = /^ai-/.test(record.id);
+    const confirmButton = $('visionConfirmBtn');
+    confirmButton.disabled = result.duplicate;
+    confirmButton.textContent = result.duplicate ? '已存在，无需入账' : '确认入账';
+    $('visionResultContent').innerHTML = `
+      <div class="vision-result-top">
+        <div class="vision-result-main">
+          <span class="vision-ai-tag">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3l1.9 5.6L20 10l-6.1 1.4L12 17l-1.9-5.6L4 10l6.1-1.4L12 3Z" fill="currentColor"/><path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8L19 16Z" fill="currentColor" opacity=".65"/></svg>
+            模型识图结果
+          </span>
+          <h3>${esc(record.item.name)}${record.item.size ? `<span>${esc(record.item.size)}</span>` : ''}</h3>
+          <p>${esc(record.brand)}${record.shop ? ' · ' + esc(record.shop) : ''}</p>
+        </div>
+        <div class="vision-result-price"><span>实付</span><strong>¥${formatMoney(record.totals.paid)}</strong></div>
+      </div>
+      ${specs.length ? `<div class="vision-result-chips">${specs.map(spec => `<span class="receipt-chip">${esc(spec)}</span>`).join('')}</div>` : ''}
+      <div class="vision-result-grid">
+        <div><span>下单时间</span><strong>${esc(dateText)}</strong></div>
+        <div><span>${isGeneratedId ? '记录编号' : '订单号'}</span><strong>${esc(record.id)}</strong></div>
+        <div><span>平台 / 配送</span><strong>${esc(platformText)}</strong></div>
+        <div><span>总价 / 优惠</span><strong>¥${formatMoney(record.totals.original)} / −¥${formatMoney(record.totals.discount)}</strong></div>
+      </div>
+      <details class="vision-breakdown">
+        <summary>查看金额明细</summary>
+        ${breakdownRows.join('')}
+      </details>
+      ${result.simplified ? '<p class="vision-warn">费用明细不完整，已按总价与实付金额整理为简化记录，请核对后再入账。</p>' : ''}
+      ${result.duplicate ? `<p class="vision-warn vision-warn-error">订单号 ${esc(record.id)} 已经在账本里，这张截图可能重复了，无需再次入账。</p>` : ''}
+      <p class="vision-source">模型：${esc(result.model || '未记录')}${result.elapsedMs ? ` · 用时 ${(result.elapsedMs / 1000).toFixed(1)} 秒` : ''} · 识别结果尚未保存，确认后才会写入账本</p>`;
+  }
+
+  function confirmVisionRecord() {
+    const result = visionState.result;
+    if (!result || result.duplicate) return;
+    if (!isValidRecord(result.record)) {
+      showToast('识别结果校验未通过，请重新识别');
+      return;
+    }
+    if (getEffectiveRecords().some(record => record.id === result.record.id)) {
+      showToast('这张订单已经在账本里了');
+      $('visionConfirmBtn').disabled = true;
+      $('visionConfirmBtn').textContent = '已存在，无需入账';
+      return;
+    }
+    const record = normalizeRecord(result.record, 'ai');
+    localState.manualRecords.push(record);
+    const saved = persistLocalState();
+    uiState.temp = 'all';
+    uiState.query = '';
+    searchInput.value = '';
+    closeModal(visionDialog);
+    renderAll();
+    showToast(saved ? '已识图入账' : '已识图入账，但浏览器本地存储不可用，关闭页面后不会保留');
+  }
+
+  function openEntryFormFromVisionDraft(draft) {
+    if (!draft || typeof draft !== 'object') return;
+    const itemRaw = draft.item && typeof draft.item === 'object' ? draft.item : {};
+    const totalsRaw = draft.totals && typeof draft.totals === 'object' ? draft.totals : {};
+    let paid = parseMoneyLoose(totalsRaw.paid);
+    if (!paid) paid = parseMoneyLoose(itemRaw.paidPrice);
+    if (paid != null && toCents(paid) === 0) paid = null;
+    let original = parseMoneyLoose(totalsRaw.original);
+    if (!original) original = parseMoneyLoose(itemRaw.originalPrice);
+    if (original != null && toCents(original) === 0) original = null;
+    if (original != null && paid != null && toCents(original) < toCents(paid)) original = paid;
+    let orderedAt = normalizeOrderedAt(sanitizeText(draft.orderedAt, 60));
+    if (!orderedAt || Number.isNaN(new Date(orderedAt).getTime())) orderedAt = new Date().toISOString();
+    const rawSpecs = Array.isArray(itemRaw.specs)
+      ? itemRaw.specs.map(spec => sanitizeText(spec, 40)).filter(Boolean)
+      : parseSpecs(itemRaw.specs);
+    const recordLike = {
+      item: {
+        name: sanitizeText(itemRaw.name, 40),
+        size: sanitizeText(itemRaw.size, 10) || '大杯',
+        temperature: normalizeTemperature(itemRaw.temperature) || '热',
+        specs: [...new Set(rawSpecs)].slice(0, 8),
+        paidPrice: paid != null ? paid : ''
+      },
+      brand: sanitizeText(draft.brand, 30),
+      shop: sanitizeText(draft.shop, 30),
+      orderedAt,
+      remark: sanitizeText(draft.remark, 140),
+      totals: { original: original != null ? original : (paid != null ? paid : '') }
+    };
+    visionState.parsedDraft = null;
+    closeModal(visionDialog);
+    window.setTimeout(() => {
+      if (visionDialog.open) return;
+      openEntryForm(recordLike);
+      $('formRecordId').value = '';
+      $('entryDialogTitle').textContent = '补充识别结果';
+      $('entryFormSub').textContent = '模型返回的信息不完整，请核对并补充后保存。';
+      $('saveEntryBtn').textContent = '保存这一杯';
+    }, 80);
+  }
+
+  /* ---------- 手动记录表单 ---------- */
+  function clearFormErrors() {
+    entryForm.querySelectorAll('.field-error').forEach(el => { el.textContent = ''; });
+    entryForm.querySelectorAll('[aria-invalid="true"]').forEach(el => el.removeAttribute('aria-invalid'));
+  }
+
+  function showFormErrors(errors) {
+    const inputIds = { name: 'fName', orderedAt: 'fTime', paid: 'fPaid', original: 'fOriginal' };
+    let firstInput = null;
+    for (const [key, message] of Object.entries(errors)) {
+      const errorEl = entryForm.querySelector(`.field-error[data-error-for="${key}"]`);
+      if (errorEl) errorEl.textContent = message;
+      const input = inputIds[key] ? $(inputIds[key]) : null;
+      if (input) {
+        input.setAttribute('aria-invalid', 'true');
+        if (!firstInput) firstInput = input;
+      } else if (!firstInput && key === 'temperature') {
+        firstInput = entryForm.querySelector('input[name="temperature"]');
+      }
+    }
+    if (firstInput) firstInput.focus();
+  }
+
+  function openEntryForm(record = null) {
+    entryForm.reset();
+    clearFormErrors();
+    $('formRecordId').value = record ? record.id : '';
+    $('entryDialogTitle').textContent = record ? '编辑这一杯' : '记一杯咖啡';
+    $('entryFormSub').textContent = record
+      ? '改好后保存，会更新本机保存的这条记录。'
+      : '没有订单截图时，也可以把这一杯手写记下来。';
+    $('saveEntryBtn').textContent = record ? '保存修改' : '保存这一杯';
+
+    if (record) {
+      $('fName').value = record.item.name;
+      $('fBrand').value = record.brand === '自记咖啡' ? '' : record.brand;
+      $('fShop').value = record.shop;
+      $('fTime').value = toDateTimeInputValue(record.orderedAt);
+      $('fSize').value = record.item.size || '大杯';
+      $('fSpecs').value = record.item.specs.join('、');
+      $('fPaid').value = String(record.item.paidPrice);
+      $('fOriginal').value = String(record.totals.original);
+      $('fNote').value = record.remark;
+      const radios = entryForm.querySelectorAll('input[name="temperature"]');
+      let matched = false;
+      radios.forEach(radio => {
+        radio.checked = radio.value === record.item.temperature;
+        if (radio.checked) matched = true;
+      });
+      if (!matched) radios[0].checked = true;
+    } else {
+      $('fSize').value = '大杯';
+      $('fTime').value = nowDateTimeInputValue();
+      const firstRadio = entryForm.querySelector('input[name="temperature"][value="热"]');
+      if (firstRadio) firstRadio.checked = true;
+    }
+
+    openModal(entryDialog);
+    const formScroller = entryDialog.querySelector('.entry-form');
+    if (formScroller) formScroller.scrollTop = 0;
+    window.setTimeout(() => {
+      if (entryDialog.open) $('fName').focus({ preventScroll: true });
+    }, 40);
+  }
+
+  function closeEntryForm() {
+    closeModal(entryDialog);
+  }
+
+  function handleEntrySubmit(event) {
+    event.preventDefault();
+    clearFormErrors();
+    const formData = new FormData(entryForm);
+    const values = {
+      name: String(formData.get('name') || ''),
+      brand: String(formData.get('brand') || ''),
+      shop: String(formData.get('shop') || ''),
+      orderedAt: String(formData.get('orderedAt') || ''),
+      size: String(formData.get('size') || ''),
+      temperature: String(formData.get('temperature') || ''),
+      specs: String(formData.get('specs') || ''),
+      paid: String(formData.get('paid') || ''),
+      original: String(formData.get('original') || ''),
+      remark: String(formData.get('remark') || '')
+    };
+    const errors = validateEntryValues(values);
+    if (Object.keys(errors).length) {
+      showFormErrors(errors);
+      return;
+    }
+
+    const id = $('formRecordId').value;
+    const existingIndex = id ? localState.manualRecords.findIndex(record => record.id === id) : -1;
+    const existing = existingIndex >= 0 ? localState.manualRecords[existingIndex] : null;
+    const paid = roundMoney(Number(values.paid));
+    const original = values.original.trim() === '' ? paid : roundMoney(Number(values.original));
+    const discount = roundMoney(Math.max(0, original - paid));
+    const temperature = values.temperature;
+    const specs = parseSpecs(values.specs).filter(spec => spec !== temperature);
+
+    const record = {
+      id: existing ? existing.id : generateManualId(),
+      source: 'manual',
+      orderedAt: normalizeOrderedAt(values.orderedAt),
+      brand: values.brand.trim() || '自记咖啡',
+      shop: values.shop.trim(),
+      platform: '',
+      fulfillment: '',
+      status: '',
+      deliveryNote: '',
+      item: {
+        name: values.name.trim(),
+        size: values.size.trim(),
+        temperature,
+        specs,
+        quantity: 1,
+        originalPrice: original,
+        paidPrice: paid
+      },
+      fees: { packaging: 0, deliveryOriginal: 0, deliveryPaid: 0 },
+      discounts: { item: 0, delivery: 0, coupon: discount },
+      totals: { original, discount, paid },
+      remark: values.remark.trim()
+    };
+
+    const recordErrors = validateRecord(record);
+    if (recordErrors.length) {
+      console.error('[一杯志] 记录校验失败：', recordErrors);
+      showToast('这条记录的数据不完整，请检查金额后再保存');
+      return;
+    }
+
+    if (existing) localState.manualRecords[existingIndex] = record;
+    else localState.manualRecords.push(record);
+
+    const saved = persistLocalState();
+    uiState.temp = 'all';
+    uiState.query = '';
+    searchInput.value = '';
+    closeModal(entryDialog);
+    renderAll();
+    showToast(saved
+      ? (existing ? '已更新这一杯' : '已记下这一杯')
+      : '已记下，但浏览器本地存储不可用，关闭页面后不会保留');
+  }
+
+  /* ---------- 数据备份与导入 ---------- */
+  function exportBackup() {
+    const records = sortRecords(getEffectiveRecords(), 'asc');
+    if (!records.length) {
+      showToast('还没有可导出的记录');
+      return;
+    }
+    const payload = {
+      app: '一杯志',
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      records
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    const parts = getDateParts(new Date().toISOString());
+    link.href = url;
+    link.download = `coffee-diary-backup-${parts ? parts.year + parts.month + parts.day : 'data'}.json`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1500);
+    showToast(`已导出 ${records.length} 条记录的备份`);
+  }
+
+  async function handleImportFile(file) {
+    if (!file) return;
+    if (file.size > 2 * 1024 * 1024) {
+      showToast('备份文件过大，无法导入');
+      return;
+    }
+    let payload;
+    try {
+      payload = JSON.parse(await file.text());
+    } catch (error) {
+      showToast('无法读取这个备份文件，请确认是 JSON 格式');
+      return;
+    }
+    const incoming = Array.isArray(payload)
+      ? payload
+      : (payload && Array.isArray(payload.records) ? payload.records : null);
+    if (!incoming) {
+      showToast('备份文件里没有找到记录列表');
+      return;
+    }
+
+    let imported = 0;
+    let skipped = 0;
+    for (const raw of incoming) {
+      if (!isValidRecord(raw)) {
+        skipped += 1;
+        continue;
+      }
+      if (SEED_IDS.has(raw.id)) {
+        localState.seedOverrides[raw.id] = normalizeRecord(raw, 'seed');
+      } else {
+        const record = normalizeRecord(raw, raw.source === 'ai' ? 'ai' : 'manual');
+        const index = localState.manualRecords.findIndex(item => item.id === record.id);
+        if (index >= 0) localState.manualRecords[index] = record;
+        else localState.manualRecords.push(record);
+      }
+      imported += 1;
+    }
+
+    if (!imported) {
+      showToast(`没有导入任何记录${skipped ? `（跳过 ${skipped} 条无效数据）` : ''}`);
+      return;
+    }
+    const saved = persistLocalState();
+    uiState.temp = 'all';
+    uiState.query = '';
+    searchInput.value = '';
+    renderAll();
+    showToast(`已合并 ${imported} 条记录${skipped ? `，跳过 ${skipped} 条无效数据` : ''}${saved ? '' : '；本地存储不可用，关闭页面后不会保留'}`);
+  }
+
+  /* ---------- 事件绑定 ---------- */
+  tempFilters.addEventListener('click', event => {
+    const button = event.target.closest('.chip');
+    if (!button) return;
+    uiState.temp = button.dataset.temp || 'all';
+    const records = getEffectiveRecords();
+    updateFiltersUI(records);
+    renderTimeline(sortRecords(records, 'desc'));
+  });
+
+  searchInput.addEventListener('input', () => {
+    uiState.query = searchInput.value;
+    renderTimeline(sortRecords(getEffectiveRecords(), 'desc'));
+  });
+
+  $('clearFilters').addEventListener('click', () => {
+    uiState.temp = 'all';
+    uiState.query = '';
+    searchInput.value = '';
+    const records = getEffectiveRecords();
+    updateFiltersUI(records);
+    renderTimeline(sortRecords(records, 'desc'));
+  });
+
+  timeline.addEventListener('click', event => {
+    const button = event.target.closest('[data-entry-id]');
+    if (!button) return;
+    openOrderDialog(button.dataset.entryId);
+  });
+
+  $('addRecordBtn').addEventListener('click', () => openEntryForm());
+  $('emptyAddBtn').addEventListener('click', () => openEntryForm());
+  $('visionBtn').addEventListener('click', openVisionDialog);
+  $('heroVisionBtn').addEventListener('click', openVisionDialog);
+  $('emptyVisionBtn').addEventListener('click', openVisionDialog);
+  $('closeEntryDialog').addEventListener('click', closeEntryForm);
+  $('cancelEntryBtn').addEventListener('click', closeEntryForm);
+  entryForm.addEventListener('submit', handleEntrySubmit);
+
+  $('closeVisionDialog').addEventListener('click', closeVisionDialog);
+  $('visionCancelBtn').addEventListener('click', closeVisionDialog);
+  $('visionRecognizeBtn').addEventListener('click', startVisionRecognition);
+  $('visionConfirmBtn').addEventListener('click', confirmVisionRecord);
+  $('visionBackBtn').addEventListener('click', () => {
+    clearVisionError();
+    visionState.result = null;
+    setVisionStep('upload');
+    updateVisionRecognizeButton();
+  });
+  $('visionManualFallback').addEventListener('click', () => openEntryFormFromVisionDraft(visionState.parsedDraft));
+
+  $('visionDropzone').addEventListener('click', () => $('visionFileInput').click());
+  $('visionDropzone').addEventListener('keydown', event => {
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      $('visionFileInput').click();
+    }
+  });
+  $('visionReplaceBtn').addEventListener('click', () => $('visionFileInput').click());
+  $('visionRemoveBtn').addEventListener('click', () => {
+    resetVisionUpload();
+    $('visionDropzone').focus();
+  });
+  $('visionFileInput').addEventListener('change', () => {
+    const file = $('visionFileInput').files && $('visionFileInput').files[0];
+    if (file) handleVisionFile(file);
+    $('visionFileInput').value = '';
+  });
+  $('visionDropzone').addEventListener('dragenter', event => {
+    event.preventDefault();
+    if (!$('visionUploadStep').hidden) $('visionDropzone').classList.add('is-dragover');
+  });
+  $('visionDropzone').addEventListener('dragover', event => {
+    event.preventDefault();
+    if (!$('visionUploadStep').hidden) $('visionDropzone').classList.add('is-dragover');
+  });
+  $('visionDropzone').addEventListener('dragleave', () => $('visionDropzone').classList.remove('is-dragover'));
+  visionDialog.addEventListener('dragover', event => {
+    if (!$('visionUploadStep').hidden) event.preventDefault();
+  });
+  visionDialog.addEventListener('drop', event => {
+    if ($('visionUploadStep').hidden) return;
+    event.preventDefault();
+    $('visionDropzone').classList.remove('is-dragover');
+    const file = event.dataTransfer && event.dataTransfer.files && event.dataTransfer.files[0];
+    if (file) handleVisionFile(file);
+  });
+  visionDialog.addEventListener('paste', event => {
+    if ($('visionUploadStep').hidden || visionState.loading) return;
+    const items = event.clipboardData && event.clipboardData.items ? [...event.clipboardData.items] : [];
+    const imageItem = items.find(item => item.type && item.type.startsWith('image/'));
+    if (!imageItem) return;
+    const file = imageItem.getAsFile();
+    if (!file) return;
+    event.preventDefault();
+    handleVisionFile(file);
+  });
+  visionDialog.addEventListener('click', event => {
+    if (event.target === visionDialog) closeVisionDialog();
+  });
+  visionDialog.addEventListener('close', () => {
+    abortVisionRequest();
+    if (!document.querySelector('dialog[open]')) document.documentElement.classList.remove('modal-open');
+  });
+
+  $('aiProvider').addEventListener('change', () => {
+    const provider = $('aiProvider').value;
+    const preset = VISION_PRESETS[provider];
+    if (preset) {
+      $('aiEndpoint').value = preset.endpoint;
+      $('aiModel').value = preset.model;
+    }
+    updateAiConfigState();
+  });
+  ['aiEndpoint', 'aiModel', 'aiKey'].forEach(id => {
+    $(id).addEventListener('input', updateAiConfigState);
+  });
+  $('aiKeyToggle').addEventListener('click', () => {
+    const keyInput = $('aiKey');
+    const show = keyInput.type === 'password';
+    keyInput.type = show ? 'text' : 'password';
+    $('aiKeyToggle').textContent = show ? '隐藏' : '显示';
+  });
+
+  orderDialog.addEventListener('click', event => {
+    if (event.target === orderDialog) {
+      closeModal(orderDialog);
+      return;
+    }
+    const closeButton = event.target.closest('[data-close-dialog]');
+    if (closeButton) {
+      closeModal(orderDialog);
+      return;
+    }
+    const copyButton = event.target.closest('[data-copy]');
+    if (copyButton) {
+      copyToClipboard(copyButton.dataset.copy).then(ok => {
+        copyButton.textContent = ok ? '已复制' : '复制失败';
+        copyButton.classList.toggle('is-copied', ok);
+        window.setTimeout(() => {
+          if (copyButton.isConnected) {
+            copyButton.textContent = '复制';
+            copyButton.classList.remove('is-copied');
+          }
+        }, 1600);
+      });
+      return;
+    }
+    const editButton = event.target.closest('[data-edit-record]');
+    if (editButton) {
+      const record = localState.manualRecords.find(item => item.id === editButton.dataset.editRecord);
+      closeModal(orderDialog);
+      if (record) window.setTimeout(() => openEntryForm(record), 60);
+      return;
+    }
+    const deleteButton = event.target.closest('[data-delete-record]');
+    if (deleteButton) {
+      const record = localState.manualRecords.find(item => item.id === deleteButton.dataset.deleteRecord);
+      if (!record) return;
+      if (!window.confirm(`删除「${record.item.name}」这条记录？\n删除后无法恢复，建议先导出备份。`)) return;
+      localState.manualRecords = localState.manualRecords.filter(item => item.id !== record.id);
+      const saved = persistLocalState();
+      closeModal(orderDialog);
+      renderAll();
+      showToast(saved ? '已删除这条记录' : '已删除，但本地存储不可用');
+    }
+  });
+
+  entryDialog.addEventListener('click', event => {
+    if (event.target === entryDialog) closeEntryForm();
+  });
+
+  entryDialog.addEventListener('close', () => {
+    if (!document.querySelector('dialog[open]')) document.documentElement.classList.remove('modal-open');
+  });
+
+  orderDialog.addEventListener('close', () => {
+    if (!document.querySelector('dialog[open]')) document.documentElement.classList.remove('modal-open');
+  });
+
+  $('exportBtn').addEventListener('click', exportBackup);
+  $('importBtn').addEventListener('click', () => importFile.click());
+  importFile.addEventListener('change', async () => {
+    const file = importFile.files && importFile.files[0];
+    await handleImportFile(file);
+    importFile.value = '';
+  });
+
+  /* ---------- 初始化 ---------- */
+  const footerParts = getDateParts(new Date().toISOString());
+  if (footerParts) $('footerYear').textContent = footerParts.year;
+
+  for (const record of COFFEE_RECORDS) {
+    const errors = validateRecord(record);
+    if (errors.length) console.error('[一杯志] 内置记录校验失败：', record.id, errors);
+  }
+
+  updateStorageBadge();
+  applyAiConfigToForm(loadAiConfig());
+  renderAll();
+
+  /* 暴露少量纯函数，方便以后排查数据或做自动校验。 */
+  window.CoffeeDiary = Object.freeze({
+    storageKey: STORAGE_KEY,
+    aiConfigKey: AI_CONFIG_KEY,
+    visionPresets: VISION_PRESETS,
+    seedRecords: COFFEE_RECORDS,
+    getRecords: getEffectiveRecords,
+    calcSummary,
+    calcTags,
+    validateRecord,
+    isValidRecord,
+    normalizeVisionRecord,
+    extractJsonObject,
+    parseMoneyLoose,
+    recordMatches,
+    parseSpecs,
+    formatMoney,
+    getDateParts,
+    getState: () => ({ ...uiState })
+  });
+})();
+</script>
+</body>
+</html>
