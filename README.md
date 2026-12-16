@@ -15,6 +15,6 @@
 
 1. 在 GitHub 上新建一个独立的 **Private** 仓库，并勾选初始化 README。
 2. 创建 [Fine-grained personal access token](https://github.com/settings/personal-access-tokens/new)，仅授权该私有仓库，并给仓库的 **Contents** 设置 **Read and write**。
-3. 在每台设备的「我的数据 → GitHub 同步」填入同一个 `owner/repo`，使用该仓库的 Token，点「同步账本」。有修改后再次点击同步。刷新页面后需要重新填写 Token。
+3. 在每台设备的「我的数据 → GitHub 同步」填入同一个 `owner/repo`，使用该仓库的 Token，点「同步账本」。有修改后再次点击同步。仓库和 Token 会保存在当前浏览器的本地存储（localStorage）中，刷新后自动填入；Token 只保存在该设备，不会写入 GitHub 账本或同步文件。更换浏览器或设备时需重新填写一次。
 
 同步将新增、修改和删除的账本记录写入私有仓库的 `ledger.json`，页面里的每一条记录（包括旧版内置的「丝绒拿铁」）都会参与同步；新设备填入同一仓库和 Token 后点「同步账本」即可取回全部记录。旧版浏览器里已有的本地数据会在首次打开新版时自动迁入普通记录，此后这些记录也可以像其他记录一样编辑、删除并同步，不会在其他设备上被自动补回。两边对同一条记录的修改有冲突时，页面会请你选择保留哪个版本。原始截图、模型 API Key 和 GitHub Token 不进入同步文件。已同步记录的旧版本会留在私有仓库的提交历史里。

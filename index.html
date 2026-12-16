@@ -1350,7 +1350,7 @@
         <input id="syncToken" type="password" required autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_…">
       </label>
     </div>
-    <p class="sync-note">使用你已有的私有仓库，或<a href="https://github.com/new?visibility=private" target="_blank" rel="noopener noreferrer">新建私有仓库</a>并勾选初始化 README。<a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">创建 Token</a>时只选择该仓库，给 Contents 读写权限。刷新后需重新填写。</p>
+    <p class="sync-note">使用你已有的私有仓库，或<a href="https://github.com/new?visibility=private" target="_blank" rel="noopener noreferrer">新建私有仓库</a>并勾选初始化 README。<a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">创建 Token</a>时只选择该仓库，给 Contents 读写权限。仓库和 Token 会保存在当前浏览器，刷新后自动填入；Token 只保存在本机，不会写入 GitHub 账本。</p>
     <p class="sync-note" id="syncStatus" role="status" aria-live="polite" hidden></p>
     <div id="syncConflict" class="vision-error" role="alert" hidden>
       <p id="syncConflictText"></p>
@@ -1375,6 +1375,7 @@
   const STORAGE_KEY = 'coffee-diary-v1';
   const AI_CONFIG_KEY = 'coffee-diary-ai-config-v1';
   const SYNC_STATE_KEY = 'coffee-diary-github-sync-v1';
+  const SYNC_CONFIG_KEY = 'coffee-diary-github-sync-config-v1';
   const TZ = 'Asia/Shanghai';
   const VISION_PRESETS = {
     openrouter: {
@@ -3311,10 +3312,42 @@
     $('syncSubmit').textContent = busy ? '正在同步…' : '同步账本';
   }
 
+  function loadSyncConfig() {
+    if (!storage) return { repo: '', token: '' };
+    try {
+      const saved = JSON.parse(storage.getItem(SYNC_CONFIG_KEY));
+      if (!saved || typeof saved !== 'object') return { repo: '', token: '' };
+      return {
+        repo: typeof saved.repo === 'string' ? saved.repo : '',
+        token: typeof saved.token === 'string' ? saved.token : ''
+      };
+    } catch (error) {
+      return { repo: '', token: '' };
+    }
+  }
+
+  function saveSyncConfig(repo, token) {
+    if (!storage) return;
+    try {
+      storage.setItem(SYNC_CONFIG_KEY, JSON.stringify({ repo, token }));
+    } catch (error) {
+      /* 本地存储不可用时忽略，不阻塞同步。 */
+    }
+  }
+
+  function applySyncConfigToForm() {
+    const saved = loadSyncConfig();
+    if (saved.repo) $('syncRepo').value = saved.repo;
+    if (saved.token) $('syncToken').value = saved.token;
+  }
+
   async function syncLedger(choice = null) {
     if (syncState.busy || !$('syncForm').reportValidity()) return;
     const repo = $('syncRepo').value.trim().toLowerCase();
     const token = $('syncToken').value.trim();
+    if (/^[a-z\d-]+\/[a-z\d_.-]+$/i.test(repo) && token.startsWith('github_pat_')) {
+      saveSyncConfig(repo, token);
+    }
     const baseline = storedSyncBaseline();
     const controller = new AbortController();
     const timeout = window.setTimeout(() => controller.abort(), 25000);
@@ -3569,10 +3602,6 @@
 
   $('exportBtn').addEventListener('click', exportBackup);
   $('importBtn').addEventListener('click', () => importFile.click());
-  $('openSyncBtn').addEventListener('click', () => {
-    if (!$('syncRepo').value) $('syncRepo').value = storedSyncBaseline()?.repo || '';
-    openModal(syncDialog);
-  });
   $('closeSyncDialog').addEventListener('click', () => closeModal(syncDialog));
   $('syncForm').addEventListener('submit', event => {
     event.preventDefault();
@@ -3610,6 +3639,14 @@
 
   updateStorageBadge();
   applyAiConfigToForm(loadAiConfig());
+  applySyncConfigToForm();
+  $('openSyncBtn').addEventListener('click', () => {
+    if (!$('syncRepo').value) {
+      const saved = loadSyncConfig();
+      $('syncRepo').value = saved.repo || storedSyncBaseline()?.repo || '';
+    }
+    openModal(syncDialog);
+  });
   renderAll();
 
   /* 暴露少量纯函数，方便以后排查数据或做自动校验。 */
