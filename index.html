@@ -710,6 +710,9 @@
   .key-toggle:hover { border-color: var(--ink); color: var(--ink); }
   .config-check { display: flex; align-items: flex-start; gap: 8px; font-size: .74rem; line-height: 1.6; color: var(--ink-soft); cursor: pointer; }
   .config-check input { margin-top: 3px; accent-color: var(--ink); }
+  .config-link-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin: 0; font-size: .73rem; line-height: 1.7; color: var(--ink-soft); }
+  .config-link { display: inline-flex; align-items: center; gap: 4px; padding: 7px 12px; border-radius: 9px; background: var(--tomato-soft); color: var(--tomato-deep); font-weight: 700; letter-spacing: .02em; text-decoration: none; white-space: nowrap; transition: background .2s; }
+  .config-link:hover { background: rgba(194, 79, 38, .16); }
   .config-note { margin: 0; font-size: .7rem; line-height: 1.7; color: var(--ink-faint); }
   .config-note code { padding: 1px 4px; border-radius: 4px; background: rgba(38, 24, 17, .06); font-family: Consolas, "SFMono-Regular", Menlo, monospace; font-size: .7rem; }
   .vision-error { margin-top: 14px; padding: 11px 13px; border: 1px solid rgba(194, 79, 38, .24); border-radius: 11px; background: rgba(194, 79, 38, .07); color: var(--tomato-deep); font-size: .8rem; line-height: 1.7; overflow-wrap: anywhere; }
@@ -865,6 +868,7 @@
     .vision-config .field input[type="text"], .vision-config .field input[type="url"], .vision-config .field input[type="password"], .vision-config .field select { min-height: 44px; font-size: 16px; }
     .segmented span { min-height: 42px; padding: 10px 16px; font-size: .88rem; }
     .key-toggle { min-height: 44px; padding: 8px 12px; font-size: .76rem; }
+    .config-link { min-height: 40px; padding: 8px 14px; }
     .dropzone { min-height: 160px; padding: 20px 16px; }
     .config-check { padding: 2px 0; }
     .vision-actions, .entry-form .form-actions { margin-top: 16px; }
@@ -1247,9 +1251,9 @@
           <label class="field" for="aiProvider">
             <span>服务商预设</span>
             <select id="aiProvider" name="aiProvider">
-              <option value="qwen">通义千问 Qwen-VL（阿里云百炼）</option>
+              <option value="qwen">通义千问 Qwen-VL · 阿里云百炼（推荐）</option>
               <option value="openai">OpenAI 兼容接口（OpenAI）</option>
-              <option value="zhipu">智谱 GLM-4V</option>
+              <option value="zhipu">智谱 GLM-4.6V-Flash（免费）</option>
               <option value="doubao">豆包视觉（火山方舟）</option>
               <option value="local">本地 / 自建 OpenAI 兼容网关</option>
               <option value="custom">自定义</option>
@@ -1270,6 +1274,10 @@
               <button type="button" class="key-toggle" id="aiKeyToggle" aria-label="显示或隐藏 API Key">显示</button>
             </span>
           </label>
+          <p class="config-link-row">
+            <span>默认接入阿里云百炼（新用户有免费额度）</span>
+            <a class="config-link" href="https://bailian.console.aliyun.com/?apiKey=1#/api-key" target="_blank" rel="noopener noreferrer">去百炼获取 API Key →</a>
+          </p>
           <label class="config-check" for="aiRemember">
             <input type="checkbox" id="aiRemember" name="aiRemember">
             <span>记住 API Key（仅保存在当前浏览器本地；不勾选则只在本次打开期间保留）</span>
@@ -1325,7 +1333,7 @@
     },
     zhipu: {
       endpoint: 'https://open.bigmodel.cn/api/paas/v4/chat/completions',
-      model: 'glm-4v-flash'
+      model: 'glm-4.6v-flash'
     },
     doubao: {
       endpoint: 'https://ark.cn-beijing.volces.com/api/v3/chat/completions',
