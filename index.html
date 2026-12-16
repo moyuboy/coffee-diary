@@ -498,7 +498,7 @@
   .save-status.is-warn { background: rgba(194, 79, 38, .12); color: var(--tomato-deep); }
   .data-copy { margin: 0 0 15px; font-size: .8rem; line-height: 1.8; color: var(--ink-soft); }
   .data-actions { display: flex; flex-wrap: wrap; gap: 9px; }
-  .data-actions .btn-outline { flex: 1; padding: 9px 12px; font-size: .76rem; }
+  .data-actions .btn-outline, .data-actions .btn-solid { flex: 1; padding: 9px 12px; font-size: .8rem; }
 
   /* ---------- footer ---------- */
   .site-footer {
@@ -515,7 +515,7 @@
     margin: auto; padding: 0; overflow: visible;
     border: 0; background: transparent; color: var(--ink);
   }
-  .vision-dialog { width: min(660px, calc(100vw - 24px)); }
+  .vision-dialog { width: min(680px, calc(100vw - 24px)); }
   .order-dialog:focus, .order-dialog:focus-visible,
   .entry-dialog:focus, .entry-dialog:focus-visible,
   .vision-dialog:focus, .vision-dialog:focus-visible { outline: none; }
@@ -532,7 +532,7 @@
     overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
     scrollbar-width: thin;
   }
-  .vision-panel { padding: 26px 26px 22px; }
+  .vision-panel { --vision-gutter: 24px; padding: 24px var(--vision-gutter) 0; }
   .dialog-panel:focus, .dialog-panel:focus-visible,
   .entry-form:focus, .entry-form:focus-visible,
   .vision-panel:focus, .vision-panel:focus-visible { outline: none; }
@@ -619,7 +619,7 @@
   .field-full { grid-column: 1 / -1; }
   .field > span:first-child, .field-label { font-size: .74rem; font-weight: 600; line-height: 1.4; letter-spacing: .06em; color: var(--ink-soft); }
   .field b { font-weight: 700; color: var(--tomato-deep); }
-  .field input[type="text"], .field input[type="number"], .field input[type="datetime-local"], .field textarea {
+  .field input[type="text"], .field input[type="password"], .field input[type="number"], .field input[type="datetime-local"], .field textarea {
     width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px;
     background: #FFFDF8; color: var(--ink); font-size: .86rem; line-height: 1.4;
     color-scheme: light; outline: none;
@@ -656,33 +656,27 @@
   .form-actions { display: flex; align-items: center; justify-content: flex-end; gap: 10px; margin-top: 20px; padding-top: 16px; border-top: 1px dashed rgba(38, 24, 17, .18); }
 
   /* ---------- vision import ---------- */
-  .vision-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 18px; }
+  .vision-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
   .vision-head h2 { margin: 0 0 6px; font-family: var(--font-display); font-size: 2rem; font-weight: 700; line-height: 1.15; letter-spacing: -.01em; }
-  .vision-sub { margin: 0; font-size: .8rem; line-height: 1.7; color: var(--ink-soft); }
+  .vision-sub { margin: 0; font-size: .875rem; line-height: 1.6; color: var(--ink-soft); }
   .vision-step[hidden] { display: none; }
   .dropzone {
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px;
-    min-height: 176px; padding: 24px 18px; text-align: center;
+    width: 100%; min-height: 144px; padding: 16px; text-align: center; font: inherit;
     border: 1.5px dashed var(--line-strong); border-radius: 16px;
     background: rgba(246, 240, 229, .65); color: var(--ink-soft); cursor: pointer;
     transition: border-color .25s, background .25s;
   }
   .dropzone:hover, .dropzone.is-dragover { border-color: var(--tomato); background: rgba(194, 79, 38, .055); }
   .dropzone:focus-visible { outline: 2px solid var(--tomato); outline-offset: 3px; }
-  .dropzone-icon { display: grid; place-items: center; width: 44px; height: 44px; margin-bottom: 2px; border-radius: 50%; background: var(--tomato-soft); color: var(--tomato-deep); }
+  .dropzone-icon { display: grid; place-items: center; width: 36px; height: 36px; margin-bottom: 2px; border-radius: 50%; background: var(--tomato-soft); color: var(--tomato-deep); }
   .dropzone-icon svg { width: 22px; height: 22px; }
   .dropzone strong { font-size: .92rem; font-weight: 700; letter-spacing: .03em; color: var(--ink); }
   .dropzone span { font-size: .8rem; line-height: 1.6; }
-  .dropzone small { font-size: .7rem; line-height: 1.5; color: var(--ink-faint); }
-  .dropzone-cta {
-    display: inline-flex; align-items: center; justify-content: center;
-    margin-top: 4px; padding: 7px 18px; border-radius: 999px;
-    background: var(--espresso); color: var(--cream) !important;
-    font-size: .78rem !important; font-weight: 600; letter-spacing: .06em; line-height: 1.4 !important;
-  }
+  .dropzone small { font-size: .75rem; line-height: 1.5; color: var(--ink-soft); }
   .vision-preview { display: flex; align-items: flex-start; gap: 16px; padding: 14px; border: 1px solid var(--line); border-radius: 16px; background: #F6F0E5; }
   .vision-preview[hidden] { display: none; }
-  .vision-preview img { flex-shrink: 0; width: 128px; height: 170px; object-fit: contain; border: 1px solid rgba(38, 24, 17, .08); border-radius: 10px; background: #EFE5D5; }
+  .vision-preview img { flex-shrink: 0; width: 84px; height: 104px; object-fit: contain; border: 1px solid rgba(38, 24, 17, .08); border-radius: 10px; background: #EFE5D5; }
   .vision-file { flex: 1; min-width: 0; padding-top: 4px; }
   .vision-file strong { display: block; font-size: .86rem; line-height: 1.5; color: var(--ink); overflow-wrap: anywhere; }
   .vision-file > span { display: block; margin-top: 5px; font-size: .74rem; line-height: 1.6; color: var(--ink-soft); }
@@ -694,8 +688,14 @@
   .vision-config summary::after { content: "+"; margin-left: auto; flex-shrink: 0; font-family: var(--font-num); font-size: 1rem; line-height: 1; color: var(--ink-soft); }
   .vision-config[open] summary::after { content: "−"; }
   .vision-config-summary-label { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
-  .vision-config-state { max-width: 250px; margin-left: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .7rem; font-weight: 500; letter-spacing: .02em; color: var(--ink-faint); }
-  .vision-config-body { display: grid; grid-template-columns: 1fr; gap: 12px; padding: 2px 14px 14px; border-top: 1px dashed var(--line); }
+  .vision-config-state { min-width: 0; max-width: 250px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .78rem; font-weight: 500; color: var(--ink-soft); }
+  .vision-config-state.is-missing { color: var(--tomato-deep); }
+  .vision-config-body { display: grid; gap: 11px; padding: 12px 14px 14px; border-top: 1px solid var(--line); }
+  .vision-advanced { border-top: 1px solid var(--line); }
+  .vision-config .vision-advanced summary { padding: 8px 0; }
+  .vision-config .vision-advanced summary::after { content: '+'; }
+  .vision-config .vision-advanced[open] summary::after { content: '−'; }
+  .vision-advanced-fields { display: grid; gap: 10px; padding-bottom: 4px; }
   .vision-config-body .field { gap: 5px; }
   .vision-config .field > span:first-child { font-size: .72rem; }
   .vision-config .field input[type="text"], .vision-config .field input[type="url"], .vision-config .field input[type="password"], .vision-config .field select {
@@ -710,17 +710,25 @@
   .key-toggle:hover { border-color: var(--ink); color: var(--ink); }
   .config-check { display: flex; align-items: flex-start; gap: 8px; font-size: .74rem; line-height: 1.6; color: var(--ink-soft); cursor: pointer; }
   .config-check input { margin-top: 3px; accent-color: var(--ink); }
-  .config-link-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin: 0; font-size: .73rem; line-height: 1.7; color: var(--ink-soft); }
+  .config-link-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 0; font-size: .78rem; line-height: 1.55; color: var(--ink-soft); }
   .config-link { display: inline-flex; align-items: center; gap: 4px; padding: 7px 12px; border-radius: 9px; background: var(--tomato-soft); color: var(--tomato-deep); font-weight: 700; letter-spacing: .02em; text-decoration: none; white-space: nowrap; transition: background .2s; }
   .config-link:hover { background: rgba(194, 79, 38, .16); }
-  .provider-hint { flex-basis: 100%; margin: 0; font-size: .7rem; line-height: 1.7; color: var(--ink-faint); }
-  .config-note { margin: 0; font-size: .7rem; line-height: 1.7; color: var(--ink-faint); }
+  .config-note { margin: 0; font-size: .75rem; line-height: 1.6; color: var(--ink-soft); }
   .config-note code { padding: 1px 4px; border-radius: 4px; background: rgba(38, 24, 17, .06); font-family: Consolas, "SFMono-Regular", Menlo, monospace; font-size: .7rem; }
   .vision-error { margin-top: 14px; padding: 11px 13px; border: 1px solid rgba(194, 79, 38, .24); border-radius: 11px; background: rgba(194, 79, 38, .07); color: var(--tomato-deep); font-size: .8rem; line-height: 1.7; overflow-wrap: anywhere; }
   .vision-error-actions { margin-top: 8px; }
   .vision-loading { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-size: .76rem; color: var(--ink-soft); }
   .spinner { flex-shrink: 0; width: 14px; height: 14px; border: 2px solid rgba(38, 24, 17, .18); border-top-color: var(--tomato); border-radius: 50%; animation: spin .8s linear infinite; }
-  .vision-actions { margin-top: 16px; }
+  .vision-actions {
+    position: sticky; z-index: 1; bottom: 0;
+    margin: 16px calc(-1 * var(--vision-gutter)) 0;
+    padding: 12px var(--vision-gutter); border-top: 1px solid var(--line); background: var(--paper-light);
+  }
+  .sync-form .form-sub, .sync-note { font-size: .84rem; color: var(--ink-soft); }
+  .sync-note { margin: 12px 0 0; line-height: 1.55; }
+  .sync-note a { color: var(--tomato-deep); font-weight: 600; text-underline-offset: 3px; }
+  .sync-conflict-list { display: grid; gap: 5px; margin: 6px 0 0; padding-inline-start: 20px; }
+  .sync-conflicts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
   .vision-result-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 12px; padding: 16px; border: 1px solid var(--line); border-radius: 16px; background: #F6F0E5; }
   .vision-result-main { min-width: 0; }
   .vision-ai-tag { display: inline-flex; align-items: center; gap: 6px; margin-bottom: 7px; font-size: .68rem; font-weight: 700; letter-spacing: .08em; color: var(--tomato-deep); }
@@ -865,7 +873,7 @@
     .btn-solid, .btn-outline, .btn-ghost, .btn-danger { min-height: 42px; }
     .btn-small { min-height: 40px; padding: 9px 16px; font-size: .78rem; }
     .copy-btn { padding: 7px 12px; font-size: .72rem; }
-    .field input[type="text"], .field input[type="number"], .field input[type="datetime-local"], .field textarea { min-height: 44px; font-size: 16px; }
+    .field input[type="text"], .field input[type="password"], .field input[type="number"], .field input[type="datetime-local"], .field textarea { min-height: 44px; font-size: 16px; }
     .field textarea { min-height: 84px; }
     .vision-config .field input[type="text"], .vision-config .field input[type="url"], .vision-config .field input[type="password"], .vision-config .field select { min-height: 44px; font-size: 16px; }
     .segmented span { min-height: 42px; padding: 10px 16px; font-size: .88rem; }
@@ -900,7 +908,9 @@
     .vision-head h2 { font-size: 1.7rem; }
     .vision-config-state { max-width: 140px; }
     .vision-preview { gap: 12px; padding: 12px; }
-    .vision-preview img { width: 96px; height: 136px; }
+    .vision-panel { --vision-gutter: 16px; padding: 18px var(--vision-gutter) 0; }
+    .vision-preview img { width: 64px; height: 86px; }
+    .vision-actions { padding-bottom: max(12px, env(safe-area-inset-bottom)); }
     .vision-result-top { gap: 10px; padding: 14px; }
     .vision-result-main h3 { font-size: 1.45rem; }
     .vision-result-price strong { font-size: 1.55rem; }
@@ -1100,13 +1110,13 @@
         <section class="side-card data-card" aria-labelledby="dataTitle">
           <div class="side-head">
             <div>
-              <p class="side-kicker">SAVED LOCALLY</p>
               <h3 id="dataTitle">我的数据</h3>
             </div>
             <span class="save-status" id="saveStatus"><i></i>已存本机</span>
           </div>
           <p class="data-copy" id="dataCopy">手动新增和修改会自动保存在此浏览器，下次打开还在。换设备时用备份文件带走。</p>
           <div class="data-actions">
+            <button class="btn-solid" id="openSyncBtn" type="button">GitHub 同步</button>
             <button class="btn-outline" id="exportBtn" type="button">导出备份</button>
             <button class="btn-outline" id="importBtn" type="button">导入备份</button>
           </div>
@@ -1211,9 +1221,8 @@
   <div class="vision-panel">
     <div class="vision-head">
       <div>
-        <p class="form-kicker">VISION IMPORT</p>
         <h2 id="visionDialogTitle">导入订单图片</h2>
-        <p class="vision-sub">上传订单截图，由视觉模型自动识别；核对确认后写入账本。</p>
+        <p class="vision-sub">选择订单截图，识别后核对并入账。</p>
       </div>
       <button class="dialog-close" type="button" id="closeVisionDialog" aria-label="关闭识图窗口">
         <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
@@ -1222,15 +1231,13 @@
 
     <div class="vision-step" id="visionUploadStep">
       <div class="vision-upload">
-        <div class="dropzone" id="visionDropzone" role="button" tabindex="0" aria-label="上传订单截图">
+        <button class="dropzone" id="visionDropzone" type="button" aria-label="选择订单截图">
           <span class="dropzone-icon" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M8 12h8M12 8v7" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" opacity=".7"/></svg>
           </span>
-          <strong>点击选择订单截图</strong>
-          <span>点击从相册选择，也可以拖拽或粘贴截图</span>
-          <small>PNG / JPG / WebP · 最大 15MB · 本机压缩后发送</small>
-          <span class="dropzone-cta">选择图片</span>
-        </div>
+          <strong>选择、拖入或粘贴截图</strong>
+          <small>PNG / JPG / WebP，最大 15 MB</small>
+        </button>
         <div class="vision-preview" id="visionPreview" hidden>
           <img id="visionPreviewImg" alt="订单截图预览">
           <div class="vision-file">
@@ -1245,6 +1252,12 @@
         <input type="file" id="visionFileInput" accept="image/png,image/jpeg,image/webp,image/*" hidden>
       </div>
 
+      <div class="vision-error" id="visionError" role="alert" hidden>
+        <span id="visionErrorText"></span>
+        <div class="vision-error-actions" id="visionErrorActions" hidden>
+          <button type="button" class="btn-outline btn-small" id="visionManualFallback">补全识别结果</button>
+        </div>
+      </div>
       <details class="vision-config" id="visionConfigDetails">
         <summary>
           <span class="vision-config-summary-label">模型接口设置 <span class="vision-config-state" id="aiConfigState">待配置</span></span>
@@ -1253,7 +1266,7 @@
           <label class="field" for="aiProvider">
             <span>服务商预设</span>
             <select id="aiProvider" name="aiProvider">
-              <option value="openrouter">OpenRouter 免费视觉（推荐·免充值）</option>
+              <option value="openrouter">OpenRouter 免费视觉（推荐）</option>
               <option value="qwen">通义千问 · 阿里云百炼</option>
               <option value="openai">OpenAI 兼容接口（OpenAI）</option>
               <option value="zhipu">智谱 GLM-4.6V-Flash（免费）</option>
@@ -1262,46 +1275,47 @@
               <option value="custom">自定义</option>
             </select>
           </label>
-          <label class="field" for="aiEndpoint">
-            <span>API 地址（chat/completions）</span>
-            <input id="aiEndpoint" name="aiEndpoint" type="url" inputmode="url" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="https://…/v1/chat/completions">
-          </label>
-          <label class="field" for="aiModel">
-            <span>模型名称 / 接入点 ID</span>
-            <input id="aiModel" name="aiModel" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="如 qwen3.6-plus">
-          </label>
           <label class="field" for="aiKey">
             <span>API Key</span>
             <span class="key-input">
-              <input id="aiKey" name="aiKey" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="粘贴服务商 API Key（本地接口可留空）">
+              <input id="aiKey" name="aiKey" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="粘贴 API Key">
               <button type="button" class="key-toggle" id="aiKeyToggle" aria-label="显示或隐藏 API Key">显示</button>
             </span>
           </label>
-          <div class="config-link-row">
-            <span id="providerLinkText">免充值推荐：OpenRouter 免费视觉模型</span>
-            <a class="config-link" id="providerLink" href="https://openrouter.ai/settings/keys" target="_blank" rel="noopener noreferrer">去 OpenRouter 获取 API Key →</a>
-            <p class="provider-hint" id="providerHint"></p>
-          </div>
+          <p class="config-link-row">
+            <span id="aiProviderNote"></span>
+            <a class="config-link" id="aiProviderKeyLink" target="_blank" rel="noopener noreferrer" hidden>获取 API Key</a>
+            <a class="config-link" id="aiUsageLink" target="_blank" rel="noopener noreferrer" hidden></a>
+          </p>
           <label class="config-check" for="aiRemember">
             <input type="checkbox" id="aiRemember" name="aiRemember">
-            <span>记住 API Key（仅保存在当前浏览器本地；不勾选则只在本次打开期间保留）</span>
+            <span>在此浏览器记住 API Key</span>
           </label>
-          <p class="config-note">接口需兼容 OpenAI 的 chat/completions 格式并支持 <code>image_url</code> 图片输入。更换服务商或接口地址后，请重新填写 API Key。截图会发送到上面填写的接口地址（可能包含收货信息），模型返回的地址、电话等字段不会被保存；API Key 不会写入账本备份。</p>
+          <details id="visionAdvanced" class="vision-advanced">
+            <summary>高级设置 · 接口地址和模型</summary>
+            <div class="vision-advanced-fields">
+              <label class="field" for="aiEndpoint">
+                <span>API 地址</span>
+                <input id="aiEndpoint" name="aiEndpoint" type="url" inputmode="url" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="https://…/v1/chat/completions">
+              </label>
+              <label class="field" for="aiModel">
+                <span>模型名称 / 接入点 ID</span>
+                <input id="aiModel" name="aiModel" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="如 qwen3.6-plus">
+              </label>
+              <p class="config-note">接口需兼容 <code>chat/completions</code>，并支持 <code>image_url</code>。更换地址后请重新填写 Key。</p>
+              <p class="config-note" id="aiProviderHint" hidden></p>
+            </div>
+          </details>
+          <p class="config-note">截图会发送给所选服务商。上传前可裁掉收货地址和手机号。</p>
         </div>
       </details>
 
-      <div class="vision-error" id="visionError" role="alert" hidden>
-        <span id="visionErrorText"></span>
-        <div class="vision-error-actions" id="visionErrorActions" hidden>
-          <button type="button" class="btn-outline btn-small" id="visionManualFallback">补全识别结果</button>
-        </div>
-      </div>
       <div class="vision-loading" id="visionLoading" hidden>
         <span class="spinner" aria-hidden="true"></span>
         <span id="visionLoadingText">正在请求模型，通常需要几秒到几十秒…</span>
       </div>
       <div class="form-actions vision-actions">
-        <button type="button" class="btn-ghost" id="visionCancelBtn">取消</button>
+        <button type="button" class="btn-ghost" id="visionManualBtn">手动记一杯</button>
         <button type="button" class="btn-solid" id="visionRecognizeBtn" disabled>开始识图</button>
       </div>
     </div>
@@ -1317,15 +1331,50 @@
   </div>
 </dialog>
 
+<dialog class="entry-dialog" id="syncDialog" aria-labelledby="syncTitle">
+  <form class="entry-form sync-form" id="syncForm">
+    <div class="form-head">
+      <div>
+        <h2 id="syncTitle">GitHub 同步</h2>
+        <p class="form-sub">把手动和识图入账的记录合并到私有仓库。</p>
+      </div>
+      <button class="dialog-close" type="button" id="closeSyncDialog" aria-label="关闭同步窗口">×</button>
+    </div>
+    <div class="form-grid">
+      <label class="field field-full" for="syncRepo">
+        <span>私有仓库</span>
+        <input id="syncRepo" type="text" required autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="moyuboy/coffee-diary-data">
+      </label>
+      <label class="field field-full" for="syncToken">
+        <span>细粒度 GitHub Token</span>
+        <input id="syncToken" type="password" required autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_…">
+      </label>
+    </div>
+    <p class="sync-note">使用你已有的私有仓库，或<a href="https://github.com/new?visibility=private" target="_blank" rel="noopener noreferrer">新建私有仓库</a>并勾选初始化 README。<a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">创建 Token</a>时只选择该仓库，给 Contents 读写权限。刷新后需重新填写。</p>
+    <p class="sync-note" id="syncStatus" role="status" aria-live="polite" hidden></p>
+    <div id="syncConflict" class="vision-error" role="alert" hidden>
+      <p id="syncConflictText"></p>
+      <ul class="sync-conflict-list" id="syncConflictList"></ul>
+      <div class="sync-conflicts">
+        <button class="btn-outline" id="syncKeepDevice" type="button">冲突项保留本机版</button>
+        <button class="btn-outline" id="syncKeepGithub" type="button">冲突项保留 GitHub 版</button>
+      </div>
+    </div>
+    <div class="form-actions"><button class="btn-solid" id="syncSubmit" type="submit">同步账本</button></div>
+  </form>
+</dialog>
+
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <input type="file" id="importFile" accept="application/json,.json" hidden>
 
+<script src="./github-sync.js"></script>
 <script>
 (() => {
   'use strict';
 
   const STORAGE_KEY = 'coffee-diary-v1';
   const AI_CONFIG_KEY = 'coffee-diary-ai-config-v1';
+  const SYNC_STATE_KEY = 'coffee-diary-github-sync-v1';
   const TZ = 'Asia/Shanghai';
   const VISION_PRESETS = {
     openrouter: {
@@ -1357,49 +1406,26 @@
       model: ''
     }
   };
-  const PROVIDER_META = {
+  const PROVIDER_HELP = {
     openrouter: {
-      text: '免充值推荐：OpenRouter 免费视觉模型',
-      linkText: '去 OpenRouter 获取 API Key →',
-      href: 'https://openrouter.ai/settings/keys',
-      hint: '需用 GitHub 或 Google 登录后创建 Key（sk-or- 开头），不需要信用卡；免费模型约 20 次/分钟、50 次/天。列表会轮换，提示模型不可用时可换成 google/gemma-4-26b-a4b-it:free、nvidia/nemotron-3.5-super-vl:free 或 openrouter/free。若提示无可用端点，检查 OpenRouter 设置里的 Privacy 是否允许免费模型。'
+      note: '使用 OpenRouter Key 调用免费模型。',
+      key: 'https://openrouter.ai/settings/keys',
+      usage: ['查 OpenRouter 额度', 'https://openrouter.ai/settings/credits'],
+      hint: '免费模型会轮换。如果当前模型不可用，可填写 openrouter/free，或检查 OpenRouter 的隐私设置是否允许免费模型。'
     },
     qwen: {
-      text: '阿里云百炼备用预设（按量计费；qwen-vl-plus 已下线）',
-      linkText: '去百炼获取 API Key →',
-      href: 'https://bailian.console.aliyun.com/?apiKey=1#/api-key',
-      hint: '百炼默认模型 qwen3.6-plus（替换已下线的 qwen-vl-plus）。此地址使用北京地域的按量计费 Key；Token Plan / Coding Plan 的 Key 需改用各自订阅控制台显示的专属接口与支持图片输入的模型。接口允许浏览器跨域直连，额度用完会按量计费。'
+      note: '默认地址使用北京地域的按量计费 Key。',
+      key: 'https://bailian.console.aliyun.com/?apiKey=1#/api-key',
+      usage: ['查百炼额度', 'https://bailian.console.aliyun.com/cn-beijing/costing-balance/free-quota'],
+      hint: '套餐 Key 需配合订阅控制台显示的专属地址和支持图片的模型。'
     },
     zhipu: {
-      text: '智谱 GLM-4.6V-Flash 免费，但浏览器直连可能被跨域拦截',
-      linkText: '去智谱获取 API Key →',
-      href: 'https://open.bigmodel.cn/usercenter/apikeys',
-      hint: 'open.bigmodel.cn 的跨域预检未放行，纯静态页直连常会失败，需要自建代理或改用 OpenRouter。'
+      note: '智谱官方地址在此网页需经网关转发。',
+      key: 'https://open.bigmodel.cn/usercenter/apikeys'
     },
-    openai: {
-      text: 'OpenAI 官方接口，按量计费',
-      linkText: '去 OpenAI 获取 API Key →',
-      href: 'https://platform.openai.com/api-keys',
-      hint: '模型需支持图片输入。'
-    },
-    doubao: {
-      text: '火山方舟豆包视觉（计费与免费额度以控制台为准）',
-      linkText: '去火山方舟控制台 →',
-      href: 'https://console.volcengine.com/ark',
-      hint: '模型名称处填推理接入点 ID（ep-…）或支持的视觉模型名。'
-    },
-    local: {
-      text: '本地 / 自建网关可留空 API Key',
-      linkText: '查看 Ollama 官网 →',
-      href: 'https://ollama.com/',
-      hint: '模型需支持图片输入，例如 qwen2.5vl、llama3.2-vision 等。'
-    },
-    custom: {
-      text: '自定义 OpenAI 兼容接口',
-      linkText: '查看 OpenRouter 模型列表 →',
-      href: 'https://openrouter.ai/models',
-      hint: '接口需兼容 chat/completions 并支持 image_url 图片输入；模型需支持视觉。'
-    }
+    openai: { key: 'https://platform.openai.com/api-keys' },
+    doubao: { key: 'https://console.volcengine.com/ark', hint: '模型名称可填写视觉推理接入点 ID（ep-…）。' },
+    local: { note: '按本机服务或自建网关的要求填写 Key。' }
   };
   const VISION_SYSTEM_PROMPT = '你是一个严谨的中文咖啡订单 OCR 助手。你的任务是从订单截图里提取信息，并严格按指定 JSON 格式输出；只输出 JSON，不要输出解释、Markdown 代码块或多余文字。不要识别或输出收货人姓名、收货地址、手机号等隐私信息。';
   const VISION_USER_PROMPT = `请识别这张咖啡订单截图并输出一个 JSON 对象。字段结构如下（金额单位为元，纯数字，保留两位小数）：
@@ -2026,6 +2052,8 @@
   const tagCloud = $('tagCloud');
   const importFile = $('importFile');
   const visionDialog = $('visionDialog');
+  const syncDialog = $('syncDialog');
+  const syncState = { baseline: null, conflict: null, busy: false };
   const visionState = {
     file: null,
     prepared: null,
@@ -2054,7 +2082,7 @@
     const copy = $('dataCopy');
     if (copy) {
       copy.textContent = storageOK
-        ? '手动新增、识图入账和修改会自动保存在此浏览器，下次打开还在。换设备时用备份文件带走。'
+        ? '记录自动保存到此浏览器。换设备时可同步到 GitHub，也可以导出备份。'
         : '当前浏览器无法使用本地存储，新记录只在本次打开期间有效。请用「导出备份」保存记录。';
     }
   }
@@ -2477,23 +2505,29 @@
   function updateAiConfigState() {
     const stateEl = $('aiConfigState');
     if (!stateEl) return;
-    const provider = $('aiProvider').value;
     const model = $('aiModel').value.trim();
     const endpoint = $('aiEndpoint').value.trim();
-    const label = model || (endpoint ? '自定义接口' : '待配置');
+    const provider = $('aiProvider').value;
+    const missingKey = !['local', 'custom'].includes(provider) && !$('aiKey').value.trim();
+    const label = missingKey ? '待填写 API Key' : model || (endpoint ? '自定义接口' : '待配置');
     stateEl.textContent = label;
     stateEl.title = label;
-    const meta = PROVIDER_META[provider] || PROVIDER_META.custom;
-    $('providerLinkText').textContent = meta.text;
-    $('providerHint').textContent = meta.hint;
-    const link = $('providerLink');
-    if (meta.href) {
-      link.href = meta.href;
-      link.textContent = meta.linkText;
-      link.hidden = false;
-    } else {
-      link.hidden = true;
-    }
+    stateEl.classList.toggle('is-missing', missingKey);
+
+    const help = PROVIDER_HELP[provider] || {};
+    const note = $('aiProviderNote');
+    const keyLink = $('aiProviderKeyLink');
+    const usageLink = $('aiUsageLink');
+    const hint = $('aiProviderHint');
+    note.hidden = !help.note;
+    note.textContent = help.note || '';
+    keyLink.hidden = !help.key;
+    if (help.key) keyLink.href = help.key;
+    usageLink.hidden = !help.usage;
+    if (help.usage) [usageLink.textContent, usageLink.href] = help.usage;
+    hint.hidden = !help.hint;
+    hint.textContent = help.hint || '';
+    note.parentElement.hidden = !help.note && !help.key && !help.usage;
   }
 
   function validateVisionConfig(config) {
@@ -2656,7 +2690,9 @@
     abortVisionRequest();
     resetVisionUpload();
     updateAiConfigState();
-    if (!$('aiKey').value.trim()) $('visionConfigDetails').open = true;
+    const config = readAiConfigForm();
+    $('visionConfigDetails').open = Boolean(validateVisionConfig(config));
+    $('visionAdvanced').open = !config.endpoint || !config.model;
     openModal(visionDialog);
     window.setTimeout(() => {
       if (visionDialog.open) {
@@ -2794,6 +2830,8 @@
     if (configError) {
       showVisionError(configError);
       $('visionConfigDetails').open = true;
+      if (/地址|模型/.test(configError)) $('visionAdvanced').open = true;
+      if (/API Key/.test(configError) && !config.apiKey) $('aiKey').focus();
       return;
     }
     saveAiConfig(config);
@@ -2823,6 +2861,7 @@
         const message = (error && error.message) || '识图失败，请稍后重试';
         showVisionError(message, visionState.parsedDraft);
         if (/API Key|API 地址|模型|CORS|跨域/.test(message)) $('visionConfigDetails').open = true;
+        if (/模型名称|API 地址|CORS|跨域/.test(message)) $('visionAdvanced').open = true;
       }
     } finally {
       if (visionState.abortController === controller) {
@@ -3202,6 +3241,137 @@
     showToast(`已合并 ${imported} 条记录${skipped ? `，跳过 ${skipped} 条无效数据` : ''}${saved ? '' : '；本地存储不可用，关闭页面后不会保留'}`);
   }
 
+  /* ---------- GitHub 私有仓库同步 ---------- */
+  function normalizeSyncRecords(records) {
+    if (!Array.isArray(records)) throw new Error('同步文件缺少记录列表。');
+    const seen = new Set();
+    return records.map(raw => {
+      if (!isValidRecord(raw) || seen.has(raw.id)) throw new Error('同步文件包含重复或无效记录。');
+      seen.add(raw.id);
+      const source = SEED_IDS.has(raw.id) ? 'seed' : raw.source === 'ai' ? 'ai' : 'manual';
+      const r = normalizeRecord(raw, source);
+      const { item, fees, discounts, totals } = r;
+      return {
+        id: r.id, source, orderedAt: r.orderedAt, brand: r.brand, shop: r.shop,
+        platform: r.platform, fulfillment: r.fulfillment, status: r.status, deliveryNote: r.deliveryNote, remark: r.remark,
+        item: {
+          name: item.name, size: item.size, temperature: item.temperature, specs: item.specs,
+          quantity: item.quantity, originalPrice: item.originalPrice, paidPrice: item.paidPrice
+        },
+        fees: { packaging: fees.packaging, deliveryOriginal: fees.deliveryOriginal, deliveryPaid: fees.deliveryPaid },
+        discounts: { item: discounts.item, delivery: discounts.delivery, coupon: discounts.coupon },
+        totals: { original: totals.original, discount: totals.discount, paid: totals.paid }
+      };
+    }).sort(window.CoffeeDiaryGitHub.byId);
+  }
+
+  function deviceSyncRecords(state) {
+    return normalizeSyncRecords([...Object.values(state.seedOverrides), ...state.manualRecords]);
+  }
+
+  function storedSyncBaseline() {
+    if (syncState.baseline) return syncState.baseline;
+    try {
+      const saved = storage && JSON.parse(storage.getItem(SYNC_STATE_KEY));
+      if (saved && typeof saved.repo === 'string') {
+        syncState.baseline = { repo: saved.repo, records: normalizeSyncRecords(saved.records) };
+      }
+    } catch (error) {
+      return null;
+    }
+    return syncState.baseline;
+  }
+
+  function setSyncStatus(message, failed = false) {
+    const status = $('syncStatus');
+    status.hidden = !message;
+    status.textContent = message;
+    status.classList.toggle('vision-error', failed);
+  }
+
+  function setSyncBusy(busy) {
+    syncState.busy = busy;
+    for (const id of ['closeSyncDialog', 'syncSubmit', 'syncRepo', 'syncToken', 'syncKeepDevice', 'syncKeepGithub']) {
+      $(id).disabled = busy;
+    }
+    $('syncSubmit').textContent = busy ? '正在同步…' : '同步账本';
+  }
+
+  async function syncLedger(choice = null) {
+    if (syncState.busy || !$('syncForm').reportValidity()) return;
+    const repo = $('syncRepo').value.trim().toLowerCase();
+    const token = $('syncToken').value.trim();
+    const baseline = storedSyncBaseline();
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 25000);
+    setSyncBusy(true);
+    setSyncStatus('正在检查私有仓库并比对记录…');
+    $('syncConflict').hidden = true;
+    try {
+      if (!window.CoffeeDiaryGitHub) throw new Error('同步组件未加载，请刷新页面后重试。');
+      const local = deviceSyncRecords(storageOK ? loadLocalState() : localState);
+      const localVersion = JSON.stringify(local);
+      const conflict = syncState.conflict;
+      const resolution = choice && conflict && conflict.repo === repo && conflict.localVersion === localVersion
+        ? { sha: conflict.sha, choice } : null;
+      const result = await window.CoffeeDiaryGitHub.sync({
+        repo, token, local, normalize: normalizeSyncRecords, resolution, signal: controller.signal,
+        base: baseline?.repo === repo ? baseline.records : []
+      });
+      if (result.conflicts?.length) {
+        syncState.conflict = { repo, sha: result.sha, localVersion };
+        $('syncConflictText').textContent = `${result.conflicts.length} 条记录在两边都有更改，请为冲突项选一个版本。其他记录会照常合并。`;
+        const list = $('syncConflictList');
+        list.replaceChildren();
+        for (const entry of result.conflicts.slice(0, 5)) {
+          const item = document.createElement('li');
+          const label = record => record ? `${record.item.name} ¥${formatMoney(record.totals.paid)}` : '已删除';
+          item.textContent = `本机 ${label(entry.device)} · GitHub ${label(entry.github)}`;
+          list.appendChild(item);
+        }
+        if (result.conflicts.length > 5) {
+          const item = document.createElement('li');
+          item.textContent = `还有 ${result.conflicts.length - 5} 条冲突记录。`;
+          list.appendChild(item);
+        }
+        $('syncConflict').hidden = false;
+        setSyncStatus('');
+        return;
+      }
+      const current = storageOK ? loadLocalState() : localState;
+      if (JSON.stringify(deviceSyncRecords(current)) !== localVersion) {
+        localState = current;
+        renderAll();
+        throw new Error('此浏览器的记录在同步期间有更新，已保留本机更改。请再同步一次。');
+      }
+      const next = emptyLocalState();
+      for (const record of result.records) {
+        if (SEED_IDS.has(record.id)) next.seedOverrides[record.id] = record;
+        else next.manualRecords.push(record);
+      }
+      localState = next;
+      const savedLocally = persistLocalState();
+      syncState.conflict = null;
+      syncState.baseline = { repo, records: result.records };
+      if (savedLocally) {
+        try {
+          storage.setItem(SYNC_STATE_KEY, JSON.stringify(syncState.baseline));
+        } catch (error) {
+          setSyncStatus('账本已同步，浏览器存储不足，刷新后可能需要手动核对冲突。', true);
+          renderAll();
+          return;
+        }
+      }
+      setSyncStatus(savedLocally ? `已同步 ${result.records.length} 条记录。` : '已同步到 GitHub，当前浏览器无法保存本机副本。');
+      renderAll();
+    } catch (error) {
+      setSyncStatus(error.message || '同步失败，请重试。', true);
+    } finally {
+      window.clearTimeout(timeout);
+      setSyncBusy(false);
+    }
+  }
+
   /* ---------- 事件绑定 ---------- */
   tempFilters.addEventListener('click', event => {
     const button = event.target.closest('.chip');
@@ -3242,7 +3412,10 @@
   entryForm.addEventListener('submit', handleEntrySubmit);
 
   $('closeVisionDialog').addEventListener('click', closeVisionDialog);
-  $('visionCancelBtn').addEventListener('click', closeVisionDialog);
+  $('visionManualBtn').addEventListener('click', () => {
+    closeVisionDialog();
+    openEntryForm();
+  });
   $('visionRecognizeBtn').addEventListener('click', startVisionRecognition);
   $('visionConfirmBtn').addEventListener('click', confirmVisionRecord);
   $('visionBackBtn').addEventListener('click', () => {
@@ -3254,12 +3427,6 @@
   $('visionManualFallback').addEventListener('click', () => openEntryFormFromVisionDraft(visionState.parsedDraft));
 
   $('visionDropzone').addEventListener('click', () => $('visionFileInput').click());
-  $('visionDropzone').addEventListener('keydown', event => {
-    if (event.key === 'Enter' || event.key === ' ') {
-      event.preventDefault();
-      $('visionFileInput').click();
-    }
-  });
   $('visionReplaceBtn').addEventListener('click', () => $('visionFileInput').click());
   $('visionRemoveBtn').addEventListener('click', () => {
     resetVisionUpload();
@@ -3314,6 +3481,7 @@
     if (preset) {
       $('aiEndpoint').value = preset.endpoint;
       $('aiModel').value = preset.model;
+      $('visionAdvanced').open = !preset.endpoint || !preset.model;
     }
     updateAiConfigState();
   });
@@ -3322,6 +3490,7 @@
     updateAiConfigState();
   });
   $('aiModel').addEventListener('input', updateAiConfigState);
+  $('aiKey').addEventListener('input', updateAiConfigState);
   $('aiKeyToggle').addEventListener('click', () => {
     const keyInput = $('aiKey');
     const show = keyInput.type === 'password';
@@ -3387,6 +3556,29 @@
 
   $('exportBtn').addEventListener('click', exportBackup);
   $('importBtn').addEventListener('click', () => importFile.click());
+  $('openSyncBtn').addEventListener('click', () => {
+    if (!$('syncRepo').value) $('syncRepo').value = storedSyncBaseline()?.repo || '';
+    openModal(syncDialog);
+  });
+  $('closeSyncDialog').addEventListener('click', () => closeModal(syncDialog));
+  $('syncForm').addEventListener('submit', event => {
+    event.preventDefault();
+    syncLedger();
+  });
+  $('syncKeepDevice').addEventListener('click', () => syncLedger('device'));
+  $('syncKeepGithub').addEventListener('click', () => syncLedger('github'));
+  $('syncRepo').addEventListener('input', () => {
+    $('syncToken').value = '';
+    syncState.conflict = null;
+    $('syncConflict').hidden = true;
+    setSyncStatus('');
+  });
+  syncDialog.addEventListener('cancel', event => {
+    if (syncState.busy) event.preventDefault();
+  });
+  syncDialog.addEventListener('close', () => {
+    if (!document.querySelector('dialog[open]')) document.documentElement.classList.remove('modal-open');
+  });
   importFile.addEventListener('change', async () => {
     const file = importFile.files && importFile.files[0];
     await handleImportFile(file);
