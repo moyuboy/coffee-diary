@@ -735,6 +735,7 @@
   .vision-result-grid div { display: flex; flex-direction: column; gap: 2px; padding: 9px 12px; background: #F6F0E5; }
   .vision-result-grid span { font-size: .66rem; letter-spacing: .07em; color: var(--ink-soft); }
   .vision-result-grid strong { font-size: .8rem; font-weight: 600; color: var(--ink); overflow-wrap: anywhere; }
+  .vision-repair { margin-bottom: 12px; }
   .vision-breakdown { margin-bottom: 12px; padding: 0 12px; border: 1px solid var(--line); border-radius: 12px; background: rgba(246, 240, 229, .55); }
   .vision-breakdown summary { padding: 10px 0; cursor: pointer; font-size: .78rem; font-weight: 600; letter-spacing: .04em; color: var(--ink-soft); }
   .vision-breakdown .receipt-row:last-child { padding-bottom: 10px; }
@@ -1282,14 +1283,14 @@
             <input type="checkbox" id="aiRemember" name="aiRemember">
             <span>记住 API Key（仅保存在当前浏览器本地；不勾选则只在本次打开期间保留）</span>
           </label>
-          <p class="config-note">接口需兼容 OpenAI 的 chat/completions 格式并支持 <code>image_url</code> 图片输入。截图会发送到上面填写的接口地址（可能包含收货信息），模型返回的地址、电话等字段不会被保存；API Key 不会写入账本备份。</p>
+          <p class="config-note">接口需兼容 OpenAI 的 chat/completions 格式并支持 <code>image_url</code> 图片输入。更换服务商或接口地址后，请重新填写 API Key。截图会发送到上面填写的接口地址（可能包含收货信息），模型返回的地址、电话等字段不会被保存；API Key 不会写入账本备份。</p>
         </div>
       </details>
 
       <div class="vision-error" id="visionError" role="alert" hidden>
         <span id="visionErrorText"></span>
         <div class="vision-error-actions" id="visionErrorActions" hidden>
-          <button type="button" class="btn-outline btn-small" id="visionManualFallback">改用手动填写</button>
+          <button type="button" class="btn-outline btn-small" id="visionManualFallback">补全识别结果</button>
         </div>
       </div>
       <div class="vision-loading" id="visionLoading" hidden>
@@ -1304,6 +1305,7 @@
 
     <div class="vision-step" id="visionResultStep" hidden>
       <div id="visionResultContent"></div>
+      <p class="vision-error" id="visionResultError" role="alert" hidden></p>
       <div class="form-actions vision-actions">
         <button type="button" class="btn-ghost" id="visionBackBtn">返回重试</button>
         <button type="button" class="btn-solid" id="visionConfirmBtn">确认入账</button>
@@ -1666,6 +1668,21 @@
     return Number.isNaN(date.getTime()) ? '' : date.toISOString();
   }
 
+  function normalizeVisionOrderedAt(value) {
+    const text = sanitizeText(value, 60)
+      .replace(/^(\d{4})年(\d{1,2})月(\d{1,2})日/, '$1-$2-$3')
+      .replace(/\//g, '-');
+    const parts = /^(\d{4})-(\d{1,2})-(\d{1,2})[T ](\d{1,2}):([0-5]\d)(?::([0-5]\d)(\.\d{1,3})?)?\s*(Z|[+-]\d{2}:?\d{2})?$/i.exec(text);
+    if (!parts) return '';
+    const [, year, month, day, hour, minute, second = '00', fraction = '', zone = '+08:00'] = parts;
+    if (Number(hour) > 23) return '';
+    const dayText = `${year}-${pad2(month)}-${pad2(day)}`;
+    const calendarDay = new Date(`${dayText}T00:00:00Z`);
+    if (Number.isNaN(calendarDay.getTime()) || calendarDay.toISOString().slice(0, 10) !== dayText) return '';
+    const date = new Date(`${dayText}T${pad2(hour)}:${minute}:${second}${fraction}${zone}`);
+    return Number.isNaN(date.getTime()) ? '' : date.toISOString();
+  }
+
   function toDateTimeInputValue(iso) {
     const parts = getDateParts(iso);
     if (!parts) return '';
@@ -1778,11 +1795,7 @@
     const amount = value => parseMoneyLoose(value) || 0;
 
     const name = sanitizeText(itemRaw.name, 60);
-    if (!name) throw new Error('模型没有识别出咖啡名称，请重试或改用手动填写');
-    const orderedAt = normalizeOrderedAt(sanitizeText(raw.orderedAt, 60));
-    if (!orderedAt || Number.isNaN(new Date(orderedAt).getTime())) {
-      throw new Error('模型没有识别出有效的下单时间，请重试或改用手动填写');
-    }
+    const orderedAt = normalizeVisionOrderedAt(raw.orderedAt);
     const temperature = normalizeTemperature(itemRaw.temperature);
     let specs = Array.isArray(itemRaw.specs)
       ? itemRaw.specs.map(spec => sanitizeText(spec, 40)).filter(Boolean)
@@ -2397,6 +2410,13 @@
     updateAiConfigState();
   }
 
+  function clearAiKeyForEndpointChange() {
+    $('aiKey').value = '';
+    $('aiKey').type = 'password';
+    $('aiKeyToggle').textContent = '显示';
+    $('aiRemember').checked = false;
+  }
+
   function updateAiConfigState() {
     const stateEl = $('aiConfigState');
     if (!stateEl) return;
@@ -2417,6 +2437,9 @@
       return 'API 地址格式不正确';
     }
     if (!config.model) return '请填写模型名称或推理接入点 ID';
+    if (!config.apiKey && config.provider !== 'local' && config.provider !== 'custom') {
+      return '请填写当前服务商的 API Key';
+    }
     return '';
   }
 
@@ -2427,6 +2450,18 @@
       image.onerror = () => reject(new Error('无法读取这张图片，请换一张 PNG / JPG / WebP 图片'));
       image.src = url;
     });
+  }
+
+  function encodeVisionImage(image, originalWidth, top, sourceHeight, width, height) {
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const context = canvas.getContext('2d');
+    if (!context) throw new Error('浏览器无法处理这张图片，请换一张图片');
+    context.fillStyle = '#ffffff';
+    context.fillRect(0, 0, width, height);
+    context.drawImage(image, 0, top, originalWidth, sourceHeight, 0, 0, width, height);
+    return canvas.toDataURL('image/jpeg', 0.86);
   }
 
   async function prepareImagePayload(file) {
@@ -2446,18 +2481,28 @@
       const scale = Math.min(1, maxSide / Math.max(originalWidth, originalHeight));
       const width = Math.max(1, Math.round(originalWidth * scale));
       const height = Math.max(1, Math.round(originalHeight * scale));
-      const canvas = document.createElement('canvas');
-      canvas.width = width;
-      canvas.height = height;
-      const context = canvas.getContext('2d');
-      if (!context) throw new Error('浏览器无法处理这张图片，请换一张图片');
-      context.fillStyle = '#ffffff';
-      context.fillRect(0, 0, width, height);
-      context.drawImage(image, 0, 0, width, height);
-      const dataUrl = canvas.toDataURL('image/jpeg', 0.86);
-      const base64 = dataUrl.split(',')[1] || '';
-      const bytes = Math.round(base64.length * 3 / 4);
-      return { dataUrl, width, height, originalWidth, originalHeight, bytes };
+      const dataUrl = encodeVisionImage(image, originalWidth, 0, originalHeight, width, height);
+      const imageDataUrls = [dataUrl];
+
+      if (originalHeight >= originalWidth * 2.5 && originalHeight > maxSide) {
+        const overlap = 96;
+        const maxTiles = 6;
+        const tileScale = Math.min(1, 1200 / originalWidth, (maxTiles * (maxSide - overlap) + overlap) / originalHeight);
+        const scaledHeight = Math.floor(originalHeight * tileScale);
+        if (scaledHeight > maxSide) {
+          const tileWidth = Math.max(1, Math.round(originalWidth * tileScale));
+          const tileCount = Math.ceil((scaledHeight - overlap) / (maxSide - overlap));
+          const step = Math.ceil((scaledHeight - overlap) / tileCount);
+          imageDataUrls.length = 0;
+          for (let top = 0; top < scaledHeight - overlap; top += step) {
+            const tileHeight = Math.min(step + overlap, scaledHeight - top);
+            imageDataUrls.push(encodeVisionImage(image, originalWidth, top / tileScale, tileHeight / tileScale, tileWidth, tileHeight));
+          }
+        }
+      }
+
+      const bytes = imageDataUrls.reduce((total, url) => total + Math.round((url.length - url.indexOf(',') - 1) * 3 / 4), 0);
+      return { dataUrl, imageDataUrls, originalWidth, originalHeight, bytes };
     } finally {
       URL.revokeObjectURL(objectUrl);
     }
@@ -2470,7 +2515,8 @@
     $('visionFileName').textContent = file.name || '剪贴板截图.jpg';
     const originalKb = Math.max(1, Math.round(file.size / 1024));
     const sentKb = Math.max(1, Math.round(prepared.bytes / 1024));
-    $('visionFileMeta').textContent = `${prepared.width} × ${prepared.height} 像素 · 原图约 ${originalKb} KB → 压缩后约 ${sentKb} KB`;
+    const parts = prepared.imageDataUrls.length > 1 ? `分 ${prepared.imageDataUrls.length} 段发送` : '压缩后发送';
+    $('visionFileMeta').textContent = `${prepared.originalWidth} × ${prepared.originalHeight} 像素 · 原图约 ${originalKb} KB · ${parts}，约 ${sentKb} KB`;
   }
 
   function updateVisionRecognizeButton() {
@@ -2583,9 +2629,12 @@
     }
   }
 
-  async function requestVisionCompletion(config, imageDataUrl, signal) {
+  async function requestVisionCompletion(config, imageDataUrls, signal) {
     const headers = { 'Content-Type': 'application/json' };
     if (config.apiKey) headers.Authorization = 'Bearer ' + config.apiKey;
+    const prompt = imageDataUrls.length > 1
+      ? VISION_USER_PROMPT + '\n这些图片是同一张订单截图从上往下截取的连续片段，相邻片段有重叠。请合并识别，重叠的内容只计算一次。'
+      : VISION_USER_PROMPT;
     const payload = {
       model: config.model,
       stream: false,
@@ -2594,8 +2643,8 @@
         {
           role: 'user',
           content: [
-            { type: 'text', text: VISION_USER_PROMPT },
-            { type: 'image_url', image_url: { url: imageDataUrl } }
+            { type: 'text', text: prompt },
+            ...imageDataUrls.map(url => ({ type: 'image_url', image_url: { url } }))
           ]
         }
       ]
@@ -2673,7 +2722,7 @@
     const controller = new AbortController();
     visionState.abortController = controller;
     try {
-      const response = await requestVisionCompletion(config, visionState.prepared.dataUrl, controller.signal);
+      const response = await requestVisionCompletion(config, visionState.prepared.imageDataUrls, controller.signal);
       const parsed = extractJsonObject(response.answer);
       visionState.parsedDraft = parsed;
       const normalized = normalizeVisionRecord(parsed);
@@ -2732,10 +2781,12 @@
     if (!hasFees && !discountParts.length) {
       breakdownRows.push(`<div class="receipt-row is-sub"><span>总价 / 实付</span><span>¥${formatMoney(record.totals.paid)}</span></div>`);
     }
-    const dateText = parts ? `${parts.year}-${parts.month}-${parts.day} ${parts.hour}:${parts.minute}` : record.orderedAt;
+    const dateText = parts ? `${parts.year}-${parts.month}-${parts.day} ${parts.hour}:${parts.minute}` : '待补充';
     const platformText = [record.platform, record.fulfillment].filter(Boolean).join(' · ') || '未识别';
     const isGeneratedId = /^ai-/.test(record.id);
+    const needsDetails = !result.duplicate && (!record.item.name || !record.orderedAt);
     const confirmButton = $('visionConfirmBtn');
+    $('visionResultError').hidden = true;
     confirmButton.disabled = result.duplicate;
     confirmButton.textContent = result.duplicate ? '已存在，无需入账' : '确认入账';
     $('visionResultContent').innerHTML = `
@@ -2745,7 +2796,7 @@
             <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3l1.9 5.6L20 10l-6.1 1.4L12 17l-1.9-5.6L4 10l6.1-1.4L12 3Z" fill="currentColor"/><path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8L19 16Z" fill="currentColor" opacity=".65"/></svg>
             模型识图结果
           </span>
-          <h3>${esc(record.item.name)}${record.item.size ? `<span>${esc(record.item.size)}</span>` : ''}</h3>
+          <h3>${esc(record.item.name || '待补充咖啡名称')}${record.item.size ? `<span>${esc(record.item.size)}</span>` : ''}</h3>
           <p>${esc(record.brand)}${record.shop ? ' · ' + esc(record.shop) : ''}</p>
         </div>
         <div class="vision-result-price"><span>实付</span><strong>¥${formatMoney(record.totals.paid)}</strong></div>
@@ -2757,6 +2808,11 @@
         <div><span>平台 / 配送</span><strong>${esc(platformText)}</strong></div>
         <div><span>总价 / 优惠</span><strong>¥${formatMoney(record.totals.original)} / −¥${formatMoney(record.totals.discount)}</strong></div>
       </div>
+      ${needsDetails ? `
+        <div class="form-grid vision-repair">
+          ${record.item.name ? '' : '<label class="field"><span>咖啡名称</span><input id="visionResultName" type="text" maxlength="60" autocomplete="off" required></label>'}
+          ${record.orderedAt ? '' : '<label class="field"><span>下单时间（北京时间）</span><input id="visionResultOrderedAt" type="datetime-local" required></label>'}
+        </div>` : ''}
       <details class="vision-breakdown">
         <summary>查看金额明细</summary>
         ${breakdownRows.join('')}
@@ -2769,7 +2825,20 @@
   function confirmVisionRecord() {
     const result = visionState.result;
     if (!result || result.duplicate) return;
-    if (!isValidRecord(result.record)) {
+    const nameInput = $('visionResultName');
+    const dateInput = $('visionResultOrderedAt');
+    const name = nameInput ? sanitizeText(nameInput.value, 60) : result.record.item.name;
+    const orderedAt = dateInput ? normalizeVisionOrderedAt(dateInput.value) : result.record.orderedAt;
+    const error = $('visionResultError');
+    if (!name || !orderedAt) {
+      error.textContent = name ? '请按截图填写完整的下单日期和时间。' : '请按截图填写咖啡名称。';
+      error.hidden = false;
+      (name ? dateInput : nameInput).focus();
+      return;
+    }
+    error.hidden = true;
+    const record = normalizeRecord({ ...result.record, orderedAt, item: { ...result.record.item, name } }, 'ai');
+    if (!isValidRecord(record)) {
       showToast('识别结果校验未通过，请重新识别');
       return;
     }
@@ -2779,7 +2848,6 @@
       $('visionConfirmBtn').textContent = '已存在，无需入账';
       return;
     }
-    const record = normalizeRecord(result.record, 'ai');
     localState.manualRecords.push(record);
     const saved = persistLocalState();
     uiState.temp = 'all';
@@ -2801,8 +2869,7 @@
     if (!original) original = parseMoneyLoose(itemRaw.originalPrice);
     if (original != null && toCents(original) === 0) original = null;
     if (original != null && paid != null && toCents(original) < toCents(paid)) original = paid;
-    let orderedAt = normalizeOrderedAt(sanitizeText(draft.orderedAt, 60));
-    if (!orderedAt || Number.isNaN(new Date(orderedAt).getTime())) orderedAt = new Date().toISOString();
+    const orderedAt = normalizeVisionOrderedAt(draft.orderedAt);
     const rawSpecs = Array.isArray(itemRaw.specs)
       ? itemRaw.specs.map(spec => sanitizeText(spec, 40)).filter(Boolean)
       : parseSpecs(itemRaw.specs);
@@ -3163,15 +3230,18 @@
   $('aiProvider').addEventListener('change', () => {
     const provider = $('aiProvider').value;
     const preset = VISION_PRESETS[provider];
+    clearAiKeyForEndpointChange();
     if (preset) {
       $('aiEndpoint').value = preset.endpoint;
       $('aiModel').value = preset.model;
     }
     updateAiConfigState();
   });
-  ['aiEndpoint', 'aiModel', 'aiKey'].forEach(id => {
-    $(id).addEventListener('input', updateAiConfigState);
+  $('aiEndpoint').addEventListener('input', () => {
+    clearAiKeyForEndpointChange();
+    updateAiConfigState();
   });
+  $('aiModel').addEventListener('input', updateAiConfigState);
   $('aiKeyToggle').addEventListener('click', () => {
     const keyInput = $('aiKey');
     const show = keyInput.type === 'password';
