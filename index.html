@@ -1336,7 +1336,7 @@
     <div class="form-head">
       <div>
         <h2 id="syncTitle">GitHub 同步</h2>
-        <p class="form-sub">把手动和识图入账的记录合并到私有仓库。</p>
+        <p class="form-sub">把全部记录合并到私有仓库。</p>
       </div>
       <button class="dialog-close" type="button" id="closeSyncDialog" aria-label="关闭同步窗口">×</button>
     </div>
@@ -1466,7 +1466,8 @@
 6. item.specs 保留截图中除杯型和温度以外的规格/口味，每个规格单独一项；temperature 单独填写。
 7. 不要输出收货地址、收货人、手机号。`;
 
-  /* 截图识别出的记录写在这里；手动记录与本地修改会自动保存在浏览器的 localStorage。 */
+  /* 旧版内置的截图记录：仅用于把旧浏览器里的本地数据一次性迁入普通记录（manualRecords）。
+     新版本不再在每次打开时自动补回这些记录，所有记录都可编辑、删除并随 GitHub 账本同步。 */
   const COFFEE_RECORDS = [
     {
       id: '8050360408518529472',
@@ -1956,9 +1957,9 @@
     }
   }
 
-  /* ---------- 本地存储：内置截图记录 + 本机手动/识图记录/备份覆盖 ---------- */
+  /* ---------- 本地存储：旧版内置记录一次性迁移 + 普通记录 ---------- */
   function emptyLocalState() {
-    return { manualRecords: [], seedOverrides: {} };
+    return { manualRecords: [], seedMigrated: true };
   }
 
   let storage = null;
@@ -1991,15 +1992,18 @@
           manualRecords.push(normalizeRecord(record, record.source === 'ai' ? 'ai' : 'manual'));
         }
       }
+      const seedMigrated = parsed.seedMigrated === true;
       const seedOverrides = {};
-      if (parsed.seedOverrides && typeof parsed.seedOverrides === 'object') {
+      if (!seedMigrated && parsed.seedOverrides && typeof parsed.seedOverrides === 'object') {
         for (const [id, record] of Object.entries(parsed.seedOverrides)) {
           if (SEED_IDS.has(id) && isValidRecord(record)) {
             seedOverrides[id] = normalizeRecord(record, 'seed');
           }
         }
       }
-      return { manualRecords, seedOverrides };
+      return seedMigrated
+        ? { manualRecords, seedMigrated: true }
+        : { manualRecords, seedOverrides, seedMigrated: false };
     } catch (error) {
       return fallback;
     }
@@ -2024,8 +2028,22 @@
   }
 
   function getEffectiveRecords() {
-    const seeds = COFFEE_RECORDS.map(record => localState.seedOverrides[record.id] || normalizeRecord(record, 'seed'));
-    return [...seeds, ...localState.manualRecords];
+    return localState.manualRecords.slice();
+  }
+
+  function migrateLegacySeedRecords() {
+    if (localState.seedMigrated !== false) return;
+    const seen = new Set(localState.manualRecords.map(record => record.id));
+    for (const seed of COFFEE_RECORDS) {
+      const source = localState.seedOverrides && localState.seedOverrides[seed.id];
+      const record = normalizeRecord(source || seed, 'manual');
+      if (seen.has(record.id)) continue;
+      localState.manualRecords.push(record);
+      seen.add(record.id);
+    }
+    delete localState.seedOverrides;
+    localState.seedMigrated = true;
+    persistLocalState();
   }
 
   function getSeqMap(records) {
@@ -3218,14 +3236,10 @@
         skipped += 1;
         continue;
       }
-      if (SEED_IDS.has(raw.id)) {
-        localState.seedOverrides[raw.id] = normalizeRecord(raw, 'seed');
-      } else {
-        const record = normalizeRecord(raw, raw.source === 'ai' ? 'ai' : 'manual');
-        const index = localState.manualRecords.findIndex(item => item.id === record.id);
-        if (index >= 0) localState.manualRecords[index] = record;
-        else localState.manualRecords.push(record);
-      }
+      const record = normalizeRecord(raw, raw.source === 'ai' ? 'ai' : 'manual');
+      const index = localState.manualRecords.findIndex(item => item.id === record.id);
+      if (index >= 0) localState.manualRecords[index] = record;
+      else localState.manualRecords.push(record);
       imported += 1;
     }
 
@@ -3248,7 +3262,7 @@
     return records.map(raw => {
       if (!isValidRecord(raw) || seen.has(raw.id)) throw new Error('同步文件包含重复或无效记录。');
       seen.add(raw.id);
-      const source = SEED_IDS.has(raw.id) ? 'seed' : raw.source === 'ai' ? 'ai' : 'manual';
+      const source = raw.source === 'ai' ? 'ai' : 'manual';
       const r = normalizeRecord(raw, source);
       const { item, fees, discounts, totals } = r;
       return {
@@ -3266,7 +3280,7 @@
   }
 
   function deviceSyncRecords(state) {
-    return normalizeSyncRecords([...Object.values(state.seedOverrides), ...state.manualRecords]);
+    return normalizeSyncRecords(state.manualRecords);
   }
 
   function storedSyncBaseline() {
@@ -3346,8 +3360,7 @@
       }
       const next = emptyLocalState();
       for (const record of result.records) {
-        if (SEED_IDS.has(record.id)) next.seedOverrides[record.id] = record;
-        else next.manualRecords.push(record);
+        next.manualRecords.push(record);
       }
       localState = next;
       const savedLocally = persistLocalState();
@@ -3593,6 +3606,7 @@
     const errors = validateRecord(record);
     if (errors.length) console.error('[一杯志] 内置记录校验失败：', record.id, errors);
   }
+  migrateLegacySeedRecords();
 
   updateStorageBadge();
   applyAiConfigToForm(loadAiConfig());
