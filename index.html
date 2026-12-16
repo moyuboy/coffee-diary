@@ -713,6 +713,7 @@
   .config-link-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin: 0; font-size: .73rem; line-height: 1.7; color: var(--ink-soft); }
   .config-link { display: inline-flex; align-items: center; gap: 4px; padding: 7px 12px; border-radius: 9px; background: var(--tomato-soft); color: var(--tomato-deep); font-weight: 700; letter-spacing: .02em; text-decoration: none; white-space: nowrap; transition: background .2s; }
   .config-link:hover { background: rgba(194, 79, 38, .16); }
+  .provider-hint { flex-basis: 100%; margin: 0; font-size: .7rem; line-height: 1.7; color: var(--ink-faint); }
   .config-note { margin: 0; font-size: .7rem; line-height: 1.7; color: var(--ink-faint); }
   .config-note code { padding: 1px 4px; border-radius: 4px; background: rgba(38, 24, 17, .06); font-family: Consolas, "SFMono-Regular", Menlo, monospace; font-size: .7rem; }
   .vision-error { margin-top: 14px; padding: 11px 13px; border: 1px solid rgba(194, 79, 38, .24); border-radius: 11px; background: rgba(194, 79, 38, .07); color: var(--tomato-deep); font-size: .8rem; line-height: 1.7; overflow-wrap: anywhere; }
@@ -1251,7 +1252,8 @@
           <label class="field" for="aiProvider">
             <span>服务商预设</span>
             <select id="aiProvider" name="aiProvider">
-              <option value="qwen">通义千问 Qwen-VL · 阿里云百炼（推荐）</option>
+              <option value="openrouter">OpenRouter 免费视觉（推荐·免充值）</option>
+              <option value="qwen">通义千问 Qwen-VL · 阿里云百炼</option>
               <option value="openai">OpenAI 兼容接口（OpenAI）</option>
               <option value="zhipu">智谱 GLM-4.6V-Flash（免费）</option>
               <option value="doubao">豆包视觉（火山方舟）</option>
@@ -1274,10 +1276,11 @@
               <button type="button" class="key-toggle" id="aiKeyToggle" aria-label="显示或隐藏 API Key">显示</button>
             </span>
           </label>
-          <p class="config-link-row">
-            <span>默认接入阿里云百炼（新用户有免费额度）</span>
-            <a class="config-link" href="https://bailian.console.aliyun.com/?apiKey=1#/api-key" target="_blank" rel="noopener noreferrer">去百炼获取 API Key →</a>
-          </p>
+          <div class="config-link-row">
+            <span id="providerLinkText">免充值推荐：OpenRouter 免费视觉模型</span>
+            <a class="config-link" id="providerLink" href="https://openrouter.ai/settings/keys" target="_blank" rel="noopener noreferrer">去 OpenRouter 获取 API Key →</a>
+            <p class="provider-hint" id="providerHint"></p>
+          </div>
           <label class="config-check" for="aiRemember">
             <input type="checkbox" id="aiRemember" name="aiRemember">
             <span>记住 API Key（仅保存在当前浏览器本地；不勾选则只在本次打开期间保留）</span>
@@ -1323,6 +1326,10 @@
   const AI_CONFIG_KEY = 'coffee-diary-ai-config-v1';
   const TZ = 'Asia/Shanghai';
   const VISION_PRESETS = {
+    openrouter: {
+      endpoint: 'https://openrouter.ai/api/v1/chat/completions',
+      model: 'google/gemma-4-31b-it:free'
+    },
     qwen: {
       endpoint: 'https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions',
       model: 'qwen-vl-plus'
@@ -1346,6 +1353,50 @@
     custom: {
       endpoint: '',
       model: ''
+    }
+  };
+  const PROVIDER_META = {
+    openrouter: {
+      text: '免充值推荐：OpenRouter 免费视觉模型',
+      linkText: '去 OpenRouter 获取 API Key →',
+      href: 'https://openrouter.ai/settings/keys',
+      hint: '需用 GitHub 或 Google 登录后创建 Key（sk-or- 开头），不需要信用卡；免费模型约 20 次/分钟、50 次/天。列表会轮换，提示模型不可用时可换成 google/gemma-4-26b-a4b-it:free、nvidia/nemotron-3.5-super-vl:free 或 openrouter/free。若提示无可用端点，检查 OpenRouter 设置里的 Privacy 是否允许免费模型。'
+    },
+    qwen: {
+      text: '阿里云百炼新用户有免费额度，额度用完会按量计费',
+      linkText: '去百炼获取 API Key →',
+      href: 'https://bailian.console.aliyun.com/?apiKey=1#/api-key',
+      hint: '默认 qwen-vl-plus；免费额度与计费以百炼控制台为准，接口允许浏览器跨域直连。'
+    },
+    zhipu: {
+      text: '智谱 GLM-4.6V-Flash 免费，但浏览器直连可能被跨域拦截',
+      linkText: '去智谱获取 API Key →',
+      href: 'https://open.bigmodel.cn/usercenter/apikeys',
+      hint: 'open.bigmodel.cn 的跨域预检未放行，纯静态页直连常会失败，需要自建代理或改用 OpenRouter。'
+    },
+    openai: {
+      text: 'OpenAI 官方接口，按量计费',
+      linkText: '去 OpenAI 获取 API Key →',
+      href: 'https://platform.openai.com/api-keys',
+      hint: '模型需支持图片输入。'
+    },
+    doubao: {
+      text: '火山方舟豆包视觉（计费与免费额度以控制台为准）',
+      linkText: '去火山方舟控制台 →',
+      href: 'https://console.volcengine.com/ark',
+      hint: '模型名称处填推理接入点 ID（ep-…）或支持的视觉模型名。'
+    },
+    local: {
+      text: '本地 / 自建网关可留空 API Key',
+      linkText: '查看 Ollama 官网 →',
+      href: 'https://ollama.com/',
+      hint: '模型需支持图片输入，例如 qwen2.5vl、llama3.2-vision 等。'
+    },
+    custom: {
+      text: '自定义 OpenAI 兼容接口',
+      linkText: '查看 OpenRouter 模型列表 →',
+      href: 'https://openrouter.ai/models',
+      hint: '接口需兼容 chat/completions 并支持 image_url 图片输入；模型需支持视觉。'
     }
   };
   const VISION_SYSTEM_PROMPT = '你是一个严谨的中文咖啡订单 OCR 助手。你的任务是从订单截图里提取信息，并严格按指定 JSON 格式输出；只输出 JSON，不要输出解释、Markdown 代码块或多余文字。不要识别或输出收货人姓名、收货地址、手机号等隐私信息。';
@@ -2340,7 +2391,7 @@
 
   /* ---------- 识图入账：模型配置、图片压缩、接口调用 ---------- */
   function loadAiConfig() {
-    const fallback = { provider: 'qwen', ...VISION_PRESETS.qwen, apiKey: '', rememberKey: false };
+    const fallback = { provider: 'openrouter', ...VISION_PRESETS.openrouter, apiKey: '', rememberKey: false };
     if (!storage) return fallback;
     try {
       const raw = storage.getItem(AI_CONFIG_KEY);
@@ -2400,11 +2451,23 @@
   function updateAiConfigState() {
     const stateEl = $('aiConfigState');
     if (!stateEl) return;
+    const provider = $('aiProvider').value;
     const model = $('aiModel').value.trim();
     const endpoint = $('aiEndpoint').value.trim();
     const label = model || (endpoint ? '自定义接口' : '待配置');
     stateEl.textContent = label;
     stateEl.title = label;
+    const meta = PROVIDER_META[provider] || PROVIDER_META.custom;
+    $('providerLinkText').textContent = meta.text;
+    $('providerHint').textContent = meta.hint;
+    const link = $('providerLink');
+    if (meta.href) {
+      link.href = meta.href;
+      link.textContent = meta.linkText;
+      link.hidden = false;
+    } else {
+      link.hidden = true;
+    }
   }
 
   function validateVisionConfig(config) {
