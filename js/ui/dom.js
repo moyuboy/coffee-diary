@@ -11,14 +11,59 @@ export const $ = (id) => document.getElementById(id);
 export const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector));
 
 let toastTimer = null;
+let modalToastTimer = null;
+
+function getOpenDialog() {
+  return typeof document !== 'undefined' ? document.querySelector('dialog[open]') : null;
+}
+
+function hideModalToasts(except = null) {
+  if (typeof document === 'undefined') return;
+  for (const el of document.querySelectorAll('.modal-toast.is-visible')) {
+    if (el !== except) el.classList.remove('is-visible');
+  }
+}
+
+/* 原生 <dialog> 在 top layer，普通 body 下的 #toast 会被遮罩盖住；
+   因此同时把同一句提示放进当前打开 dialog 的内部浮层，保证手机上看得到。 */
+function showModalToast(message, duration) {
+  const dialog = getOpenDialog();
+  hideModalToasts();
+  if (!dialog) return;
+  let box = dialog.querySelector(':scope > .modal-toast');
+  if (!box) {
+    box = document.createElement('div');
+    box.className = 'modal-toast';
+    box.setAttribute('role', 'status');
+    box.setAttribute('aria-live', 'polite');
+    box.setAttribute('aria-atomic', 'true');
+  }
+  dialog.appendChild(box);
+  box.textContent = message;
+  box.classList.add('is-visible');
+  window.clearTimeout(modalToastTimer);
+  modalToastTimer = window.setTimeout(() => box.classList.remove('is-visible'), duration);
+}
+
 export function showToast(message, durationMs = null) {
-  const toast = $('toast');
-  if (!toast) return;
-  toast.textContent = message;
-  toast.classList.add('is-visible');
-  window.clearTimeout(toastTimer);
   const duration = durationMs != null ? durationMs : Math.min(6500, Math.max(2600, String(message).length * 75));
+  const toast = $('toast');
+  if (toast) {
+    toast.textContent = message;
+    toast.classList.add('is-visible');
+    window.clearTimeout(toastTimer);
+  }
   toastTimer = window.setTimeout(() => toast.classList.remove('is-visible'), duration);
+  showModalToast(message, duration);
+}
+
+if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+  document.addEventListener('close', (event) => {
+    const dialog = event.target;
+    if (dialog && dialog.querySelectorAll) {
+      for (const box of dialog.querySelectorAll('.modal-toast')) box.classList.remove('is-visible');
+    }
+  }, true);
 }
 
 export function openModal(dialog) {

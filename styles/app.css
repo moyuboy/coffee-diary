@@ -3,7 +3,7 @@
     --paper-light: #FBF7EF;
     --ink: #261811;
     --ink-soft: #6D594B;
-    --ink-faint: #948071;
+    --ink-faint: #766152;
     --tomato: #C24F26;
     --tomato-deep: #A33E1C;
     --tomato-soft: rgba(194, 79, 38, .10);
@@ -24,6 +24,7 @@
 
   *, *::before, *::after { box-sizing: border-box; }
   html { scroll-behavior: smooth; scroll-padding-top: 90px; }
+  #journal, #recordFilters, #calendarMount, #achievementsMount, #myData, #breakdown { scroll-margin-top: 78px; }
   html.modal-open { overflow: hidden; }
   body {
     margin: 0;

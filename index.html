@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#F3EBDD">
 <title>一杯志 · 我的咖啡手账</title>
 <meta name="description" content="一杯志：把每天喝过的咖啡、口味和花费记成一本小账。">
@@ -12,6 +12,7 @@
 <link rel="stylesheet" href="./styles/features/achievements.css">
 <link rel="stylesheet" href="./styles/features/clink.css">
 <link rel="stylesheet" href="./styles/features/personalization.css">
+<link rel="stylesheet" href="./styles/mobile.css">
 </head><body id="top">
 <a class="skip-link" href="#journal">跳到咖啡记录</a>
 
@@ -46,10 +47,11 @@
       </span>
     </a>
     <nav class="site-nav" aria-label="主导航">
+      <a href="#top">首页</a>
       <a href="#journal">记录</a>
       <a href="#calendarMount">月历</a>
       <a href="#achievementsMount">印章</a>
-      <a href="#breakdown">账单</a>
+      <a href="#myData">我的</a>
     </nav>
     <div class="header-tools">
       <span class="header-date" id="headerDate">—</span>
@@ -122,7 +124,7 @@
     </div>
     <div class="journal-layout">
       <div class="journal-main">
-        <div class="filters">
+        <div class="filters" id="recordFilters">
           <div class="filter-chips" id="tempFilters" role="group" aria-label="按温度筛选">
             <button class="chip" type="button" data-temp="all" aria-pressed="true">全部 <span id="countAll">0</span></button>
             <button class="chip" type="button" data-temp="热" aria-pressed="false">热饮 <span id="countHot">0</span></button>
@@ -130,13 +132,19 @@
             <button class="chip" type="button" data-temp="常温" aria-pressed="false">常温 <span id="countRoomTemp">0</span></button>
             <button class="chip" type="button" data-temp="其他" aria-pressed="false" title="未注明温度或温度无法识别的记录">其他 <span id="countOther">0</span></button>
           </div>
-          <label class="search-box" for="searchInput">
+          <div class="search-box">
             <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="11" cy="11" r="6.5" stroke="currentColor" stroke-width="1.7"/><path d="M16 16l4.2 4.2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+            <label class="sr-only" for="searchInput">搜索咖啡、门店、平台或订单号</label>
             <input id="searchInput" type="search" placeholder="搜索咖啡、门店、平台或订单号" autocomplete="off" enterkeyhint="search">
-            <span class="sr-only">搜索咖啡记录</span>
-          </label>
+            <button class="search-clear" id="searchClear" type="button" aria-label="清空搜索" hidden>
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            </button>
+          </div>
         </div>
-        <div id="calendarMount"></div>
+        <div class="active-date-bar" id="activeDateBar" role="status" hidden>
+          <span class="active-date-text" id="activeDateText"></span>
+          <button class="active-date-clear" id="activeDateClear" type="button">取消日期筛选</button>
+        </div>
         <div class="timeline" id="timeline" aria-live="polite"></div>
         <div class="empty-state" id="emptyState" hidden>
           <span class="empty-icon" aria-hidden="true">
@@ -150,6 +158,7 @@
             <button type="button" class="btn-outline" id="emptyAddBtn">手动记一杯</button>
           </div>
         </div>
+        <div id="calendarMount"></div>
         <div id="achievementsMount"></div>
       </div>
 
@@ -209,7 +218,7 @@
           <p class="appearance-hint">只保存在当前浏览器，不进入账本、备份或同步。</p>
         </section>
 
-        <section class="side-card data-card" aria-labelledby="dataTitle">
+        <section class="side-card data-card" id="myData" aria-labelledby="dataTitle">
           <div class="side-head">
             <div>
               <h3 id="dataTitle">我的数据</h3>
@@ -236,6 +245,29 @@
     </div>
   </section>
 </main>
+
+<nav class="mobile-tabbar" id="mobileTabbar" aria-label="手机快捷导航">
+  <a class="mobile-tab" href="#top" data-tab="top" aria-current="page">
+    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3.5 10.5 12 3.8l8.5 6.7V19a1.5 1.5 0 0 1-1.5 1.5h-4.2v-5.2H9.2v5.2H5A1.5 1.5 0 0 1 3.5 19z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+    <span>首页</span>
+  </a>
+  <a class="mobile-tab" href="#journal" data-tab="journal">
+    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 4.5h12A1.5 1.5 0 0 1 19.5 6v12A1.5 1.5 0 0 1 18 19.5H6A1.5 1.5 0 0 1 4.5 18V6A1.5 1.5 0 0 1 6 4.5Z" stroke="currentColor" stroke-width="1.7"/><path d="M8.5 9h7M8.5 12.5h7M8.5 16h4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+    <span>记录</span>
+  </a>
+  <a class="mobile-tab" href="#calendarMount" data-tab="calendarMount">
+    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="4" y="5.5" width="16" height="14.5" rx="2.5" stroke="currentColor" stroke-width="1.7"/><path d="M4 10h16M8 3.8v3.4M16 3.8v3.4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="12" cy="14.5" r="2" fill="currentColor"/></svg>
+    <span>月历</span>
+  </a>
+  <a class="mobile-tab" href="#achievementsMount" data-tab="achievementsMount">
+    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="7.5" stroke="currentColor" stroke-width="1.7"/><circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="1.3" stroke-dasharray="1.5 2"/></svg>
+    <span>印章</span>
+  </a>
+  <a class="mobile-tab" href="#myData" data-tab="myData">
+    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="8.3" r="3.4" stroke="currentColor" stroke-width="1.7"/><path d="M5.5 19.2c.8-3.2 3.3-4.8 6.5-4.8s5.7 1.6 6.5 4.8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+    <span>我的</span>
+  </a>
+</nav>
 
 <footer class="site-footer">
   <p>© <span id="footerYear">2026</span> 一杯志 · 数据来自订单截图、模型识图与本机记录</p>
@@ -431,7 +463,7 @@
         </div>
       </details>
       <div class="form-actions vision-actions">
-        <button type="button" class="btn-ghost" id="visionManualBtn">手动记一杯</button>
+        <button type="button" class="btn-outline" id="visionManualBtn">手动记一杯</button>
         <button type="button" class="btn-solid" id="visionRecognizeBtn" disabled>开始识图</button>
       </div>
     </div>

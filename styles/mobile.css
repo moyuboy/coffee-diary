@@ -1,0 +1,513 @@
+/* ==========================================================================
+   一杯志 · 手机优先样式与交互体验层（mobile.css）
+   最后加载：在 styles/app.css 与 features/*.css 之后生效。
+   只覆盖移动端适配、表单弹层、触控尺寸与低功耗细节，不改业务 DOM id 与 JS 接口。
+   ========================================================================== */
+
+/* ---------- 通用：低层级 z-index、输入防缩放、弹窗内提示 ---------- */
+.modal-toast {
+  position: absolute;
+  left: 50%;
+  bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+  z-index: 4;
+  width: max-content;
+  max-width: min(420px, calc(100% - 32px));
+  padding: 11px 16px;
+  border-radius: 14px;
+  background: var(--espresso);
+  color: var(--cream);
+  font-size: .84rem;
+  font-weight: 500;
+  line-height: 1.5;
+  text-align: center;
+  overflow-wrap: anywhere;
+  box-shadow: 0 12px 28px -12px rgba(0, 0, 0, .6);
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, 10px);
+  transition: opacity .2s ease, transform .2s ease;
+}
+.modal-toast.is-visible { opacity: 1; transform: translate(-50%, 0); }
+.order-dialog, .entry-dialog, .vision-dialog, .clink-dialog { position: fixed; }
+
+/* 所有浏览器类型搜索框的原生小按钮保留给自定义清空按钮，避免双叉。 */
+.search-box { position: relative; }
+.search-box input { flex: 1; min-width: 0; }
+.search-box input::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }
+.search-clear {
+  display: grid;
+  place-items: center;
+  flex: 0 0 34px;
+  width: 34px;
+  height: 34px;
+  margin: -6px -4px -6px 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(38, 24, 17, .08);
+  color: var(--ink);
+  cursor: pointer;
+}
+.search-clear svg { width: 15px; height: 15px; }
+.search-clear:active { background: rgba(38, 24, 17, .16); }
+
+/* 日期筛选提示条（#timeline 的兄弟节点，不会被 innerHTML 覆盖） */
+.active-date-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 12px;
+  flex-wrap: wrap;
+  margin: 0 0 16px;
+  padding: 9px 12px 9px 14px;
+  border: 1px solid rgba(194, 79, 38, .25);
+  border-radius: 14px;
+  background: var(--tomato-soft);
+  color: var(--ink);
+}
+.active-date-bar[hidden] { display: none !important; }
+.active-date-text {
+  font-size: .84rem;
+  font-weight: 600;
+  letter-spacing: .02em;
+  color: var(--ink);
+}
+.active-date-clear {
+  min-height: 36px;
+  padding: 6px 12px;
+  border: 1px solid rgba(163, 62, 28, .28);
+  border-radius: 999px;
+  background: var(--paper-light);
+  color: var(--tomato-deep);
+  font-size: .76rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* 桌面端默认隐藏手机底栏 */
+.mobile-tabbar { display: none; }
+
+/* 深底卡片上的次要文字对比度 ≥4.5 */
+.cup-no { color: rgba(246, 237, 223, .62); }
+.cup-brand { color: rgba(246, 237, 223, .72); }
+.cup-price span { color: rgba(246, 237, 223, .76); }
+.cup-time { color: rgba(246, 237, 223, .82); }
+.bill-ring-center span { color: rgba(246, 237, 223, .72); }
+.bill-caption { color: rgba(246, 237, 223, .72); }
+
+/* 空 hero 手机更紧凑并给直接动作 */
+.cup-card-empty { position: relative; }
+.cup-card-empty::before {
+  content: "";
+  width: 52px;
+  height: 52px;
+  margin-bottom: 6px;
+  border-radius: 50%;
+  border: 1.5px dashed rgba(246, 237, 223, .34);
+  background:
+    radial-gradient(circle at 50% 54%, var(--accent-light) 0 20%, transparent 21%),
+    radial-gradient(circle at 50% 54%, transparent 0 24%, rgba(246, 237, 223, .55) 25% 27%, transparent 28%);
+  opacity: .9;
+}
+
+/* 滚动到锚点时避开顶栏 */
+#journal, #recordFilters, #calendarMount, #achievementsMount, #myData, #breakdown { scroll-margin-top: 0; }
+
+/* 桌面端保持原先“月历在时间线上方”的阅读顺序；手机端按 DOM 顺序先记录、后月历。 */
+@media (min-width: 761px) {
+  .journal-main { display: flex; flex-direction: column; }
+  .journal-main > .filters { order: 1; }
+  .journal-main > #calendarMount { order: 2; margin-bottom: 26px; }
+  .journal-main > #timeline { order: 3; }
+  .journal-main > #emptyState { order: 3; }
+  .journal-main > #achievementsMount { order: 4; }
+}
+
+/* 离屏暂停动画：类挂在固定 #heroVisual 上，重绘 innerHTML 不丢状态 */
+.hero-visual.is-offscreen .seal,
+.hero-visual.is-offscreen .steam path,
+.hero-visual.is-offscreen .cup-decor-twinkle,
+.hero-visual.is-offscreen .cup-badge i,
+.hero-visual.is-offscreen .cup-hint-dot { animation-play-state: paused !important; }
+
+/* 软键盘/固定栏下聚焦输入不贴边 */
+.entry-form input, .entry-form textarea, .entry-form select,
+.vision-panel input, .vision-panel select,
+.dialog-panel input, .dialog-panel textarea {
+  scroll-margin-top: 96px;
+  scroll-margin-bottom: 108px;
+}
+
+@media (max-width: 760px) {
+  .ach-head { align-items: center; }
+  .ach-tally { width: auto; min-width: 96px; align-items: flex-end; }
+  .ach-meter { width: 96px; max-width: 96px; }
+
+  html { scroll-padding-top: 76px; }
+  html.modal-open, html.modal-open body { overscroll-behavior: none; }
+
+  /* 手机顶部保持克制：两个 44px 操作按钮 */
+  body::before {
+    position: fixed;
+    opacity: .035;
+    mix-blend-mode: normal;
+  }
+  .site-header {
+    background: var(--paper);
+    border-bottom-color: var(--line);
+  }
+  .header-inner { padding-top: 10px; padding-bottom: 10px; }
+  .brand { min-height: 44px; }
+  .add-btn { min-height: 44px; min-width: 44px; font-size: .8rem; }
+
+  /* Hero 收紧：手机上第一张卡片不再把标题挤到两屏 */
+  .hero { gap: 24px; padding: 24px 0 26px; }
+  .eyebrow { margin-bottom: 14px; font-size: .7rem; }
+  .hero h1 { margin-bottom: 16px; font-size: clamp(2.25rem, 10.8vw, 3rem); line-height: 1.12; }
+  .hero-lede { margin-bottom: 20px; font-size: .92rem; line-height: 1.78; }
+  .hero-actions { gap: 12px 12px; align-items: center; }
+  .cta { min-height: 48px; font-size: .82rem; }
+  .hero-numbers { width: 100%; gap: 26px; padding-top: 2px; }
+  .hero-numbers dt { font-size: .74rem; }
+  .hero-numbers dd { font-size: 1.55rem; }
+
+  .cup-card { border-radius: 24px 24px 8px 24px; padding: 16px 16px 18px; }
+  .cup-card-empty { min-height: 260px; padding: 32px 20px; gap: 8px; }
+  .cup-card-empty h2 { font-size: 1.65rem; }
+  .cup-card-empty p { font-size: .86rem; }
+  .cup-stage { height: 236px; margin-top: 0; }
+  .cup-svg { width: min(100%, 260px); }
+  .cup-title { font-size: 1.32rem; }
+  .cup-price strong { font-size: 1.4rem; }
+
+  .stats-band {
+    margin-bottom: 44px;
+    border-radius: 18px;
+  }
+  .stat { padding: 15px 16px; }
+  .stat-label { margin-bottom: 8px; font-size: .74rem; letter-spacing: .04em; }
+  .stat-value strong { font-size: 1.7rem; }
+
+  /* 记录区标题与筛选：先看到记录，再看到月历与印章 */
+  .section-head { margin-bottom: 14px; }
+  .section-head h2 { font-size: 1.9rem; }
+  .section-note { font-size: .8rem; color: var(--ink-soft); }
+
+  .filters { gap: 12px; margin-bottom: 18px; }
+  .filters, .filter-chips { width: 100%; max-width: 100%; min-width: 0; }
+  .filter-chips {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding: 2px 2px 6px;
+    margin: 0 -2px;
+  }
+  .filter-chips::-webkit-scrollbar { display: none; }
+  .chip {
+    flex: 0 0 auto;
+    min-height: 44px;
+    padding: 10px 15px;
+    font-size: .84rem;
+  }
+  .chip span { font-size: .8rem; }
+  .search-box {
+    width: 100%;
+    min-height: 48px;
+    padding: 6px 10px 6px 12px;
+    border: 1px solid var(--line-strong);
+    border-radius: 14px;
+    background: var(--paper-light);
+  }
+  .search-box:focus-within { border-color: var(--ink); box-shadow: 0 0 0 3px rgba(38, 24, 17, .06); }
+  .search-box input { min-height: 34px; font-size: 16px; }
+  .search-box input::placeholder { color: var(--ink-soft); }
+  .search-clear { flex-basis: 40px; width: 40px; height: 40px; margin: 0 -2px 0 0; }
+  .active-date-clear { min-height: 44px; font-size: .8rem; }
+
+  /* 记录卡：日期栏保持，正文可读性提升 */
+  .entry { margin-bottom: 14px; contain-intrinsic-size: auto 214px; }
+  .entry-date { padding-top: 2px; flex-wrap: wrap; justify-content: flex-start; column-gap: 6px; }
+  .entry-day { font-size: 1.5rem; font-weight: 600; }
+  .entry-week { font-size: .78rem; }
+  .entry-year { font-size: .7rem; margin-left: 0; width: 100%; }
+  .entry-card { padding: 13px 13px 12px; border-radius: 18px; box-shadow: none; }
+  .entry-thumb { width: 60px; height: 60px; border-radius: 12px; }
+  .entry-thumb svg { width: 50px; height: 50px; }
+  .entry-card { grid-template-columns: 60px minmax(0, 1fr); gap: 12px; }
+  .entry-topline { font-size: .74rem; gap: 4px 6px; margin-bottom: 5px; }
+  .entry-brand { max-width: 100%; overflow-wrap: anywhere; }
+  .entry-status { font-size: .64rem; }
+  .entry-title { font-size: 1.24rem; margin-bottom: 5px; }
+  .entry-specs {
+    font-size: .8rem;
+    line-height: 1.55;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .entry-foot { margin-top: 8px; font-size: .72rem; }
+  .entry-time svg { width: 12px; height: 12px; }
+  .entry-platform { font-size: .72rem; }
+  .entry-saved { font-size: .68rem; padding: 3px 8px; }
+  .entry-price { padding-top: 9px; }
+  .price-label { font-size: .7rem; }
+  .entry-price strong { font-size: 1.32rem; }
+  .entry-more { min-height: 32px; align-items: center; font-size: .74rem; color: var(--tomato-deep); }
+
+  .empty-state { padding: 28px 16px; border-radius: 18px; margin-bottom: 20px; }
+  .empty-actions .btn-outline, .empty-actions .btn-solid { min-height: 44px; }
+
+  #calendarMount { margin-top: 26px; }
+
+  /* 月历卡片手机内边距微调：320px 仍保留 44px 切月按钮 */
+  .cal-card { border-radius: 22px 22px 18px 22px; padding-top: 20px; }
+
+  /* 印章墙：手机上紧凑卡片，去掉独占行的小进度条，进度放进底部文字 */
+  .ach { margin-top: 28px; padding: 18px 12px 14px; border-radius: 22px; background: var(--paper-light); box-shadow: none; }
+  .ach-title { font-size: 1.7rem; }
+  .ach-lede { margin-top: 6px; font-size: .8rem; }
+  .ach-head { margin-bottom: 12px; gap: 10px; align-items: center; }
+  .ach-tally { min-width: 96px; }
+  .ach-meter { width: 96px; }
+  .ach-grid { gap: 7px; grid-auto-rows: auto; }
+  .ach-card { padding: 11px 7px 10px; border-radius: 14px; height: auto; }
+  .ach-stamp { width: 58px; height: 58px; margin: 0 0 7px; }
+  .ach-stamp-glyph { font-size: 1.32rem; }
+  .ach-stamp-glyph.is-wide { font-size: .9rem; }
+  .ach-stamp-mark { font-size: .45rem; letter-spacing: .08em; }
+  .ach-name { font-size: .92rem; margin-bottom: 4px; }
+  .ach-desc { min-height: 3.1em; font-size: .7rem; line-height: 1.5; }
+  .ach-desc.is-hint { font-size: .72rem; }
+  .ach-foot { margin-top: 7px; padding-top: 6px; font-size: .68rem; gap: 2px; }
+  .ach-state { font-size: 0; letter-spacing: 0; }
+  .ach-state::before { display: none; }
+  .ach-foot .ach-state { display: none; }
+  .ach-progress { font-size: .68rem; font-weight: 600; }
+  .ach-bar { display: none; }
+  .ach-footnote { margin-top: 12px; font-size: .72rem; line-height: 1.55; }
+
+  /* 侧栏手机上重排：我的数据与外观优先于账单/口味 */
+  .journal-side { margin-top: 24px; gap: 14px; }
+  .data-card { order: 1; }
+  .appearance-card { order: 2; }
+  .bill-card { order: 3; }
+  .taste-card { order: 4; }
+  .side-card { padding: 18px 16px; border-radius: 18px; box-shadow: none; }
+  .side-head h3 { font-size: 1.32rem; }
+  .data-copy { font-size: .82rem; }
+  .data-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .data-actions .btn-solid, .data-actions .btn-outline { width: 100%; min-height: 44px; padding: 10px 8px; font-size: .8rem; }
+  .data-issue-actions .btn-small { min-height: 44px; }
+  #seasonSelect { min-height: 44px; font-size: 16px; }
+
+  /* 手机底部固定导航：原生 dialog 打开时在 top layer 自然被覆盖 */
+  body { padding-bottom: calc(66px + env(safe-area-inset-bottom, 0px)); }
+  .site-footer {
+    margin-top: 36px;
+    padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+    font-size: .74rem;
+    color: var(--ink-soft);
+  }
+  .mobile-tabbar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 90;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    padding: 5px max(6px, env(safe-area-inset-right, 0px)) calc(5px + env(safe-area-inset-bottom, 0px)) max(6px, env(safe-area-inset-left, 0px));
+    border-top: 1px solid var(--line);
+    background: var(--paper-light);
+    box-shadow: 0 -8px 24px -20px rgba(38, 24, 17, .35);
+  }
+  .mobile-tab {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    min-height: 50px;
+    border-radius: 12px;
+    color: var(--ink-soft);
+    font-size: .68rem;
+    font-weight: 600;
+    letter-spacing: .04em;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .mobile-tab svg { width: 21px; height: 21px; }
+  .mobile-tab:active { background: rgba(38, 24, 17, .05); }
+  .mobile-tab[aria-current="page"] { color: var(--tomato-deep); background: var(--tomato-soft); }
+  .mobile-tab[aria-current="page"]::before {
+    content: "";
+    position: absolute;
+    top: -5px;
+    width: 22px;
+    height: 2px;
+    border-radius: 2px;
+    background: var(--tomato);
+  }
+  .mobile-tab:focus-visible { outline: 2px solid var(--tomato); outline-offset: -2px; }
+
+  /* Toast 抬到底部导航上方，不被遮挡 */
+  .toast {
+    bottom: calc(78px + env(safe-area-inset-bottom, 0px));
+    max-width: calc(100vw - 28px);
+    padding: 10px 15px;
+    font-size: .82rem;
+    z-index: 100;
+  }
+  .modal-toast {
+    position: fixed;
+    top: 72px;
+    bottom: auto;
+  }
+
+  /* 底部弹层：统一固定头部 + 固定底部动作栏 */
+  .order-dialog, .entry-dialog, .vision-dialog, .clink-dialog {
+    width: 100%;
+    max-width: 100%;
+    height: fit-content;
+    margin: auto 0 0;
+    overflow: visible;
+  }
+  .dialog-panel, .entry-form, .vision-panel {
+    max-height: 92vh;
+    max-height: 92dvh;
+    padding: 0;
+    border: 0;
+    border-radius: 22px 22px 0 0;
+    background: var(--paper-light);
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+  .form-head, .receipt-head, .vision-head {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    padding: 16px 16px 12px;
+    background: var(--paper-light);
+    border-bottom: 1px solid var(--line);
+  }
+  .form-head h2, .receipt-head h2, .vision-head h2 { font-size: 1.5rem; margin-bottom: 3px; }
+  .form-sub, .receipt-brandline, .vision-sub { font-size: .78rem; line-height: 1.5; }
+  .form-kicker, .receipt-kicker { margin-bottom: 4px; font-size: .6rem; }
+  .dialog-close {
+    width: 44px;
+    height: 44px;
+    background: var(--paper-light);
+    color: var(--ink);
+    font-size: 1.2rem;
+    line-height: 1;
+  }
+  .receipt-tags, .receipt-meta, .receipt-specs, .receipt-block, .receipt-total, .receipt-foot, .receipt-privacy {
+    margin-left: 16px;
+    margin-right: 16px;
+  }
+  .receipt-tags { margin-top: 12px; }
+  .receipt-meta { margin-top: 12px; }
+  .receipt-meta strong { font-size: .82rem; }
+  .receipt-actions {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    margin: 14px 0 0;
+    padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+    border-top: 1px solid var(--line);
+    background: var(--paper-light);
+  }
+  .receipt-actions .btn-danger, .receipt-actions .btn-outline { min-height: 44px; font-size: .82rem; flex: 1; }
+
+  /* 手动表单与同步表单 */
+  .entry-form > .form-grid { margin-left: 16px; margin-right: 16px; }
+  .entry-form > .form-grid { margin-top: 14px; }
+  .entry-form > .config-check, .entry-form > .sync-note, .entry-form > .sync-token-row, .entry-form > .vision-error, .entry-form > #syncConflict {
+    margin-left: 16px;
+    margin-right: 16px;
+  }
+  .entry-form > .config-check { margin-top: 12px; font-size: .8rem; }
+  .config-check input { width: 18px; height: 18px; margin-top: 2px; }
+  .sync-note { font-size: .78rem; line-height: 1.65; }
+  .sync-note a { display: inline-block; padding: 4px 0; text-decoration: underline; }
+  .sync-clear-btn { min-height: 44px; font-size: .78rem; }
+  .form-grid { gap: 12px; }
+  .field > span:first-child, .field-label { font-size: .78rem; color: var(--ink-soft); }
+  .field input[type="text"], .field input[type="password"], .field input[type="number"], .field input[type="datetime-local"], .field select, .field textarea,
+  .vision-config .field input[type="text"], .vision-config .field input[type="url"], .vision-config .field input[type="password"], .vision-config .field select {
+    min-height: 46px;
+    font-size: 16px;
+    background: #FFFDF8;
+  }
+  .money-input { min-height: 46px; }
+  .money-input input { min-height: 44px !important; }
+  .field input::placeholder, .field textarea::placeholder { color: #7A6657; opacity: 1; }
+  .segmented { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; }
+  .segmented span { min-height: 44px; font-size: .88rem; }
+  .form-actions {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    margin: 18px 0 0;
+    padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+    border-top: 1px solid var(--line);
+    border-bottom: 0;
+    background: var(--paper-light);
+    box-shadow: 0 -8px 18px -18px rgba(38, 24, 17, .25);
+  }
+  .form-actions .btn-solid, .form-actions .btn-outline, .form-actions .btn-ghost {
+    min-height: 46px;
+    font-size: .86rem;
+    padding: 10px 18px;
+  }
+  .form-actions .btn-solid { flex: 1; }
+  .entry-form .form-actions { margin: 18px 0 0; padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px)); }
+  .sync-form > .form-actions { margin: 16px 0 0; }
+
+  /* 识图弹窗：保持 sticky 动作栏与设置触控 */
+  .vision-panel > .vision-step { padding-top: 14px; }
+  .vision-panel .vision-actions .btn-solid { flex: 1; }
+  .vision-config summary { min-height: 48px; padding: 12px 14px; font-size: .84rem; }
+  .vision-config .vision-advanced summary { min-height: 44px; }
+  .key-toggle { min-height: 46px; min-width: 52px; font-size: .8rem; }
+  .config-link { min-height: 40px; }
+  .vision-file-actions .btn-small, .vision-loading .btn-small { min-height: 44px; padding: 8px 14px; font-size: .78rem; }
+  .vision-breakdown summary { min-height: 44px; display: flex; align-items: center; font-size: .82rem; }
+  .copy-btn { min-height: 40px; min-width: 52px; padding: 7px 10px; font-size: .76rem; }
+  .btn-small { min-height: 44px; }
+  .vision-source { font-size: .74rem; }
+  .sync-conflicts .btn-outline { flex: 1; min-height: 44px; font-size: .78rem; padding: 8px 10px; }
+
+  /* 空状态底部按钮允许换行不溢出 */
+  .receipt-foot dd { flex-wrap: wrap; }
+}
+
+@container ach-wall (max-width: 520px) {
+  .ach-head { flex-wrap: nowrap; }
+  .ach-tally { width: auto; min-width: 96px; align-items: flex-end; }
+  .ach-meter { width: 96px; max-width: 96px; }
+}
+
+@media (max-width: 380px) {
+  .ach-lede { display: none; }
+  .ach-title { font-size: 1.48rem; }
+  .add-btn:not(.add-btn-primary) { width: 44px; height: 44px; }
+  .header-inner { gap: 6px; padding-left: max(14px, env(safe-area-inset-left)); padding-right: max(14px, env(safe-area-inset-right)); }
+  .add-btn-primary { padding: 8px 11px; font-size: .76rem; }
+  .hero-actions .cta { padding-left: 14px; padding-right: 14px; gap: 8px; letter-spacing: .04em; }
+  .entry-card { grid-template-columns: 54px minmax(0, 1fr); gap: 10px; padding: 12px 11px; }
+  .entry-thumb { width: 54px; height: 54px; }
+  .entry-thumb svg { width: 46px; height: 46px; }
+  .entry-title { font-size: 1.18rem; }
+  .entry-time { font-size: .68rem; }
+  .entry-platform { font-size: .68rem; }
+  .form-actions { gap: 8px; padding-left: 14px; padding-right: 14px; }
+  .form-actions .btn-ghost { padding-left: 12px; padding-right: 12px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .modal-toast { transition: opacity .01ms linear; transform: translate(-50%, 0); }
+}

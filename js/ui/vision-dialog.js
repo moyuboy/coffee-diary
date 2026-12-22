@@ -714,6 +714,7 @@ export function createVisionDialog(options = {}) {
         result.duplicateAcknowledged = true;
         updateVisionDuplicateNotice(result);
         updateVisionConfirmButton(result);
+        toast('发现相似记录，请核对下方提示，确认不是同一单后再点一次');
         return false;
       }
     } else {

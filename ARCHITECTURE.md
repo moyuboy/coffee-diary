@@ -7,6 +7,7 @@ index.html                  语义化页面骨架，只保留 DOM 结构和模�
 styles/
   app.css                   基础设计系统、布局、原有组件与响应式（由旧版迁移）
   features/                 各新功能的独立样式，按功能拆分
+  mobile.css                最后加载的手机优先覆盖层（底栏、弹层吸顶吸底、触控尺寸、横向筛选），不改业务 id
 js/
   config.js                 常量、模型预设、提示词、示例记录
   domain/                   纯业务规则：不碰 DOM、不直接读写 localStorage / fetch
