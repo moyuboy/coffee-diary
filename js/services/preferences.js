@@ -1,0 +1,204 @@
+/* 本地偏好：独立 localStorage key，不参与账本、备份与 GitHub 同步。
+   偏好不是关键数据：localStorage 不可用、内容损坏或字段非法时一律安静回退默认值，绝不抛错。
+   API：
+     loadPreferences() / getPreferences()            读取并按默认值补齐
+     savePreferences(prefs) / updatePreferences(patch) 与现有偏好做字段级合并后尽力写回，返回合并结果
+     resetPreferences()                               恢复默认值（尽力写回）
+     markAchievementSeen(id) / markAchievementsSeen(ids) / hasSeenAchievement(id) / getSeenAchievements()
+     createPreferencesStore({ storage })              固定存储后返回同上方法的对象（便于测试/依赖注入）
+   所有函数最后一个参数都可以传入 Storage 对象、{ storage } 选项或 null（显式表示无存储）；省略时使用 window.localStorage。 */
+import { PREFERENCES_KEY } from '../config.js';
+
+export const PREFERENCES_STORAGE_KEY = PREFERENCES_KEY;
+
+export const DEFAULT_PREFERENCES = Object.freeze({
+  season: 'auto',
+  cupVisual: true,
+  seenAchievements: Object.freeze([]),
+  lastQuoteDate: ''
+});
+
+const MAX_SEEN_ACHIEVEMENTS = 500;
+const MAX_SEASON_LENGTH = 24;
+const DATE_KEY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+
+export function createDefaultPreferences() {
+  return { season: 'auto', cupVisual: true, seenAchievements: [], lastQuoteDate: '' };
+}
+
+function sanitizeSeason(value) {
+  if (typeof value !== 'string') return undefined;
+  const text = value.trim();
+  if (!text || text.length > MAX_SEASON_LENGTH) return undefined;
+  return text;
+}
+
+function sanitizeSeenAchievements(value) {
+  if (!Array.isArray(value)) return undefined;
+  const seen = new Set();
+  const list = [];
+  for (const entry of value) {
+    if (typeof entry !== 'string') continue;
+    const id = entry.trim();
+    if (!id || seen.has(id)) continue;
+    seen.add(id);
+    list.push(id);
+    if (list.length >= MAX_SEEN_ACHIEVEMENTS) break;
+  }
+  return list;
+}
+
+/* 空字符串表示「清除今日已读」；非空则必须是 YYYY-MM-DD，其余非法值返回 undefined（读取时用默认值，更新时保留当前值）。 */
+function sanitizeLastQuoteDate(value) {
+  if (typeof value !== 'string') return undefined;
+  const text = value.trim();
+  if (text === '') return '';
+  return DATE_KEY_PATTERN.test(text) ? text : undefined;
+}
+
+/* 把任意对象限制成偏好结构；非法字段使用默认值。 */
+export function normalizePreferences(input) {
+  const result = createDefaultPreferences();
+  if (!input || typeof input !== 'object' || Array.isArray(input)) return result;
+  const season = sanitizeSeason(input.season);
+  if (season !== undefined) result.season = season;
+  if (typeof input.cupVisual === 'boolean') result.cupVisual = input.cupVisual;
+  const seen = sanitizeSeenAchievements(input.seenAchievements);
+  if (seen !== undefined) result.seenAchievements = seen;
+  const lastQuoteDate = sanitizeLastQuoteDate(input.lastQuoteDate);
+  if (lastQuoteDate !== undefined) result.lastQuoteDate = lastQuoteDate;
+  return result;
+}
+
+/* 字段级合并：patch 中缺失或非法的字段保留 base 的值。 */
+function mergePreferences(base, patch) {
+  const result = normalizePreferences(base);
+  if (!patch || typeof patch !== 'object' || Array.isArray(patch)) return result;
+  const season = sanitizeSeason(patch.season);
+  if (season !== undefined) result.season = season;
+  if (typeof patch.cupVisual === 'boolean') result.cupVisual = patch.cupVisual;
+  const seen = sanitizeSeenAchievements(patch.seenAchievements);
+  if (seen !== undefined) result.seenAchievements = seen;
+  const lastQuoteDate = sanitizeLastQuoteDate(patch.lastQuoteDate);
+  if (lastQuoteDate !== undefined) result.lastQuoteDate = lastQuoteDate;
+  return result;
+}
+
+function defaultStorage() {
+  try {
+    const scope = typeof window !== 'undefined' ? window : (typeof globalThis !== 'undefined' ? globalThis : null);
+    return scope && scope.localStorage ? scope.localStorage : null;
+  } catch (error) {
+    return null;
+  }
+}
+
+function resolveStorage(input) {
+  if (input === null) return null;
+  if (input && typeof input === 'object' && typeof input.getItem === 'function' && typeof input.setItem === 'function') {
+    return input;
+  }
+  if (input && typeof input === 'object' && Object.prototype.hasOwnProperty.call(input, 'storage')) {
+    return resolveStorage(input.storage);
+  }
+  return defaultStorage();
+}
+
+/* 读取偏好：任何异常（无存储、拒绝读取、坏 JSON、非对象）都回退默认值，不写回。 */
+export function loadPreferences(storageOrOptions) {
+  let raw;
+  try {
+    const storage = resolveStorage(storageOrOptions);
+    if (!storage) return createDefaultPreferences();
+    raw = storage.getItem(PREFERENCES_KEY);
+  } catch (error) {
+    return createDefaultPreferences();
+  }
+  if (typeof raw !== 'string' || !raw) return createDefaultPreferences();
+  let parsed;
+  try {
+    parsed = JSON.parse(raw);
+  } catch (error) {
+    return createDefaultPreferences();
+  }
+  return normalizePreferences(parsed);
+}
+
+export const getPreferences = loadPreferences;
+
+function writePreferences(preferences, storageOrOptions) {
+  const normalized = normalizePreferences(preferences);
+  const storage = resolveStorage(storageOrOptions);
+  if (!storage) return false;
+  try {
+    storage.setItem(PREFERENCES_KEY, JSON.stringify(normalized));
+    return true;
+  } catch (error) {
+    return false;
+  }
+}
+
+/* 与现有偏好做字段级合并后尽力写回；返回合并后的偏好（写回失败也返回，不抛错）。 */
+export function updatePreferences(patch, storageOrOptions) {
+  const current = loadPreferences(storageOrOptions);
+  const next = mergePreferences(current, patch);
+  writePreferences(next, storageOrOptions);
+  return next;
+}
+
+/* 与 updatePreferences 相同：partial 不会清掉其他字段；用于保存完整偏好同样安全。 */
+export function savePreferences(preferences, storageOrOptions) {
+  return updatePreferences(preferences, storageOrOptions);
+}
+
+export function resetPreferences(storageOrOptions) {
+  const defaults = createDefaultPreferences();
+  writePreferences(defaults, storageOrOptions);
+  return defaults;
+}
+
+export function markAchievementSeen(id, storageOrOptions) {
+  return markAchievementsSeen([id], storageOrOptions);
+}
+
+export function markAchievementsSeen(ids, storageOrOptions) {
+  const incoming = sanitizeSeenAchievements(ids) || [];
+  const current = loadPreferences(storageOrOptions);
+  if (!incoming.length) return current;
+  const merged = Array.from(new Set([...current.seenAchievements, ...incoming])).slice(0, MAX_SEEN_ACHIEVEMENTS);
+  if (merged.length === current.seenAchievements.length) return current;
+  return updatePreferences({ seenAchievements: merged }, storageOrOptions);
+}
+
+export function getSeenAchievements(storageOrOptions) {
+  return loadPreferences(storageOrOptions).seenAchievements;
+}
+
+export function hasSeenAchievement(id, storageOrOptions) {
+  const key = typeof id === 'string' ? id.trim() : '';
+  if (!key) return false;
+  return loadPreferences(storageOrOptions).seenAchievements.includes(key);
+}
+
+/* 固定存储的偏好仓库：对象方法总是读写同一份存储。 */
+export function createPreferencesStore(options = {}) {
+  const ref = options && typeof options === 'object' && !Array.isArray(options) && typeof options.getItem !== 'function'
+    ? options
+    : { storage: options };
+  return {
+    load: () => loadPreferences(ref),
+    get: () => loadPreferences(ref),
+    getAll: () => loadPreferences(ref),
+    update: patch => updatePreferences(patch, ref),
+    set: patch => updatePreferences(patch, ref),
+    save: preferences => savePreferences(preferences, ref),
+    reset: () => resetPreferences(ref),
+    markAchievementSeen: id => markAchievementSeen(id, ref),
+    markAchievementsSeen: ids => markAchievementsSeen(ids, ref),
+    hasSeenAchievement: id => hasSeenAchievement(id, ref),
+    getSeenAchievements: () => getSeenAchievements(ref)
+  };
+}
+
+export const preferences = createPreferencesStore();
+export default preferences;

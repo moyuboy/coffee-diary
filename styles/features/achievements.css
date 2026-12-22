@@ -1,0 +1,507 @@
+/* 咖啡印章成就墙
+   视觉：奶油纸收藏册 + 咖啡棕 / 红棕印泥邮戳；全部类名与动画以 ach- 为前缀，
+   只使用变量与 ach- 作用域内选择器，复用 styles/app.css 的 tokens。 */
+
+.ach {
+  --ach-ink-bronze: #9A4A24;
+  --ach-ink-silver: #6B4530;
+  --ach-ink-gold: var(--tomato-deep);
+  --ach-ink-secret: #4B2B1B;
+  --ach-rule-soft: rgba(38, 24, 17, .1);
+  position: relative;
+  isolation: isolate;
+  min-width: 0;
+  margin-top: clamp(26px, 3.6vw, 38px);
+  padding: clamp(18px, 2.6vw, 26px) clamp(11px, 2.2vw, 22px) clamp(14px, 2vw, 20px);
+  border: 1px solid var(--line);
+  border-radius: 26px;
+  color: var(--ink);
+  background:
+    radial-gradient(120% 95% at 100% 0%, rgba(213, 153, 95, .17), transparent 56%),
+    radial-gradient(90% 80% at 0% 100%, rgba(168, 92, 50, .07), transparent 60%),
+    linear-gradient(180deg, rgba(251, 247, 239, .92), rgba(246, 238, 226, .78));
+  box-shadow: 0 24px 52px -42px rgba(38, 24, 17, .5), inset 0 1px 0 rgba(255, 255, 255, .55);
+  container-type: inline-size;
+  container-name: ach-wall;
+}
+/* 与整页一致的细微纸纹，只铺在收藏册卡片内。 */
+.ach::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: .05;
+  mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.55'/%3E%3C/svg%3E");
+  background-size: 180px 180px;
+}
+.ach > * { position: relative; z-index: 1; }
+
+/* ---------- 标题与收集进度 ---------- */
+.ach-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px 18px;
+  margin-bottom: 16px;
+}
+.ach-heading { min-width: 0; }
+.ach-kicker {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 3px 8px;
+  margin: 0 0 8px;
+  font-size: .68rem;
+  font-weight: 700;
+  line-height: 1.4;
+  letter-spacing: .2em;
+  color: var(--tomato-deep);
+}
+.ach-kicker::before {
+  content: "";
+  flex: 0 0 auto;
+  width: 16px;
+  height: 1.5px;
+  border-radius: 2px;
+  background: currentColor;
+  opacity: .75;
+}
+.ach-kicker-en {
+  font-family: var(--font-num);
+  font-size: .64rem;
+  font-weight: 600;
+  letter-spacing: .16em;
+  color: var(--ink-soft);
+}
+.ach-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(1.9rem, 4.4vw, 2.7rem);
+  line-height: 1.08;
+  letter-spacing: -.015em;
+  color: var(--ink);
+}
+.ach-lede {
+  margin: 8px 0 0;
+  font-size: .8rem;
+  line-height: 1.7;
+  letter-spacing: .02em;
+  color: var(--ink-soft);
+}
+
+.ach-tally {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  flex: 0 1 auto;
+  min-width: 132px;
+}
+.ach-tally-line {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin: 0;
+  font-size: .74rem;
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: .08em;
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+.ach-tally-num {
+  font-family: var(--font-num);
+  font-size: 1.95rem;
+  font-weight: 500;
+  line-height: .9;
+  letter-spacing: -.02em;
+  color: var(--tomato-deep);
+}
+.ach-tally-total {
+  font-family: var(--font-num);
+  font-size: .95rem;
+  letter-spacing: .02em;
+  color: var(--ink-soft);
+}
+.ach-meter {
+  position: relative;
+  width: 168px;
+  max-width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: rgba(38, 24, 17, .09);
+  box-shadow: inset 0 1px 1px rgba(38, 24, 17, .08);
+}
+.ach-meter > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--tomato), var(--tomato-deep));
+  transition: width .55s cubic-bezier(.2, .8, .2, 1);
+}
+
+/* ---------- 空账本引导 ---------- */
+.ach-empty {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0 0 14px;
+  padding: 11px 13px;
+  border: 1px dashed rgba(163, 62, 28, .32);
+  border-radius: 14px;
+  background: rgba(251, 247, 239, .62);
+  font-size: .78rem;
+  line-height: 1.7;
+  color: var(--ink-soft);
+}
+.ach-empty-mark {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  margin-top: 1px;
+  border: 1.5px dashed var(--tomato-deep);
+  border-radius: 50%;
+  color: var(--tomato-deep);
+  font-family: var(--font-display);
+  font-size: .8rem;
+  line-height: 1;
+  transform: rotate(-8deg);
+}
+
+/* ---------- 印章墙网格 ---------- */
+.ach-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: 1fr;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+/* 无容器查询支持时的兜底列数；支持时由下方 @container 按实际可用宽度覆盖。 */
+@media (min-width: 700px) {
+  .ach-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+}
+@media (min-width: 1120px) {
+  .ach-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+}
+
+/* ---------- 单枚印章卡 ---------- */
+.ach-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  height: 100%;
+  padding: 14px 10px 11px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: rgba(251, 247, 239, .6);
+  text-align: center;
+  transition: transform .3s cubic-bezier(.2, .8, .2, 1), box-shadow .3s, border-color .3s, background .3s;
+}
+.ach-card:focus-visible {
+  outline: 2px solid var(--tomato);
+  outline-offset: 3px;
+}
+
+/* 已盖印：暖纸底、红棕细边与内框，像贴在收藏册上的已盖章页。 */
+.ach-card.is-unlocked {
+  border-color: rgba(163, 62, 28, .2);
+  background:
+    radial-gradient(130% 85% at 50% 0%, rgba(255, 252, 245, .92), transparent 68%),
+    linear-gradient(180deg, rgba(252, 247, 237, .98), rgba(247, 237, 223, .92));
+  box-shadow: 0 12px 24px -22px rgba(89, 41, 20, .62), inset 0 1px 0 rgba(255, 255, 255, .72);
+}
+.ach-card.is-unlocked::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border-radius: 14px;
+  border: 1px solid rgba(163, 62, 28, .07);
+  pointer-events: none;
+}
+.ach-card.is-unlocked[data-tier="bronze"] { --ach-ink: var(--ach-ink-bronze); }
+.ach-card.is-unlocked[data-tier="silver"] { --ach-ink: var(--ach-ink-silver); }
+.ach-card.is-unlocked[data-tier="gold"] { --ach-ink: var(--ach-ink-gold); }
+.ach-card.is-unlocked[data-tier="secret"] { --ach-ink: var(--ach-ink-secret); }
+
+/* 未解锁：灰淡的虚线占位格，像还没盖下去的印。 */
+.ach-card.is-locked {
+  border-style: dashed;
+  border-color: rgba(38, 24, 17, .16);
+  background: linear-gradient(180deg, rgba(250, 245, 236, .64), rgba(245, 238, 227, .46));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5);
+}
+
+/* ---------- 邮戳印章本体 ---------- */
+.ach-stamp {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  flex: 0 0 auto;
+  width: 78px;
+  height: 78px;
+  margin: 2px 0 10px;
+  border-radius: 50%;
+  font-family: var(--font-display);
+  line-height: 1;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.ach-stamp-glyph {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 1.74rem;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0;
+}
+.ach-stamp-glyph.is-wide {
+  font-size: 1.12rem;
+  letter-spacing: .02em;
+}
+.ach-stamp-mark {
+  display: block;
+  margin-top: 3px;
+  padding-left: .18em;
+  font-family: var(--font-body);
+  font-size: .5rem;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: .18em;
+  white-space: nowrap;
+}
+
+.ach-card.is-unlocked .ach-stamp {
+  color: var(--ach-ink, var(--tomato-deep));
+  border: 2px solid currentColor;
+  background:
+    radial-gradient(circle at 32% 26%, rgba(255, 255, 255, .55), transparent 46%),
+    radial-gradient(circle at 70% 80%, rgba(122, 62, 32, .1), transparent 54%),
+    rgba(251, 244, 232, .74);
+  /* 外圈实线 + 纸色留白 + 内圈细线，模拟双环邮戳。 */
+  box-shadow: inset 0 0 0 3px rgba(251, 246, 236, .94), inset 0 0 0 4px currentColor, 0 1px 0 rgba(255, 255, 255, .6);
+  transform: rotate(var(--ach-tilt, -3deg));
+  transition: transform .35s cubic-bezier(.2, .8, .2, 1), box-shadow .35s;
+}
+/* 印泥颗粒：只盖在已解锁印章上，低透明度叠加噪声形成不均匀的墨迹。 */
+.ach-card.is-unlocked .ach-stamp::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  pointer-events: none;
+  opacity: .2;
+  mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+  background-size: 76px 76px;
+}
+
+.ach-card.is-locked .ach-stamp {
+  color: var(--ink-faint);
+  border: 1.5px dashed rgba(109, 89, 75, .42);
+  background:
+    repeating-linear-gradient(135deg, rgba(38, 24, 17, .028) 0 5px, transparent 5px 10px),
+    rgba(251, 247, 239, .3);
+  transform: rotate(calc(var(--ach-tilt, -3deg) * .45));
+}
+.ach-card.is-locked .ach-stamp-glyph {
+  font-weight: 600;
+  opacity: .6;
+}
+.ach-card.is-locked .ach-stamp-mark {
+  font-weight: 600;
+  opacity: .62;
+}
+
+/* ---------- 文案与进度 ---------- */
+.ach-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+}
+.ach-name {
+  margin: 0 0 4px;
+  font-family: var(--font-display);
+  font-size: clamp(.95rem, .4vw + .8rem, 1.08rem);
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: .01em;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.ach-card.is-locked .ach-name { color: var(--ink-soft); }
+.ach-card.is-masked .ach-name {
+  letter-spacing: .08em;
+  font-family: var(--font-display);
+}
+.ach-desc {
+  display: block;
+  min-height: 3.2em;
+  margin: 0;
+  font-size: .72rem;
+  line-height: 1.6;
+  letter-spacing: .01em;
+  color: var(--ink-soft);
+  overflow-wrap: anywhere;
+}
+.ach-desc.is-hint {
+  min-height: calc(1.55em * 2);
+  font-family: var(--font-display);
+  font-size: .76rem;
+  line-height: 1.55;
+  color: #6A5648;
+}
+
+.ach-foot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 2px 7px;
+  width: 100%;
+  margin-top: 9px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--ach-rule-soft);
+  font-size: .64rem;
+  line-height: 1.45;
+}
+.ach-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 700;
+  letter-spacing: .1em;
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+.ach-state::before {
+  content: "";
+  flex: 0 0 auto;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.ach-card.is-unlocked .ach-state { color: var(--tomato-deep); }
+.ach-card.is-unlocked .ach-state::before { box-shadow: 0 0 0 2px var(--tomato-soft); }
+.ach-progress {
+  font-family: var(--font-num);
+  font-size: .72rem;
+  line-height: 1.45;
+  letter-spacing: .01em;
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+.ach-card.is-unlocked .ach-progress { color: var(--ink); }
+
+.ach-bar {
+  width: 100%;
+  height: 3px;
+  margin-top: 7px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: rgba(38, 24, 17, .08);
+}
+.ach-bar > i {
+  display: block;
+  width: var(--ach-fill, 0%);
+  height: 100%;
+  border-radius: inherit;
+  background: var(--ink-faint);
+  opacity: .6;
+  transition: width .55s cubic-bezier(.2, .8, .2, 1);
+}
+.ach-card.is-unlocked .ach-bar { background: rgba(163, 62, 28, .12); }
+.ach-card.is-unlocked .ach-bar > i {
+  background: linear-gradient(90deg, var(--tomato), var(--tomato-deep));
+  opacity: .92;
+}
+
+.ach-footnote {
+  margin: 14px 2px 0;
+  font-size: .68rem;
+  line-height: 1.65;
+  letter-spacing: .02em;
+  color: var(--ink-soft);
+  text-align: center;
+}
+
+/* ---------- 新解锁时的落印动效 ---------- */
+@keyframes ach-stamp-in {
+  0% { opacity: 0; transform: translateY(-6px) rotate(var(--ach-tilt, -3deg)) scale(1.28); }
+  62% { opacity: 1; transform: translateY(0) rotate(var(--ach-tilt, -3deg)) scale(.97); }
+  100% { opacity: 1; transform: translateY(0) rotate(var(--ach-tilt, -3deg)) scale(1); }
+}
+.ach-card.is-fresh .ach-stamp {
+  animation: ach-stamp-in .52s cubic-bezier(.2, .8, .2, 1);
+}
+
+/* ---------- 响应式：按收藏册自身宽度调整（手机 2 列 / 桌面 3–4 列） ---------- */
+@container ach-wall (min-width: 560px) {
+  .ach-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .ach-card { padding: 16px 12px 12px; border-radius: 20px; }
+  .ach-stamp { width: 84px; height: 84px; margin-bottom: 11px; }
+  .ach-stamp-glyph { font-size: 1.9rem; }
+  .ach-stamp-glyph.is-wide { font-size: 1.24rem; }
+  .ach-name { font-size: 1.08rem; }
+  .ach-desc { font-size: .76rem; }
+  .ach-desc.is-hint { font-size: .8rem; }
+  .ach-foot { margin-top: 11px; padding-top: 9px; font-size: .68rem; }
+  .ach-progress { font-size: .76rem; }
+}
+@container ach-wall (min-width: 980px) {
+  .ach-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+}
+/* 手机等窄容器里标题与计数放不进同一行：计数与进度条占满一行、左对齐，读起来更像收藏册的进度页眉。 */
+@container ach-wall (max-width: 520px) {
+  .ach-tally { align-items: flex-start; width: 100%; min-width: 0; }
+  .ach-meter { width: 100%; max-width: none; }
+}
+@container ach-wall (max-width: 300px) {
+  .ach-card { padding: 13px 8px 10px; border-radius: 16px; }
+  .ach-stamp { width: 68px; height: 68px; margin-bottom: 9px; }
+  .ach-stamp-glyph { font-size: 1.52rem; }
+  .ach-stamp-glyph.is-wide { font-size: 1rem; }
+  .ach-name { font-size: .95rem; }
+  .ach-desc { font-size: .69rem; }
+  .ach-desc.is-hint { font-size: .73rem; }
+  .ach-foot { gap: 2px 5px; font-size: .62rem; }
+  .ach-progress { font-size: .69rem; }
+  .ach-footnote { text-align: left; }
+}
+
+/* ---------- 悬停与减少动态偏好 ---------- */
+@media (hover: hover) {
+  .ach-card.is-unlocked:hover {
+    transform: translateY(-2px);
+    border-color: rgba(163, 62, 28, .34);
+    box-shadow: 0 20px 30px -24px rgba(89, 41, 20, .7), inset 0 1px 0 rgba(255, 255, 255, .75);
+  }
+  .ach-card.is-unlocked:hover .ach-stamp { transform: rotate(0deg) scale(1.04); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ach-card,
+  .ach-stamp,
+  .ach-meter > span,
+  .ach-bar > i { transition: none !important; }
+  .ach-card.is-fresh .ach-stamp { animation: none !important; }
+  .ach-card.is-unlocked:hover { transform: none; }
+  .ach-card.is-unlocked:hover .ach-stamp { transform: rotate(var(--ach-tilt, -3deg)); }
+}

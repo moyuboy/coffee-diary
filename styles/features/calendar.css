@@ -1,0 +1,663 @@
+/* ==========================================================================
+   杯印月历 · 奶油纸 + 浓缩咖啡色的手账编辑部卡片
+   仅包含 .cal-* 类名；色板、字体与阴影复用 app.css 的 :root tokens：
+   --paper / --paper-light / --ink / --ink-soft / --ink-faint / --tomato /
+   --tomato-deep / --tomato-soft / --accent-light / --espresso / --cream /
+   --line / --line-strong / --shadow-card / --font-display / --font-body / --font-num
+   ========================================================================== */
+
+.cal-card {
+  --cal-pad-x: clamp(16px, 3.6vw, 28px);
+  --cal-col-gap: clamp(3px, 1.2vw, 8px);
+  --cal-row-gap: 6px;
+  --cal-grid-bleed: 0px;
+  --cal-day-h: 58px;
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: clamp(22px, 3.4vw, 32px) var(--cal-pad-x) clamp(16px, 2.6vw, 24px);
+  border: 1px solid var(--line);
+  border-radius: 30px 30px 24px 30px;
+  color: var(--ink);
+  font-family: var(--font-body);
+  background:
+    radial-gradient(120% 78% at 100% 0%, rgba(213, 153, 95, .17) 0%, rgba(213, 153, 95, 0) 56%),
+    radial-gradient(90% 60% at 0% 100%, rgba(168, 92, 50, .07) 0%, rgba(168, 92, 50, 0) 60%),
+    linear-gradient(180deg, rgba(251, 247, 239, .97) 0%, rgba(247, 240, 228, .96) 100%);
+  box-shadow: var(--shadow-card), inset 0 1px 0 rgba(255, 255, 255, .72);
+}
+.cal-card,
+.cal-card *,
+.cal-card *::before,
+.cal-card *::after { box-sizing: border-box; }
+
+/* 卡顶一小段斜贴的和纸胶带 */
+.cal-tape {
+  position: absolute;
+  top: -10px;
+  left: 36px;
+  z-index: 2;
+  width: 86px;
+  height: 20px;
+  border-radius: 2px;
+  pointer-events: none;
+  transform: rotate(-3.5deg);
+  background:
+    repeating-linear-gradient(135deg, rgba(194, 79, 38, .30) 0 6px, rgba(240, 166, 107, .42) 6px 12px),
+    rgba(240, 166, 107, .35);
+  box-shadow: 0 4px 8px -6px rgba(38, 24, 17, .45);
+  opacity: .82;
+}
+
+/* ---------- 报头 ---------- */
+.cal-masthead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+}
+.cal-masthead-copy { min-width: 0; }
+.cal-kicker {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 10px;
+  font-size: .66rem;
+  font-weight: 700;
+  letter-spacing: .2em;
+  line-height: 1.4;
+  color: var(--tomato-deep);
+}
+.cal-kicker-mark {
+  flex-shrink: 0;
+  width: 18px;
+  height: 1px;
+  background: var(--tomato);
+}
+.cal-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.95rem, 5.4vw, 2.7rem);
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: .04em;
+  color: var(--ink);
+}
+.cal-subtitle {
+  margin: 10px 0 0;
+  font-size: .8rem;
+  line-height: 1.65;
+  letter-spacing: .03em;
+  color: var(--ink-soft);
+}
+
+/* 红色圆章：一杯一印 · 一月一页 */
+.cal-seal {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  width: clamp(64px, 8vw, 86px);
+  aspect-ratio: 1;
+  margin-top: 4px;
+  border: 2px solid rgba(194, 79, 38, .6);
+  border-radius: 50%;
+  color: var(--tomato-deep);
+  background: radial-gradient(circle at 32% 26%, rgba(255, 255, 255, .6), rgba(246, 226, 205, .35) 72%);
+  box-shadow: inset 0 0 0 3px var(--paper-light), inset 0 0 0 4px rgba(194, 79, 38, .36);
+  transform: rotate(7deg);
+  opacity: .92;
+  user-select: none;
+}
+.cal-seal-top,
+.cal-seal-bottom {
+  font-family: var(--font-body);
+  font-size: .4rem;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: .14em;
+  opacity: .82;
+  white-space: nowrap;
+}
+.cal-seal-word {
+  margin-left: .08em;
+  font-family: var(--font-display);
+  font-size: clamp(.95rem, 1.5vw, 1.12rem);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: .08em;
+  white-space: nowrap;
+}
+
+/* ---------- 本月小结 ---------- */
+.cal-summary {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin-top: 18px;
+  padding: 12px 0 13px;
+  border-top: 1px dashed var(--line-strong);
+  border-bottom: 1px dashed var(--line-strong);
+}
+.cal-summary-label {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 7px;
+  flex-shrink: 0;
+  font-size: .68rem;
+  font-weight: 700;
+  letter-spacing: .18em;
+  line-height: 1.5;
+  color: var(--tomato-deep);
+  white-space: nowrap;
+}
+.cal-summary-label small {
+  font-family: var(--font-body);
+  font-size: .5rem;
+  font-weight: 600;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+.cal-summary-line {
+  min-width: 0;
+  margin: 0;
+  font-size: .84rem;
+  line-height: 1.7;
+  letter-spacing: .04em;
+  color: var(--ink-soft);
+  overflow-wrap: break-word;
+}
+.cal-summary-line b {
+  font-family: var(--font-num);
+  font-size: 1.36rem;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -.01em;
+  color: var(--ink);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.cal-summary-line i {
+  margin: 0 3px;
+  font-style: normal;
+  color: var(--tomato);
+}
+.cal-summary-line .cal-yen {
+  margin-left: 2px;
+  font-family: var(--font-num);
+  font-size: 1rem;
+  color: var(--tomato-deep);
+}
+.cal-summary-line b:last-child { color: var(--tomato-deep); }
+
+/* ---------- 月份切换 ---------- */
+.cal-toolbar {
+  display: grid;
+  grid-template-columns: minmax(0, auto) minmax(0, 1fr) minmax(0, auto);
+  align-items: center;
+  gap: 8px;
+  margin: 16px 0 12px;
+}
+.cal-month-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  min-width: 0;
+}
+.cal-month {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.32rem, 3.4vw, 1.62rem);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: .03em;
+  color: var(--ink);
+  white-space: nowrap;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.cal-nav-btn {
+  appearance: none;
+  -webkit-appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: rgba(251, 247, 239, .66);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: .76rem;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: .08em;
+  white-space: nowrap;
+  transition: background .24s ease, color .24s ease, border-color .24s ease, transform .24s ease;
+}
+.cal-nav-btn:hover {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--cream);
+}
+.cal-nav-btn:active { transform: translateY(1px); }
+.cal-nav-btn .cal-icon { width: 13px; height: 13px; flex-shrink: 0; }
+.cal-jump {
+  appearance: none;
+  -webkit-appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 34px;
+  padding: 5px 11px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--tomato-deep);
+  font-family: var(--font-body);
+  font-size: .7rem;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: .1em;
+  transition: background .22s ease, color .22s ease;
+}
+.cal-jump .cal-icon { width: 11px; height: 11px; flex-shrink: 0; }
+.cal-jump { min-height: 40px; }
+.cal-jump:hover { background: var(--tomato-soft); }
+
+/* ---------- 7 列月历 ---------- */
+.cal-grid { min-width: 0; }
+.cal-weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  column-gap: var(--cal-col-gap);
+  margin-inline: calc(-1 * var(--cal-grid-bleed));
+  padding: 8px 0 9px;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px dashed var(--line-strong);
+  font-size: .68rem;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: .14em;
+  color: var(--ink-soft);
+}
+.cal-weekday {
+  padding-left: .14em;
+  text-align: center;
+  white-space: nowrap;
+}
+.cal-weekday.is-weekend { color: var(--tomato-deep); }
+.cal-weeks {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cal-row-gap);
+  margin-top: 9px;
+  margin-inline: calc(-1 * var(--cal-grid-bleed));
+}
+.cal-week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  column-gap: var(--cal-col-gap);
+  min-width: 0;
+}
+
+/* 单日格子：未点亮为静默的日期数字，点亮后是一枚可点的杯印 */
+.cal-day {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  width: 100%;
+  min-width: 0;
+  min-height: var(--cal-day-h);
+  margin: 0;
+  padding: 6px 1px 5px;
+  border: 1px solid transparent;
+  border-radius: 13px;
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-weight: 400;
+  line-height: 1;
+  text-align: center;
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.cal-day-pad { pointer-events: none; }
+.cal-num {
+  position: relative;
+  z-index: 1;
+  font-family: var(--font-num);
+  font-size: clamp(1.04rem, 3.8vw, 1.32rem);
+  font-weight: 500;
+  line-height: 1.05;
+  letter-spacing: -.02em;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.cal-day-unlit { color: var(--ink-soft); }
+.cal-day-unlit .cal-num { font-weight: 400; }
+.cal-day-unlit.is-today {
+  border-color: rgba(194, 79, 38, .3);
+  background: rgba(194, 79, 38, .065);
+  color: var(--tomato-deep);
+}
+
+.cal-day-lit {
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+  border-color: var(--cal-border);
+  background: var(--cal-bg);
+  color: var(--cal-ink);
+  box-shadow: var(--cal-shadow, 0 8px 14px -12px rgba(38, 24, 17, .5));
+  transition: transform .22s cubic-bezier(.2, .8, .2, 1), box-shadow .22s ease, border-color .22s ease;
+}
+.cal-day-lit .cal-num { font-weight: 600; }
+.cal-day-lit .cal-stamp { color: var(--cal-stamp); }
+
+/* 杯印三级：1 杯浅印 → 2 杯半印 → 3 杯及以上满印（浓缩咖啡色） */
+.cal-day-lit.cal-level-1 {
+  --cal-bg: linear-gradient(158deg, #F8EEE0 0%, #EFDBC3 100%);
+  --cal-border: rgba(122, 78, 50, .26);
+  --cal-ink: #4A3120;
+  --cal-stamp: #7A4C2F;
+  --cal-today: var(--tomato);
+}
+.cal-day-lit.cal-level-2 {
+  --cal-bg: linear-gradient(158deg, #EBCFAF 0%, #D4A97F 100%);
+  --cal-border: rgba(107, 66, 38, .42);
+  --cal-ink: #321D0E;
+  --cal-stamp: #552E16;
+  --cal-today: #6B2F12;
+}
+.cal-day-lit.cal-level-3 {
+  --cal-bg: radial-gradient(130% 110% at 22% 0%, #5D3C25 0%, #3B2416 52%, #24150D 100%);
+  --cal-border: rgba(36, 21, 13, .92);
+  --cal-ink: #FCF4E6;
+  --cal-stamp: #F6C38F;
+  --cal-today: #F6C38F;
+  --cal-shadow: 0 12px 18px -12px rgba(28, 15, 8, .85), inset 0 1px 0 rgba(255, 255, 255, .14);
+}
+
+.cal-stamp {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  max-width: 100%;
+  font-size: .68rem;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: .01em;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  color: var(--cal-stamp, var(--ink-soft));
+}
+.cal-stamp .cal-cup-icon {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+}
+.cal-count {
+  font-family: var(--font-body);
+  font-weight: 700;
+}
+
+/* 今天：日期右上角一颗小点（满印时换成浅杏色） */
+.cal-day.is-today .cal-num::after {
+  content: "";
+  position: absolute;
+  top: -3px;
+  right: -8px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--cal-today, var(--tomato));
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .cal-day-lit:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 14px 20px -14px rgba(38, 24, 17, .62);
+  }
+  .cal-empty-action:hover {
+    background: var(--espresso);
+    border-color: var(--espresso);
+    color: var(--cream);
+    transform: translateY(-1px);
+  }
+}
+
+.cal-day-lit:active { transform: translateY(0) scale(.97); }
+
+/* 选中：纸白留缝 + 番茄色印戒，不盖住杯印本身 */
+.cal-day-lit.is-selected {
+  z-index: 2;
+  transform: translateY(-1px);
+  border-color: var(--tomato);
+  box-shadow:
+    0 0 0 2px var(--paper-light),
+    0 0 0 4px var(--tomato),
+    0 12px 18px -12px rgba(163, 62, 28, .55);
+}
+
+.cal-day-lit:focus-visible,
+.cal-nav-btn:focus-visible,
+.cal-jump:focus-visible,
+.cal-empty-action:focus-visible {
+  outline: 2px solid var(--tomato-deep);
+  outline-offset: 2px;
+}
+
+/* ---------- 空月引导 ---------- */
+.cal-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  margin-top: 14px;
+  padding: 20px 16px 18px;
+  border: 1px dashed var(--line-strong);
+  border-radius: 18px;
+  background: linear-gradient(180deg, rgba(246, 237, 223, .62), rgba(243, 235, 221, .26));
+  text-align: center;
+}
+.cal-empty-mark {
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  margin-bottom: 4px;
+  border: 1.5px dashed rgba(107, 89, 75, .5);
+  border-radius: 50%;
+  color: #8B6A52;
+  background: rgba(255, 252, 246, .55);
+  transform: rotate(-7deg);
+}
+.cal-empty-mark .cal-cup-icon { width: 28px; height: 28px; }
+.cal-empty-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.12rem, 3.6vw, 1.34rem);
+  font-weight: 700;
+  line-height: 1.35;
+  letter-spacing: .015em;
+  color: var(--ink);
+}
+.cal-empty-hint {
+  max-width: 30em;
+  margin: 0;
+  font-size: .78rem;
+  line-height: 1.7;
+  letter-spacing: .02em;
+  color: var(--ink-soft);
+}
+.cal-empty-action {
+  appearance: none;
+  -webkit-appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 5px 6px;
+  min-height: 44px;
+  margin-top: 8px;
+  padding: 9px 16px;
+  border: 1px solid var(--ink);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: .76rem;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: .05em;
+  transition: background .24s ease, color .24s ease, border-color .24s ease, transform .24s ease;
+}
+.cal-empty-action .cal-icon { width: 13px; height: 13px; flex-shrink: 0; }
+.cal-empty-month {
+  font-family: var(--font-num);
+  font-size: .86em;
+  letter-spacing: .02em;
+  opacity: .72;
+}
+
+/* ---------- 页脚：图例 + 提示 ---------- */
+.cal-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 7px 14px;
+  margin-top: 14px;
+  padding-top: 11px;
+  border-top: 1px dashed var(--line);
+  font-size: .7rem;
+  line-height: 1.5;
+  color: var(--ink-soft);
+}
+.cal-legend {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px 10px;
+  min-width: 0;
+}
+.cal-legend-title {
+  font-weight: 700;
+  letter-spacing: .12em;
+  color: var(--ink);
+}
+.cal-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+  letter-spacing: .03em;
+}
+.cal-swatch {
+  flex-shrink: 0;
+  width: 11px;
+  height: 11px;
+  border: 1px solid transparent;
+  border-radius: 3px;
+}
+.cal-swatch-1 { background: linear-gradient(158deg, #F8EEE0 0%, #EFDBC3 100%); border-color: rgba(122, 78, 50, .3); }
+.cal-swatch-2 { background: linear-gradient(158deg, #EBCFAF 0%, #D4A97F 100%); border-color: rgba(107, 66, 38, .42); }
+.cal-swatch-3 { background: linear-gradient(158deg, #5D3C25 0%, #24150D 100%); border-color: rgba(36, 21, 13, .9); }
+.cal-tip { margin: 0; color: var(--ink-soft); }
+.cal-tip.is-active {
+  color: var(--tomato-deep);
+  font-weight: 600;
+}
+
+/* ---------- 响应式：320 → 430 手机优先 ---------- */
+@media (max-width: 560px) {
+  .cal-card {
+    --cal-col-gap: 4px;
+    --cal-row-gap: 4px;
+    --cal-day-h: 52px;
+    padding-top: 22px;
+    padding-bottom: 16px;
+    border-radius: 26px 26px 20px 26px;
+  }
+  .cal-tape { top: -8px; left: 24px; width: 68px; height: 16px; }
+  .cal-masthead { gap: 12px; }
+  .cal-kicker { margin-bottom: 8px; font-size: .62rem; letter-spacing: .16em; }
+  .cal-subtitle { margin-top: 8px; font-size: .76rem; }
+  .cal-summary { margin-top: 14px; padding: 10px 0 11px; gap: 2px 12px; }
+  .cal-summary-label { font-size: .66rem; letter-spacing: .14em; }
+  .cal-summary-label small { display: none; }
+  .cal-summary-line { font-size: .8rem; }
+  .cal-summary-line b { font-size: 1.28rem; }
+  .cal-toolbar { margin: 12px 0 10px; }
+  .cal-jump { min-height: 40px; padding: 6px 12px; font-size: .72rem; }
+  .cal-weekdays { padding: 7px 0 8px; font-size: .66rem; }
+  .cal-weeks { margin-top: 7px; }
+  .cal-day { padding: 5px 1px 4px; border-radius: 12px; }
+  .cal-num { font-size: clamp(1.02rem, 4.4vw, 1.22rem); }
+  .cal-stamp { font-size: .62rem; }
+  .cal-stamp .cal-cup-icon { width: 13px; height: 13px; }
+  .cal-foot { margin-top: 12px; padding-top: 10px; font-size: .68rem; }
+  .cal-empty { padding: 18px 12px 16px; }
+}
+
+/* 320px 窄屏：日期格铺到卡片内沿，保证每格 ≥40px 且 7 列不溢出 */
+@media (max-width: 380px) {
+  .cal-card {
+    --cal-pad-x: 10px;
+    --cal-grid-bleed: var(--cal-pad-x);
+    --cal-col-gap: 0px;
+    border-radius: 24px 24px 18px 24px;
+  }
+  .cal-masthead { gap: 8px; }
+  .cal-seal { width: 58px; }
+  .cal-seal-word { font-size: .96rem; }
+  .cal-kicker { gap: 6px; font-size: .6rem; letter-spacing: .12em; }
+  .cal-kicker-mark { width: 12px; }
+  .cal-title { font-size: clamp(1.82rem, 8.4vw, 2rem); }
+  .cal-summary { gap: 2px 8px; }
+  .cal-toolbar { gap: 6px; }
+  .cal-month { font-size: clamp(1.18rem, 5.6vw, 1.3rem); }
+  .cal-nav-btn {
+    gap: 2px;
+    padding: 8px 8px;
+    font-size: .7rem;
+    letter-spacing: .04em;
+  }
+  .cal-nav-btn .cal-icon { width: 12px; height: 12px; }
+  .cal-jump { padding: 6px 9px; font-size: .7rem; letter-spacing: .06em; }
+  .cal-day { gap: 1px; }
+  .cal-stamp { gap: 1px; font-size: .6rem; }
+  .cal-stamp .cal-cup-icon { width: 12px; height: 12px; }
+  .cal-legend { gap: 4px 8px; }
+  .cal-empty { padding: 16px 10px 14px; }
+  .cal-empty-action { padding: 9px 13px; font-size: .74rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cal-card *,
+  .cal-card *::before,
+  .cal-card *::after {
+    animation-duration: .001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .001ms !important;
+    scroll-behavior: auto !important;
+  }
+  .cal-day-lit:hover,
+  .cal-day-lit:active,
+  .cal-day-lit.is-selected,
+  .cal-nav-btn:active,
+  .cal-empty-action:hover { transform: none; }
+}
