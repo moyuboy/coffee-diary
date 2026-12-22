@@ -37,7 +37,7 @@
     return `GitHub 返回 ${status}，请稍后重试。`;
   }
 
-  async function sync({ repo, token, base, local, normalize, resolution, signal }) {
+  async function sync({ repo, token, base, local, normalize, resolution, signal, confirmEmptyDeletion }) {
     if (!/^[a-z\d-]+\/[a-z\d_.-]+$/i.test(repo) || repo.endsWith('/.') || repo.endsWith('/..')) {
       throw new Error('请用 owner/repo 格式填写私有仓库。');
     }
@@ -101,6 +101,20 @@
       const { records, conflicts } = mergeRecords(base, local, remote, choice);
       if (conflicts.length) return { conflicts, sha };
       if (same(records, remote)) return { records };
+      /* 最后一道护栏：本机为空、且这次合并会清空非空的远端账本时，
+         必须有调用方（界面）明确确认；没有确认回调就拒绝写入，绝不 PUT 空账本。 */
+      if (!records.length && !local.length && remote.length) {
+        if (typeof confirmEmptyDeletion !== 'function') {
+          throw new Error('本机没有记录，已暂停同步以避免清空 GitHub 账本。请先确认本机数据是否完整。');
+        }
+        let confirmed = false;
+        try {
+          confirmed = await confirmEmptyDeletion({ remoteCount: remote.length, baseCount: base.length }) === true;
+        } catch (error) {
+          confirmed = false;
+        }
+        if (!confirmed) return { cancelled: true, reason: 'empty-local-deletion', sha };
+      }
 
       const body = new TextEncoder().encode(JSON.stringify({ app: 'coffee-diary-sync', version: 1, records }, null, 2));
       if (body.length > LIMIT) throw new Error('账本超过 GitHub 单文件同步上限，请先使用「导出备份」保存。');

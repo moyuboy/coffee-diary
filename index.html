@@ -313,7 +313,7 @@
   .journal-main { min-width: 0; }
 
   .filters { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 18px; margin-bottom: 24px; }
-  .filter-chips { display: flex; align-items: center; gap: 8px; }
+  .filter-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
   .chip {
     display: inline-flex; align-items: center; gap: 6px; padding: 8px 15px;
     border: 1px solid var(--line); border-radius: 999px;
@@ -334,6 +334,8 @@
   .search-box svg { width: 16px; height: 16px; flex-shrink: 0; color: var(--ink-soft); }
   .search-box input { width: 100%; padding: 0; border: 0; background: transparent; font-size: .84rem; color: var(--ink); outline: none; }
   .search-box input::placeholder { color: var(--ink-faint); }
+  /* 记录小杯图标只定义一次，每条记录用 <use> 引用。 */
+  .svg-sprite { position: absolute; width: 0; height: 0; overflow: hidden; pointer-events: none; }
 
   .timeline { min-height: 80px; }
   .month-label {
@@ -343,7 +345,11 @@
   }
   .month-label:not(:first-child) { margin-top: 30px; }
   .month-label i { flex: 1; height: 1px; background-image: linear-gradient(90deg, var(--line-strong) 33%, transparent 0); background-size: 8px 1px; background-repeat: repeat-x; }
-  .entry { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 16px; align-items: start; margin-bottom: 20px; }
+  /* 长列表里屏幕外的记录跳过布局与绘制；记住真实高度，滚动条不会来回跳动。 */
+  .entry {
+    display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 16px; align-items: start; margin-bottom: 20px;
+    content-visibility: auto; contain-intrinsic-size: auto 168px;
+  }
   .entry-date { display: flex; flex-direction: column; align-items: center; padding-top: 8px; text-align: center; line-height: 1; }
   .entry-day { font-family: var(--font-num); font-size: 2.85rem; letter-spacing: -.05em; color: var(--ink); }
   .entry-week { margin-top: 7px; font-size: .74rem; letter-spacing: .1em; color: var(--ink-soft); }
@@ -499,6 +505,15 @@
   .data-copy { margin: 0 0 15px; font-size: .8rem; line-height: 1.8; color: var(--ink-soft); }
   .data-actions { display: flex; flex-wrap: wrap; gap: 9px; }
   .data-actions .btn-outline, .data-actions .btn-solid { flex: 1; padding: 9px 12px; font-size: .8rem; }
+  .data-issue {
+    margin: 0 0 15px; padding: 12px 13px; border: 1px solid rgba(194, 79, 38, .28); border-radius: 12px;
+    background: rgba(194, 79, 38, .07); color: var(--tomato-deep);
+    font-size: .78rem; line-height: 1.7;
+  }
+  .data-issue strong { display: block; margin-bottom: 3px; font-size: .82rem; }
+  .data-issue p { margin: 0 0 10px; }
+  .data-issue-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .data-issue-actions .btn-small { flex: 1; padding: 8px 11px; font-size: .74rem; }
 
   /* ---------- footer ---------- */
   .site-footer {
@@ -640,6 +655,11 @@
   .money-input input { flex: 1; width: auto; min-width: 0; padding: 10px 0 !important; border: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; }
   .field-error { margin: 0; font-size: .7rem; font-style: normal; line-height: 1.4; color: var(--tomato-deep); }
   .field-error:empty { display: none; }
+  .amount-edit-hint {
+    margin: 0; padding: 9px 11px; border: 1px solid rgba(194, 79, 38, .25); border-radius: 10px;
+    background: rgba(194, 79, 38, .06); font-size: .72rem; line-height: 1.6; color: var(--tomato-deep);
+  }
+  .amount-edit-hint[hidden] { display: none; }
   .segmented {
     display: inline-flex; align-items: center; flex-wrap: wrap; gap: 4px; width: fit-content; max-width: 100%;
     padding: 4px; border: 1px solid var(--line); border-radius: 12px; background: #F6F0E5;
@@ -717,7 +737,9 @@
   .config-note code { padding: 1px 4px; border-radius: 4px; background: rgba(38, 24, 17, .06); font-family: Consolas, "SFMono-Regular", Menlo, monospace; font-size: .7rem; }
   .vision-error { margin-top: 14px; padding: 11px 13px; border: 1px solid rgba(194, 79, 38, .24); border-radius: 11px; background: rgba(194, 79, 38, .07); color: var(--tomato-deep); font-size: .8rem; line-height: 1.7; overflow-wrap: anywhere; }
   .vision-error-actions { margin-top: 8px; }
-  .vision-loading { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-size: .76rem; color: var(--ink-soft); }
+  .vision-loading { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; font-size: .76rem; line-height: 1.6; color: var(--ink-soft); }
+  .vision-loading[hidden] { display: none; }
+  .vision-loading .btn-small { flex-shrink: 0; margin-left: auto; padding: 6px 11px; font-size: .72rem; }
   .spinner { flex-shrink: 0; width: 14px; height: 14px; border: 2px solid rgba(38, 24, 17, .18); border-top-color: var(--tomato); border-radius: 50%; animation: spin .8s linear infinite; }
   .vision-actions {
     position: sticky; z-index: 1; bottom: 0;
@@ -727,6 +749,9 @@
   .sync-form .form-sub, .sync-note { font-size: .84rem; color: var(--ink-soft); }
   .sync-note { margin: 12px 0 0; line-height: 1.55; }
   .sync-note a { color: var(--tomato-deep); font-weight: 600; text-underline-offset: 3px; }
+  .sync-token-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; margin-top: 12px; }
+  .sync-token-row .config-check { flex: 1 1 190px; font-size: .78rem; }
+  .sync-clear-btn { flex-shrink: 0; padding: 6px 10px; font-size: .74rem; color: var(--tomato-deep); }
   .sync-conflict-list { display: grid; gap: 5px; margin: 6px 0 0; padding-inline-start: 20px; }
   .sync-conflicts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
   .vision-result-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 12px; padding: 16px; border: 1px solid var(--line); border-radius: 16px; background: #F6F0E5; }
@@ -802,7 +827,14 @@
     .data-card { grid-column: 1 / -1; }
   }
   @media (max-width: 760px) {
-    .site-header { padding-top: env(safe-area-inset-top); }
+    /* 移动端小优化：噪点层随页面滚动，不再固定在视口上做混合；顶栏换成接近不透明的底色，省掉常驻 backdrop blur。 */
+    body { position: relative; }
+    body::before { position: absolute; }
+    .site-header {
+      padding-top: env(safe-area-inset-top);
+      background: rgba(243, 235, 221, .96);
+      -webkit-backdrop-filter: none; backdrop-filter: none;
+    }
     .header-inner { gap: 10px; padding: 12px max(18px, env(safe-area-inset-right)) 12px max(18px, env(safe-area-inset-left)); }
     .site-nav { display: none; }
     .header-tools { gap: 6px; }
@@ -836,7 +868,7 @@
     .search-box input { font-size: 16px; }
     .filter-chips { flex-wrap: wrap; }
     .chip { min-height: 40px; padding: 9px 15px; }
-    .entry { grid-template-columns: 1fr; gap: 7px; margin-bottom: 18px; }
+    .entry { grid-template-columns: 1fr; gap: 7px; margin-bottom: 18px; contain-intrinsic-size: auto 236px; }
     .entry-date { flex-direction: row; align-items: baseline; justify-content: flex-start; gap: 8px; padding: 2px 4px 0; text-align: left; }
     .entry-day { font-size: 1.7rem; }
     .entry-week { margin-top: 0; font-size: .76rem; }
@@ -958,6 +990,21 @@
 <body id="top">
 <a class="skip-link" href="#journal">跳到咖啡记录</a>
 
+<!-- 记录卡片的小杯图标只定义一次；每条记录用 <use href="#miniCupSymbol"> 复用，外观与逐条内联时一致。 -->
+<svg class="svg-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+  <symbol id="miniCupSymbol" viewBox="0 0 96 96">
+    <ellipse cx="48" cy="77" rx="31" ry="6" fill="rgba(38,24,17,.14)"/>
+    <ellipse cx="48" cy="71" rx="30" ry="6" fill="#D7B995"/>
+    <ellipse cx="48" cy="69" rx="28" ry="5.5" fill="#F5E6D2"/>
+    <path d="M67 38c13-3 18 12 5 17" fill="none" stroke="#B5885C" stroke-width="6" stroke-linecap="round"/>
+    <path d="M23 36c1 18 7 29 25 31 18-2 24-13 25-31z" fill="#D6AD80"/>
+    <path d="M28 42c2 12 6 19 14 23" fill="none" stroke="#FFF4E5" stroke-width="3" stroke-linecap="round" opacity=".55"/>
+    <ellipse cx="48" cy="36" rx="25" ry="7" fill="#FAEEDD"/>
+    <ellipse cx="48" cy="36" rx="21" ry="5.2" fill="#9A6038"/>
+    <path d="M40 36c4-3 11-3 16 0M42 34c2 2 9 2 12 0" fill="none" stroke="#F7E8D2" stroke-width="2" stroke-linecap="round" opacity=".9"/>
+  </symbol>
+</svg>
+
 <header class="site-header">
   <div class="header-inner">
     <a class="brand" href="#top" aria-label="一杯志，回到顶部">
@@ -1053,10 +1100,12 @@
             <button class="chip" type="button" data-temp="all" aria-pressed="true">全部 <span id="countAll">1</span></button>
             <button class="chip" type="button" data-temp="热" aria-pressed="false">热饮 <span id="countHot">1</span></button>
             <button class="chip" type="button" data-temp="冰" aria-pressed="false">冰饮 <span id="countIce">0</span></button>
+            <button class="chip" type="button" data-temp="常温" aria-pressed="false">常温 <span id="countRoomTemp">0</span></button>
+            <button class="chip" type="button" data-temp="其他" aria-pressed="false" title="未注明温度或温度无法识别的记录">其他 <span id="countOther">0</span></button>
           </div>
           <label class="search-box" for="searchInput">
             <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="11" cy="11" r="6.5" stroke="currentColor" stroke-width="1.7"/><path d="M16 16l4.2 4.2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
-            <input id="searchInput" type="search" placeholder="搜索品牌、咖啡或门店" autocomplete="off" enterkeyhint="search">
+            <input id="searchInput" type="search" placeholder="搜索咖啡、门店、平台或订单号" autocomplete="off" enterkeyhint="search">
             <span class="sr-only">搜索咖啡记录</span>
           </label>
         </div>
@@ -1115,6 +1164,14 @@
             <span class="save-status" id="saveStatus"><i></i>已存本机</span>
           </div>
           <p class="data-copy" id="dataCopy">手动新增和修改会自动保存在此浏览器，下次打开还在。换设备时用备份文件带走。</p>
+          <div class="data-issue" id="dataIssue" role="alert" hidden>
+            <strong id="dataIssueTitle">本机数据读取异常</strong>
+            <p id="dataIssueText"></p>
+            <div class="data-issue-actions">
+              <button class="btn-outline btn-small" id="exportRawBtn" type="button">导出原始数据</button>
+              <button class="btn-danger btn-small" id="resetLocalBtn" type="button">确认重置本机数据</button>
+            </div>
+          </div>
           <div class="data-actions">
             <button class="btn-solid" id="openSyncBtn" type="button">GitHub 同步</button>
             <button class="btn-outline" id="exportBtn" type="button">导出备份</button>
@@ -1128,7 +1185,7 @@
 
 <footer class="site-footer">
   <p>© <span id="footerYear">2026</span> 一杯志 · 数据来自订单截图、模型识图与本机记录</p>
-  <p>隐私说明：已省略收货地址、联系电话等个人信息</p>
+  <p>隐私说明：页面不保存原始截图；截图仅在点击识图时发送给所选服务商，已省略地址和电话。</p>
 </footer>
 
 <dialog class="order-dialog" id="orderDialog" aria-labelledby="dialogTitle">
@@ -1185,7 +1242,7 @@
         <input id="fSpecs" name="specs" type="text" maxlength="100" placeholder="用逗号或顿号分隔，如：不另外加糖、鲜牛奶" autocomplete="off">
       </label>
       <label class="field" for="fPaid">
-        <span>实付金额 <b>*</b></span>
+        <span>实付金额（合计） <b>*</b></span>
         <span class="money-input">
           <span aria-hidden="true">¥</span>
           <input id="fPaid" name="paid" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0.00">
@@ -1200,6 +1257,7 @@
         </span>
         <em class="field-error" data-error-for="original"></em>
       </label>
+      <p class="amount-edit-hint field-full" id="fAmountHint" role="status" hidden></p>
       <label class="field field-full" for="fNote">
         <span>备注 / 这一杯的心情</span>
         <textarea id="fNote" name="remark" rows="2" maxlength="140" placeholder="选填，留一句给以后的自己"></textarea>
@@ -1249,7 +1307,7 @@
             </div>
           </div>
         </div>
-        <input type="file" id="visionFileInput" accept="image/png,image/jpeg,image/webp,image/*" hidden>
+        <input type="file" id="visionFileInput" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp" hidden>
       </div>
 
       <div class="vision-error" id="visionError" role="alert" hidden>
@@ -1257,6 +1315,15 @@
         <div class="vision-error-actions" id="visionErrorActions" hidden>
           <button type="button" class="btn-outline btn-small" id="visionManualFallback">补全识别结果</button>
         </div>
+      </div>
+      <div class="vision-loading" id="visionPreparing" role="status" aria-live="polite" hidden>
+        <span class="spinner" aria-hidden="true"></span>
+        <span>正在处理图片…</span>
+      </div>
+      <div class="vision-loading" id="visionLoading" role="status" aria-live="polite" hidden>
+        <span class="spinner" aria-hidden="true"></span>
+        <span id="visionLoadingText">正在请求模型，通常需要几秒到几十秒（点取消或关闭窗口会中止）…</span>
+        <button type="button" class="btn-outline btn-small" id="visionCancelBtn">取消识图</button>
       </div>
       <details class="vision-config" id="visionConfigDetails">
         <summary>
@@ -1306,14 +1373,9 @@
               <p class="config-note" id="aiProviderHint" hidden></p>
             </div>
           </details>
-          <p class="config-note">截图会发送给所选服务商。上传前可裁掉收货地址和手机号。</p>
+          <p class="config-note">截图会发送给所选服务商。请先在手机相册中裁掉收货地址、收货人和手机号，再选择截图。</p>
         </div>
       </details>
-
-      <div class="vision-loading" id="visionLoading" hidden>
-        <span class="spinner" aria-hidden="true"></span>
-        <span id="visionLoadingText">正在请求模型，通常需要几秒到几十秒…</span>
-      </div>
       <div class="form-actions vision-actions">
         <button type="button" class="btn-ghost" id="visionManualBtn">手动记一杯</button>
         <button type="button" class="btn-solid" id="visionRecognizeBtn" disabled>开始识图</button>
@@ -1350,7 +1412,15 @@
         <input id="syncToken" type="password" required autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_…">
       </label>
     </div>
-    <p class="sync-note">使用你已有的私有仓库，或<a href="https://github.com/new?visibility=private" target="_blank" rel="noopener noreferrer">新建私有仓库</a>并勾选初始化 README。<a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">创建 Token</a>时只选择该仓库，给 Contents 读写权限。仓库和 Token 会保存在当前浏览器，刷新后自动填入；Token 只保存在本机，不会写入 GitHub 账本。</p>
+    <label class="config-check" for="syncRemember">
+      <input type="checkbox" id="syncRemember" name="syncRemember">
+      <span>在此浏览器记住 Token（默认不保存）</span>
+    </label>
+    <p class="sync-note">使用你已有的私有仓库，或<a href="https://github.com/new?visibility=private" target="_blank" rel="noopener noreferrer">新建私有仓库</a>并勾选初始化 README。<a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">创建 Token</a>时只选择该仓库，给 Contents 读写权限。仓库名可保存在当前浏览器；Token 默认只保留在本次页面会话，勾选“在此浏览器记住 Token”并且同步成功（或仓库校验通过）后才会保存到本机。Token 只保存在本机，不会写入 GitHub 账本，也不会进入备份；公共设备请勿勾选。</p>
+    <div class="sync-token-row">
+      <span class="sync-note" style="margin:0">不想保留凭据？可随时断开并清除。</span>
+      <button class="btn-ghost btn-small sync-clear-btn" id="syncClearCreds" type="button">断开同步并清除凭据</button>
+    </div>
     <p class="sync-note" id="syncStatus" role="status" aria-live="polite" hidden></p>
     <div id="syncConflict" class="vision-error" role="alert" hidden>
       <p id="syncConflictText"></p>
@@ -1376,6 +1446,17 @@
   const AI_CONFIG_KEY = 'coffee-diary-ai-config-v1';
   const SYNC_STATE_KEY = 'coffee-diary-github-sync-v1';
   const SYNC_CONFIG_KEY = 'coffee-diary-github-sync-config-v1';
+  /* 本地状态与备份文件的结构版本；GitHub 上的 ledger.json 仍保持 version: 1，双向兼容旧账本。 */
+  const SCHEMA_VERSION = 2;
+  const MAX_AMOUNT = 99999;
+  const MAX_QUANTITY = 999;
+  const MAX_IMPORT_RECORDS = 5000;
+  /* 与手写表单、识图整理时的限制保持一致（取两者较宽的值，避免现有正常记录被判无效）。 */
+  const TEXT_LIMITS = Object.freeze({
+    id: 80, brand: 60, shop: 60, platform: 40, fulfillment: 40, status: 30,
+    deliveryNote: 40, remark: 160, name: 60, size: 20, temperature: 10,
+    spec: 40, specs: 64, orderedAt: 40
+  });
   const TZ = 'Asia/Shanghai';
   const VISION_PRESETS = {
     openrouter: {
@@ -1428,6 +1509,22 @@
     doubao: { key: 'https://console.volcengine.com/ark', hint: '模型名称可填写视觉推理接入点 ID（ep-…）。' },
     local: { note: '按本机服务或自建网关的要求填写 Key。' }
   };
+  /* 识图请求策略：超时覆盖单次请求（含读取响应体），429/5xx 只重试一次。 */
+  const VISION_REQUEST_TIMEOUT_MS = 75000;
+  const VISION_MAX_RETRIES = 1;
+  const VISION_RETRY_DEFAULT_DELAY_MS = 1200;
+  const VISION_MAX_RETRY_AFTER_MS = 30000;
+  const VISION_MAX_TOKENS = 2048;
+  const VISION_IMAGE_MAX_BYTES = 15 * 1024 * 1024;
+  const VISION_IMAGE_TYPES = Object.freeze({
+    'image/png': 'png',
+    'image/jpeg': 'jpg',
+    'image/jpg': 'jpg',
+    'image/pjpeg': 'jpg',
+    'image/webp': 'webp'
+  });
+  const VISION_IMAGE_EXTENSIONS = Object.freeze({ png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp' });
+  const VISION_IMAGE_FORMAT_MESSAGE = '仅支持 PNG / JPG / WebP 图片；HEIC、GIF 等格式请先在手机相册中转为 JPG，或重新截图后再上传';
   const VISION_SYSTEM_PROMPT = '你是一个严谨的中文咖啡订单 OCR 助手。你的任务是从订单截图里提取信息，并严格按指定 JSON 格式输出；只输出 JSON，不要输出解释、Markdown 代码块或多余文字。不要识别或输出收货人姓名、收货地址、手机号等隐私信息。';
   const VISION_USER_PROMPT = `请识别这张咖啡订单截图并输出一个 JSON 对象。字段结构如下（金额单位为元，纯数字，保留两位小数）：
 {
@@ -1471,7 +1568,7 @@
      新版本不再在每次打开时自动补回这些记录，所有记录都可编辑、删除并随 GitHub 账本同步。 */
   const COFFEE_RECORDS = [
     {
-      id: '8050360408518529472',
+      id: 'DEMO-ORDER-0001',
       source: 'seed',
       orderedAt: '2026-12-15T09:18:16.820+08:00',
       brand: '瑞幸咖啡',
@@ -1497,6 +1594,21 @@
   ];
 
   const SEED_IDS = new Set(COFFEE_RECORDS.map(record => record.id));
+  /* 旧版内置记录的订单号曾出现在公开源码里，现已替换为虚构的演示编号，源码中不再保留旧号码。
+     为了让旧浏览器里以旧订单号为 key 的 seedOverrides 仍能一次性迁移，这里只保存旧号码的
+     64 位 FNV-1a 指纹（不可读），运行时对新旧候选 key 做同样的哈希即可对上号。 */
+  const LEGACY_SEED_IDS = new Map([
+    ['a893fedc311bbc02', 'DEMO-ORDER-0001']
+  ]);
+  function legacySeedIdFor(key) {
+    const text = String(key == null ? '' : key);
+    let hash = 0xcbf29ce484222325n;
+    for (let index = 0; index < text.length; index += 1) {
+      hash ^= BigInt(text.charCodeAt(index));
+      hash = BigInt.asUintN(64, hash * 0x100000001b3n);
+    }
+    return LEGACY_SEED_IDS.get(hash.toString(16).padStart(16, '0')) || '';
+  }
   const WEEKDAYS = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
   const dateTimePartsFormatter = new Intl.DateTimeFormat('zh-CN', {
     timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit',
@@ -1509,7 +1621,8 @@
   const X_ICON = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
   const ARROW_ICON = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   const CLOCK_ICON = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="8" stroke="currentColor" stroke-width="1.6"/><path d="M12 7.5v4.8l3 1.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-  const MINI_CUP_SVG = '<svg viewBox="0 0 96 96" aria-hidden="true" focusable="false"><ellipse cx="48" cy="77" rx="31" ry="6" fill="rgba(38,24,17,.14)"/><ellipse cx="48" cy="71" rx="30" ry="6" fill="#D7B995"/><ellipse cx="48" cy="69" rx="28" ry="5.5" fill="#F5E6D2"/><path d="M67 38c13-3 18 12 5 17" fill="none" stroke="#B5885C" stroke-width="6" stroke-linecap="round"/><path d="M23 36c1 18 7 29 25 31 18-2 24-13 25-31z" fill="#D6AD80"/><path d="M28 42c2 12 6 19 14 23" fill="none" stroke="#FFF4E5" stroke-width="3" stroke-linecap="round" opacity=".55"/><ellipse cx="48" cy="36" rx="25" ry="7" fill="#FAEEDD"/><ellipse cx="48" cy="36" rx="21" ry="5.2" fill="#9A6038"/><path d="M40 36c4-3 11-3 16 0M42 34c2 2 9 2 12 0" fill="none" stroke="#F7E8D2" stroke-width="2" stroke-linecap="round" opacity=".9"/></svg>';
+  /* 小杯图形本体在页面顶部 <symbol id="miniCupSymbol"> 里，每条记录只渲染一个 <use>。 */
+  const MINI_CUP_SVG = '<svg viewBox="0 0 96 96" aria-hidden="true" focusable="false"><use href="#miniCupSymbol"></use></svg>';
   const HERO_CUP_SVG = `
     <svg class="cup-svg" viewBox="0 0 420 360" role="img" aria-label="一杯热拿铁插画">
       <defs>
@@ -1656,6 +1769,15 @@
       return ['缺少订单、费用或优惠数据'];
     }
     const i = record.item, f = record.fees, d = record.discounts, t = record.totals;
+    const amounts = [
+      i.originalPrice, i.paidPrice, f.packaging, f.deliveryOriginal, f.deliveryPaid,
+      d.item, d.delivery, d.coupon, t.original, t.discount, t.paid
+    ];
+    if (!amounts.every(value => Number.isFinite(Number(value)) && value !== '' && value !== null && value !== undefined)) {
+      errors.push('金额格式不合法');
+    } else if (amounts.some(value => toCents(value) > MAX_AMOUNT * 100)) {
+      errors.push('金额超出上限（单项最高 ¥99,999）');
+    }
     if (toCents(t.original) !== toCents(i.originalPrice) + toCents(f.packaging) + toCents(f.deliveryOriginal)) {
       errors.push('订单总价与商品、打包、配送原价之和不一致');
     }
@@ -1680,49 +1802,79 @@
     return errors;
   }
 
+  function isOptionalText(value, maxLength) {
+    return value === undefined || value === null || (typeof value === 'string' && value.length <= maxLength);
+  }
+
   function isValidRecord(record) {
-    if (!record || typeof record !== 'object') return false;
-    if (typeof record.id !== 'string' || !record.id.trim()) return false;
-    if (typeof record.orderedAt !== 'string' || Number.isNaN(new Date(record.orderedAt).getTime())) return false;
-    if (typeof record.brand !== 'string') return false;
+    if (!record || typeof record !== 'object' || Array.isArray(record)) return false;
+    if (typeof record.id !== 'string' || !record.id.trim() || record.id.length > TEXT_LIMITS.id) return false;
+    if (typeof record.orderedAt !== 'string' || record.orderedAt.length > TEXT_LIMITS.orderedAt
+      || Number.isNaN(new Date(record.orderedAt).getTime())) return false;
+    if (typeof record.brand !== 'string' || record.brand.length > TEXT_LIMITS.brand) return false;
+    if (!['shop', 'platform', 'fulfillment', 'status', 'deliveryNote', 'remark']
+      .every(key => isOptionalText(record[key], TEXT_LIMITS[key]))) return false;
     const i = record.item, f = record.fees, d = record.discounts, t = record.totals;
-    if (!i || !f || !d || !t || typeof i !== 'object') return false;
-    if (typeof i.name !== 'string' || !i.name.trim()) return false;
-    if (typeof i.size !== 'string' || typeof i.temperature !== 'string') return false;
-    if (!Array.isArray(i.specs) || !i.specs.every(spec => typeof spec === 'string')) return false;
+    if (!i || !f || !d || !t || [i, f, d, t].some(value => typeof value !== 'object' || Array.isArray(value))) return false;
+    if (typeof i.name !== 'string' || !i.name.trim() || i.name.length > TEXT_LIMITS.name) return false;
+    if (typeof i.size !== 'string' || i.size.length > TEXT_LIMITS.size) return false;
+    if (typeof i.temperature !== 'string' || i.temperature.length > TEXT_LIMITS.temperature) return false;
+    if (!Array.isArray(i.specs) || i.specs.length > TEXT_LIMITS.specs) return false;
+    if (!i.specs.every(spec => typeof spec === 'string' && spec.length <= TEXT_LIMITS.spec)) return false;
     const numeric = [
       i.originalPrice, i.paidPrice,
       f.packaging, f.deliveryOriginal, f.deliveryPaid,
       d.item, d.delivery, d.coupon,
       t.original, t.discount, t.paid
     ];
-    if (!numeric.every(n => typeof n === 'number' && Number.isFinite(n) && n >= 0)) return false;
-    if (!Number.isInteger(i.quantity) || i.quantity < 1) return false;
+    if (!numeric.every(n => typeof n === 'number' && Number.isFinite(n) && n >= 0 && n <= MAX_AMOUNT)) return false;
+    if (!Number.isInteger(i.quantity) || i.quantity < 1 || i.quantity > MAX_QUANTITY) return false;
     return validateRecord(record).length === 0;
   }
 
   function normalizeRecord(record, source) {
-    const textOrEmpty = value => typeof value === 'string' ? value : '';
+    const text = (value, max) => sanitizeText(value, max);
+    const amount = value => Number.isFinite(Number(value)) ? roundMoney(Number(value)) : 0;
+    const item = record.item || {};
+    const fees = record.fees || {};
+    const discounts = record.discounts || {};
+    const totals = record.totals || {};
     return {
-      ...record,
+      id: record.id,
       source,
-      brand: textOrEmpty(record.brand) || '自记咖啡',
-      shop: textOrEmpty(record.shop),
-      platform: textOrEmpty(record.platform),
-      fulfillment: textOrEmpty(record.fulfillment),
-      status: textOrEmpty(record.status),
-      deliveryNote: textOrEmpty(record.deliveryNote),
-      remark: textOrEmpty(record.remark),
+      orderedAt: record.orderedAt,
+      brand: text(record.brand, TEXT_LIMITS.brand) || '自记咖啡',
+      shop: text(record.shop, TEXT_LIMITS.shop),
+      platform: text(record.platform, TEXT_LIMITS.platform),
+      fulfillment: text(record.fulfillment, TEXT_LIMITS.fulfillment),
+      status: text(record.status, TEXT_LIMITS.status),
+      deliveryNote: text(record.deliveryNote, TEXT_LIMITS.deliveryNote),
+      remark: text(record.remark, TEXT_LIMITS.remark),
       item: {
-        ...record.item,
-        name: record.item.name.trim(),
-        size: textOrEmpty(record.item.size),
-        temperature: textOrEmpty(record.item.temperature),
-        specs: record.item.specs.map(spec => String(spec).trim()).filter(Boolean)
+        name: text(item.name, TEXT_LIMITS.name),
+        size: text(item.size, TEXT_LIMITS.size),
+        temperature: text(item.temperature, TEXT_LIMITS.temperature),
+        specs: (Array.isArray(item.specs) ? item.specs : [])
+          .map(spec => text(spec, TEXT_LIMITS.spec)).filter(Boolean).slice(0, TEXT_LIMITS.specs),
+        quantity: item.quantity,
+        originalPrice: amount(item.originalPrice),
+        paidPrice: amount(item.paidPrice)
       },
-      fees: { ...record.fees },
-      discounts: { ...record.discounts },
-      totals: { ...record.totals }
+      fees: {
+        packaging: amount(fees.packaging),
+        deliveryOriginal: amount(fees.deliveryOriginal),
+        deliveryPaid: amount(fees.deliveryPaid)
+      },
+      discounts: {
+        item: amount(discounts.item),
+        delivery: amount(discounts.delivery),
+        coupon: amount(discounts.coupon)
+      },
+      totals: {
+        original: amount(totals.original),
+        discount: amount(totals.discount),
+        paid: amount(totals.paid)
+      }
     };
   }
 
@@ -1792,14 +1944,200 @@
     return errors;
   }
 
+  /* 编辑记录：基础信息做最小更新，只有用户真的改了金额才重算。 */
+  function hasDetailedAmounts(record) {
+    if (!record || !record.fees || !record.discounts) return false;
+    return toCents(record.fees.packaging) !== 0
+      || toCents(record.fees.deliveryOriginal) !== 0
+      || toCents(record.fees.deliveryPaid) !== 0
+      || toCents(record.discounts.item) !== 0
+      || toCents(record.discounts.delivery) !== 0;
+  }
+
+  // 返回 ''（金额未改）、'simplify'（有费用明细，改动后按简化规则重算）或 'update'（无明细，直接更新金额）。
+  function entryAmountChangeKind(record, paid, original) {
+    if (!record || !record.totals) return '';
+    const changed = toCents(paid) !== toCents(record.totals.paid)
+      || toCents(original) !== toCents(record.totals.original);
+    if (!changed) return '';
+    return hasDetailedAmounts(record) ? 'simplify' : 'update';
+  }
+
+  function getEntryAmountHint(record, paid, original) {
+    const kind = entryAmountChangeKind(record, paid, original);
+    if (kind === 'simplify') {
+      return '金额已改动：保存后会按新金额简化重算，原打包费、配送费及原有优惠明细将清零，原价与实付的差额记为总优惠；数量、平台、配送、状态、来源等其余信息会保留。';
+    }
+    if (kind === 'update') {
+      return '金额已改动：保存后会按新的实付与原价更新，优惠记为原价与实付的差额；数量、平台、配送、状态、来源等其余信息会保留。';
+    }
+    return '';
+  }
+
+  function createManualRecord(values) {
+    const paid = roundMoney(Number(values.paid));
+    const original = values.original.trim() === '' ? paid : roundMoney(Number(values.original));
+    const discount = roundMoney(Math.max(0, original - paid));
+    const temperature = values.temperature;
+    const specs = parseSpecs(values.specs).filter(spec => spec !== temperature);
+    return {
+      id: generateManualId(),
+      source: 'manual',
+      orderedAt: normalizeOrderedAt(values.orderedAt),
+      brand: values.brand.trim() || '自记咖啡',
+      shop: values.shop.trim(),
+      platform: '',
+      fulfillment: '',
+      status: '',
+      deliveryNote: '',
+      item: {
+        name: values.name.trim(),
+        size: values.size.trim(),
+        temperature,
+        specs,
+        quantity: 1,
+        originalPrice: original,
+        paidPrice: paid
+      },
+      fees: { packaging: 0, deliveryOriginal: 0, deliveryPaid: 0 },
+      discounts: { item: 0, delivery: 0, coupon: discount },
+      totals: { original, discount, paid },
+      remark: values.remark.trim()
+    };
+  }
+
+  function buildEditedRecord(existing, values) {
+    const paid = roundMoney(Number(values.paid));
+    const original = String(values.original == null ? '' : values.original).trim() === ''
+      ? paid
+      : roundMoney(Number(values.original));
+    const temperature = values.temperature;
+    const specs = parseSpecs(values.specs).filter(spec => spec !== temperature);
+    const name = values.name.trim();
+    const brand = values.brand.trim() || '自记咖啡';
+    const shop = values.shop.trim();
+    const size = values.size.trim();
+    const remark = values.remark.trim();
+    const orderedAt = normalizeOrderedAt(values.orderedAt);
+    const item = existing.item || {};
+    const sameSpecs = (() => {
+      const current = parseSpecs((item.specs || []).join('、'));
+      return specs.length === current.length && specs.every((spec, index) => spec === current[index]);
+    })();
+    const keepTemperature = temperature === item.temperature
+      || (temperature && normalizeTemperature(item.temperature) === temperature);
+    const keepOrderedAt = orderedAt === normalizeOrderedAt(existing.orderedAt)
+      || String(values.orderedAt == null ? '' : values.orderedAt).trim() === toDateTimeInputValue(existing.orderedAt);
+    const edited = {
+      ...existing,
+      id: existing.id,
+      source: existing.source,
+      orderedAt: keepOrderedAt ? existing.orderedAt : orderedAt,
+      brand: brand === String(existing.brand == null ? '' : existing.brand).trim() ? existing.brand : brand,
+      shop: shop === String(existing.shop == null ? '' : existing.shop).trim() ? existing.shop : shop,
+      remark: remark === String(existing.remark == null ? '' : existing.remark).trim() ? existing.remark : remark,
+      item: {
+        ...item,
+        name: name === String(item.name == null ? '' : item.name).trim() ? item.name : name,
+        size: size === String(item.size == null ? '' : item.size).trim() ? item.size : size,
+        temperature: keepTemperature ? item.temperature : temperature,
+        specs: sameSpecs ? item.specs : specs
+      }
+    };
+    if (entryAmountChangeKind(existing, paid, original) === '') return edited;
+    const discount = roundMoney(Math.max(0, original - paid));
+    return {
+      ...edited,
+      item: {
+        ...edited.item,
+        originalPrice: original,
+        paidPrice: paid
+      },
+      fees: { packaging: 0, deliveryOriginal: 0, deliveryPaid: 0 },
+      discounts: { item: 0, delivery: 0, coupon: discount },
+      totals: { original, discount, paid }
+    };
+  }
+
+  function getEntryAmountPrefill(record) {
+    const totals = record && record.totals ? record.totals : {};
+    const item = record && record.item ? record.item : {};
+    const paid = totals.paid != null ? totals.paid : item.paidPrice;
+    const original = totals.original != null ? totals.original : '';
+    return {
+      paid: paid == null ? '' : String(paid),
+      original: original == null ? '' : String(original)
+    };
+  }
+
+  // 识图结果不完整时，把它转成手动表单的草稿；金额口径与补全表单保持一致。
+  function createVisionDraftEntry(draft) {
+    const itemRaw = draft.item && typeof draft.item === 'object' ? draft.item : {};
+    const totalsRaw = draft.totals && typeof draft.totals === 'object' ? draft.totals : {};
+    let paid = parseMoneyLoose(totalsRaw.paid);
+    if (!paid) paid = parseMoneyLoose(itemRaw.paidPrice);
+    if (paid != null && toCents(paid) === 0) paid = null;
+    let original = parseMoneyLoose(totalsRaw.original);
+    if (!original) original = parseMoneyLoose(itemRaw.originalPrice);
+    if (original != null && toCents(original) === 0) original = null;
+    if (original != null && paid != null && toCents(original) < toCents(paid)) original = paid;
+    const orderedAt = normalizeVisionOrderedAt(draft.orderedAt);
+    const rawSpecs = Array.isArray(itemRaw.specs)
+      ? itemRaw.specs.map(spec => sanitizeText(spec, 40)).filter(Boolean)
+      : parseSpecs(itemRaw.specs);
+    return {
+      item: {
+        name: sanitizeText(itemRaw.name, 40),
+        size: sanitizeText(itemRaw.size, 10) || '大杯',
+        temperature: normalizeTemperature(itemRaw.temperature) || '热',
+        specs: [...new Set(rawSpecs)].slice(0, 8),
+        paidPrice: paid != null ? paid : ''
+      },
+      brand: sanitizeText(draft.brand, 30),
+      shop: sanitizeText(draft.shop, 30),
+      orderedAt,
+      remark: sanitizeText(draft.remark, 140),
+      totals: {
+        original: original != null ? original : (paid != null ? paid : ''),
+        paid: paid != null ? paid : ''
+      }
+    };
+  }
+
+  const TEMPERATURE_FILTERS = ['热', '冰', '常温'];
+
+  /* 热 / 冰 / 常温以外的值（旧数据里没填或识别不出的温度）统一归到「其他」。 */
+  function temperatureFilterOf(record) {
+    const temperature = record && record.item ? record.item.temperature : '';
+    return TEMPERATURE_FILTERS.includes(temperature) ? temperature : '其他';
+  }
+
+  function getTemperatureCounts(records) {
+    const counts = { all: 0, 热: 0, 冰: 0, 常温: 0, 其他: 0 };
+    for (const record of Array.isArray(records) ? records : []) {
+      if (!record || typeof record !== 'object') continue;
+      counts.all += 1;
+      counts[temperatureFilterOf(record)] += 1;
+    }
+    return counts;
+  }
+
   function recordMatches(record, filters) {
-    if (filters.temp !== 'all' && record.item.temperature !== filters.temp) return false;
-    const query = String(filters.query || '').trim().toLowerCase();
+    if (!record || typeof record !== 'object') return false;
+    const temp = filters && typeof filters.temp === 'string' ? filters.temp : 'all';
+    if (temp !== 'all' && temperatureFilterOf(record) !== temp) return false;
+    const query = String((filters && filters.query) || '').trim().toLowerCase();
     if (!query) return true;
+    const item = record.item && typeof record.item === 'object' ? record.item : {};
+    const specs = Array.isArray(item.specs) ? item.specs : [];
     const haystack = [
-      record.brand, record.shop, record.item.name, record.item.size,
-      record.item.temperature, ...record.item.specs, record.remark
-    ].filter(Boolean).join(' ').toLowerCase();
+      record.brand, record.shop, item.name, item.size, item.temperature, ...specs, record.remark,
+      record.platform, record.fulfillment, record.status, record.deliveryNote, record.id
+    ]
+      .filter(value => value != null && value !== '')
+      .map(value => typeof value === 'string' ? value : String(value))
+      .join(' ')
+      .toLowerCase();
     return query.split(/\s+/).every(token => haystack.includes(token));
   }
 
@@ -1881,7 +2219,7 @@
       : parseSpecs(itemRaw.specs);
     specs = [...new Set(specs)].filter(spec => spec !== temperature).slice(0, 12);
     const quantityNumber = Number(itemRaw.quantity);
-    const quantity = Number.isInteger(quantityNumber) && quantityNumber > 0 ? quantityNumber : 1;
+    const quantity = Number.isInteger(quantityNumber) && quantityNumber > 0 && quantityNumber <= MAX_QUANTITY ? quantityNumber : 1;
 
     let id = sanitizeOrderId(raw.id);
     if (!id) id = 'ai-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 7);
@@ -1923,6 +2261,16 @@
       remark: sanitizeText(raw.remark, 160)
     };
 
+    const amountValues = [
+      record.item.originalPrice, record.item.paidPrice,
+      record.fees.packaging, record.fees.deliveryOriginal, record.fees.deliveryPaid,
+      record.discounts.item, record.discounts.delivery, record.discounts.coupon,
+      record.totals.original, record.totals.discount, record.totals.paid
+    ];
+    if (amountValues.some(value => value > MAX_AMOUNT)) {
+      throw new Error('识别出的金额超过单项上限 ¥99,999，请核对截图或改用手动填写。');
+    }
+
     const hasAnyAmount = [record.totals.paid, record.item.paidPrice, record.totals.original, record.item.originalPrice]
       .some(value => toCents(value) > 0);
     if (!hasAnyAmount) {
@@ -1941,26 +2289,373 @@
     return { record, simplified };
   }
 
-  function extractJsonObject(text) {
-    const cleaned = String(text == null ? '' : text)
-      .replace(/^\s*```(?:json)?\s*/i, '')
-      .replace(/\s*```\s*$/i, '')
+  /* 辅助订单指纹：只用于本机提示“可能重复”，不改变记录 id，也不会自动拦截入账。 */
+  function normalizeFingerprintText(value) {
+    return String(value == null ? '' : value)
+      .normalize('NFKC')
+      .toLowerCase()
+      .replace(/[\s\u3000·•.,，。:：;；\-—_/\\|+~!！?？'"“”‘’()（）[\]【】「」『』{}<>《》]+/g, '')
       .trim();
-    const start = cleaned.indexOf('{');
-    const end = cleaned.lastIndexOf('}');
-    if (start === -1 || end === -1 || end <= start) {
-      throw new Error('模型返回的内容不是 JSON 格式，请重新尝试');
-    }
-    try {
-      return JSON.parse(cleaned.slice(start, end + 1));
-    } catch (error) {
-      throw new Error('模型返回的 JSON 无法解析：' + error.message);
-    }
   }
 
-  /* ---------- 本地存储：旧版内置记录一次性迁移 + 普通记录 ---------- */
+  function normalizeFingerprintBrand(value) {
+    const text = normalizeFingerprintText(value);
+    if (!text || text === '自记咖啡' || text === '未知品牌') return '';
+    return text.replace(/咖啡(?:店)?$/, '') || text;
+  }
+
+  function normalizeFingerprintShop(value) {
+    const text = normalizeFingerprintText(value);
+    return text.replace(/店$/, '') || text;
+  }
+
+  function getOrderFingerprint(record) {
+    if (!record || typeof record !== 'object' || !record.item) return null;
+    const timestamp = new Date(record.orderedAt).getTime();
+    const itemName = normalizeFingerprintText(record.item.name);
+    const rawPaid = record.totals && record.totals.paid != null
+      ? record.totals.paid
+      : record.item.paidPrice;
+    if (!Number.isFinite(timestamp) || !itemName || rawPaid == null || rawPaid === '') return null;
+    const paid = toCents(rawPaid);
+    if (!Number.isFinite(paid)) return null;
+    return {
+      brand: normalizeFingerprintBrand(record.brand),
+      shop: normalizeFingerprintShop(record.shop),
+      minute: Math.floor(timestamp / 60000),
+      item: itemName,
+      paid
+    };
+  }
+
+  function orderFingerprintKey(record) {
+    const fingerprint = getOrderFingerprint(record);
+    return fingerprint
+      ? [fingerprint.minute, fingerprint.paid, fingerprint.item, fingerprint.brand, fingerprint.shop].join('|')
+      : '';
+  }
+
+  function fingerprintsMayMatch(left, right) {
+    const a = getOrderFingerprint(left);
+    const b = getOrderFingerprint(right);
+    if (!a || !b) return false;
+    if (a.minute !== b.minute || a.paid !== b.paid || a.item !== b.item) return false;
+    if (a.brand && b.brand && a.brand !== b.brand) return false;
+    if (a.shop && b.shop && a.shop !== b.shop) return false;
+    return true;
+  }
+
+  function findPossibleDuplicateRecords(candidate, records) {
+    if (!candidate || !Array.isArray(records)) return [];
+    return records.filter(record => record && record.id !== candidate.id && fingerprintsMayMatch(candidate, record));
+  }
+
+  function collectJsonObjectCandidates(text) {
+    const found = [];
+    for (let start = 0; start < text.length; start += 1) {
+      if (text[start] !== '{') continue;
+      let depth = 0;
+      let inString = false;
+      let escaped = false;
+      let end = -1;
+      for (let index = start; index < text.length; index += 1) {
+        const char = text[index];
+        if (inString) {
+          if (escaped) escaped = false;
+          else if (char === '\\') escaped = true;
+          else if (char === '"') inString = false;
+          continue;
+        }
+        if (char === '"') { inString = true; continue; }
+        if (char === '{') depth += 1;
+        else if (char === '}') {
+          depth -= 1;
+          if (depth === 0) { end = index; break; }
+          if (depth < 0) break;
+        }
+      }
+      if (end === -1) continue;
+      try {
+        const value = JSON.parse(text.slice(start, end + 1));
+        if (value && typeof value === 'object' && !Array.isArray(value)) found.push(value);
+      } catch (error) {
+        /* 当前起点不是完整 JSON，继续尝试后面的 { */
+      }
+    }
+    return found;
+  }
+
+  function scoreVisionJsonCandidate(value) {
+    let score = 0;
+    if (Object.prototype.hasOwnProperty.call(value, 'item')) {
+      score += value.item && typeof value.item === 'object' && !Array.isArray(value.item) ? 5 : 1;
+    }
+    if (Object.prototype.hasOwnProperty.call(value, 'totals')) score += 3;
+    for (const key of ['brand', 'shop', 'orderedAt', 'id', 'paid', 'paidPrice', 'originalPrice']) {
+      if (Object.prototype.hasOwnProperty.call(value, key)) score += 1;
+    }
+    return score;
+  }
+
+  function extractJsonObject(text) {
+    const raw = String(text == null ? '' : text).replace(/^\uFEFF/, '').trim();
+    if (!raw) throw new Error('模型返回的内容为空，请重新尝试或返回重试');
+    const sources = [raw];
+    for (const match of raw.matchAll(/```[ \t]*(?:json)?[ \t]*\r?\n?([\s\S]*?)```/gi)) {
+      if (match[1] && match[1].trim()) sources.push(match[1].trim());
+    }
+    const unfenced = raw.replace(/^```[^\n]*\n?/, '').replace(/\n?```$/, '').trim();
+    if (unfenced && unfenced !== raw) sources.push(unfenced);
+    const candidates = [];
+    for (const source of sources) {
+      try {
+        const whole = JSON.parse(source);
+        if (whole && typeof whole === 'object' && !Array.isArray(whole)) candidates.push(whole);
+      } catch (error) {
+        /* 不是纯 JSON，继续从混合文本里逐个提取对象 */
+      }
+      candidates.push(...collectJsonObjectCandidates(source));
+    }
+    if (!candidates.length) {
+      if (!raw.includes('{')) throw new Error('模型返回的内容不是 JSON 格式，请重新尝试或返回重试');
+      throw new Error('模型返回的 JSON 无法解析，请重新尝试或返回重试（可能是输出被截断或夹带了非 JSON 字符）');
+    }
+    let best = candidates[0];
+    let bestScore = scoreVisionJsonCandidate(best);
+    for (const candidate of candidates.slice(1)) {
+      const score = scoreVisionJsonCandidate(candidate);
+      if (score >= bestScore) {
+        best = candidate;
+        bestScore = score;
+      }
+    }
+    return best;
+  }
+
+  function createVisionError(message, code, name) {
+    const error = new Error(message);
+    if (code) error.code = code;
+    if (name) error.name = name;
+    return error;
+  }
+
+  function isVisionCancelled(error) {
+    return Boolean(error && (error.code === 'VISION_CANCELLED' || error.name === 'AbortError'));
+  }
+
+  function isVisionTimeout(error) {
+    return Boolean(error && (error.code === 'VISION_TIMEOUT' || error.name === 'VisionTimeoutError'));
+  }
+
+  function visionContentToText(content) {
+    if (typeof content === 'string') return content;
+    if (!Array.isArray(content)) return '';
+    return content.map(part => {
+      if (typeof part === 'string') return part;
+      if (!part || typeof part !== 'object') return '';
+      if (typeof part.text === 'string') return part.text;
+      if (part.text && typeof part.text === 'object' && typeof part.text.value === 'string') return part.text.value;
+      if (typeof part.content === 'string') return part.content;
+      return '';
+    }).join('');
+  }
+
+  function visionReasoningToText(message, choice) {
+    const values = [
+      message && message.reasoning,
+      message && message.reasoning_content,
+      message && message.thinking,
+      choice && choice.reasoning,
+      choice && choice.reasoning_content
+    ];
+    for (const value of values) {
+      if (typeof value === 'string' && value.trim()) return value;
+      if (Array.isArray(value)) {
+        const text = value.map(part => typeof part === 'string' ? part : (part && (part.text || part.summary)) || '').join('');
+        if (text.trim()) return text;
+      }
+    }
+    const details = message && message.reasoning_details;
+    if (Array.isArray(details)) {
+      const text = details.map(part => part && typeof part === 'object' ? (part.text || part.summary || '') : '').join('');
+      if (text.trim()) return text;
+    }
+    return '';
+  }
+
+  function visionRefusalToText(message, choice) {
+    for (const value of [message && message.refusal, choice && choice.refusal]) {
+      if (typeof value === 'string' && value.trim()) return value.trim();
+      if (value && typeof value === 'object') {
+        const text = value.message || value.reason || value.text;
+        if (typeof text === 'string' && text.trim()) return text.trim();
+      }
+    }
+    return '';
+  }
+
+  function parseVisionCompletionPayload(data) {
+    if (!data || typeof data !== 'object' || Array.isArray(data)) {
+      throw createVisionError('接口返回的内容不是有效 JSON，请检查 API 地址或稍后重试', 'VISION_BAD_RESPONSE');
+    }
+    if (data.error) {
+      const detail = typeof data.error === 'string' ? data.error : (data.error.message || data.error.code || '未知错误');
+      throw createVisionError('模型服务返回错误：' + String(detail).slice(0, 300), 'VISION_API_ERROR');
+    }
+    if (!Array.isArray(data.choices) || !data.choices[0]) {
+      throw createVisionError('接口没有返回 choices 识别结果，可能模型或接口不兼容。请检查 API 地址和模型名称后重试。', 'VISION_BAD_RESPONSE');
+    }
+    const choice = data.choices[0];
+    const message = choice && choice.message && typeof choice.message === 'object' ? choice.message : {};
+    const rawFinishReason = choice.finish_reason != null ? choice.finish_reason : choice.finishReason;
+    const finishReason = rawFinishReason == null ? '' : String(rawFinishReason).toLowerCase();
+    const refusal = visionRefusalToText(message, choice);
+    const reasoning = visionReasoningToText(message, choice);
+    let answer = visionContentToText(message.content);
+    if (!answer.trim() && typeof data.output_text === 'string') answer = data.output_text;
+    answer = answer.trim();
+    if (refusal || finishReason === 'refusal') {
+      const detail = refusal ? '：' + refusal.slice(0, 180) : '';
+      throw createVisionError(`模型拒绝了本次识图请求（finish_reason=${finishReason || 'refusal'}）${detail}。请返回重试、裁剪截图，或更换支持图片识别的模型。`, 'VISION_REFUSAL');
+    }
+    if (finishReason === 'content_filter') {
+      throw createVisionError('模型因内容安全策略停止输出（finish_reason=content_filter），没有给出完整识别结果。请裁剪掉无关内容后重试，或更换视觉模型。', 'VISION_CONTENT_FILTER');
+    }
+    if (finishReason === 'length') {
+      const reasonNote = reasoning ? '，输出上限可能被推理过程占用' : '';
+      throw createVisionError(`模型输出达到长度上限（finish_reason=length${reasonNote}），识别结果不完整。请返回重试，或更换输出更稳定的视觉模型。`, 'VISION_TRUNCATED');
+    }
+    if (finishReason === 'error') {
+      throw createVisionError('模型服务在生成过程中出错（finish_reason=error），请稍后重试或更换模型。', 'VISION_FINISH_ERROR');
+    }
+    if (!answer) {
+      if (reasoning) {
+        throw createVisionError(`模型只返回了推理过程，没有给出最终 JSON${finishReason ? '（finish_reason=' + finishReason + '）' : ''}。请返回重试，或更换支持 JSON 输出的视觉模型。`, 'VISION_REASONING_ONLY');
+      }
+      if (finishReason === 'tool_calls') {
+        throw createVisionError('模型尝试调用工具，没有直接返回 JSON（finish_reason=tool_calls）。请返回重试，或更换支持图片输入和 JSON 输出的视觉模型。', 'VISION_TOOL_CALLS');
+      }
+      throw createVisionError(`模型没有返回识别内容${finishReason ? '（finish_reason=' + finishReason + '）' : ''}，请确认使用支持图片输入的视觉模型后重试。`, 'VISION_EMPTY');
+    }
+    return { answer, finishReason, refusal, reasoning };
+  }
+
+  function visionErrorDetailFromPayload(data, rawText = '') {
+    let detail = '';
+    if (data && data.error) {
+      detail = typeof data.error === 'string' ? data.error : (data.error.message || data.error.code || '');
+    } else if (data && (data.message || data.msg)) {
+      detail = data.message || data.msg;
+    } else if (data && data.detail) {
+      detail = typeof data.detail === 'string' ? data.detail : (data.detail.message || '');
+    }
+    if (!detail) detail = rawText || '';
+    return String(detail).replace(/\s+/g, ' ').trim().slice(0, 300);
+  }
+
+  function buildVisionHttpError(status, detail, config, retried = false) {
+    let friendly = `接口返回 ${status}`;
+    if (status === 401 || status === 403) {
+      friendly += '（API Key 无效，或当前 Key 没有该模型的权限，请检查 API Key 和服务商设置）';
+    } else if (status === 404) {
+      friendly += config.endpoint === VISION_PRESETS.qwen.endpoint
+        ? '（请检查百炼模型名称、开通状态和北京地域 Key 权限）'
+        : '（接口地址或模型不可用，请检查 API 地址、模型名称/接入点 ID，或更换可用模型）';
+    } else if (status === 429) {
+      friendly += retried
+        ? '（请求过于频繁或额度不足，已自动重试一次仍失败，请稍后重试或更换模型）'
+        : '（请求过于频繁或额度不足，请稍后重试或更换模型）';
+    } else if (status >= 500 && status <= 599) {
+      friendly += retried
+        ? '（服务商暂时不可用，已自动重试一次仍失败，请稍后重试）'
+        : '（服务商暂时不可用，请稍后重试）';
+    } else if (status === 400) {
+      if (/model|模型|not found|unavailable|not available|deprecated|does not exist/i.test(detail)) {
+        friendly += '（模型名称可能不可用或已下线，请检查模型名称/接入点，或更换视觉模型）';
+      } else if (/image|vision|multimodal|unsupported/i.test(detail)) {
+        friendly += '（当前模型或接口可能不支持图片输入，请更换支持识图的视觉模型）';
+      } else {
+        friendly += '（请求参数可能不被当前模型支持，请检查模型与接口设置）';
+      }
+    } else if (status === 413) {
+      friendly += '（请求内容过大，请裁剪截图或降低图片尺寸后重试）';
+    }
+    return friendly + (detail ? '：' + detail : '');
+  }
+
+  function parseRetryAfterMs(value, maxMs = VISION_MAX_RETRY_AFTER_MS) {
+    if (value == null) return null;
+    const text = String(value).trim();
+    if (!text) return null;
+    if (/^\d+(?:\.\d+)?$/.test(text)) {
+      return Math.min(maxMs, Math.max(0, Math.ceil(Number(text) * 1000)));
+    }
+    const timestamp = Date.parse(text);
+    if (Number.isFinite(timestamp)) return Math.min(maxMs, Math.max(0, timestamp - Date.now()));
+    return null;
+  }
+
+  function getVisionRetryDelayMs(headers, maxMs = VISION_MAX_RETRY_AFTER_MS) {
+    const raw = headers && typeof headers.get === 'function' ? headers.get('Retry-After') : null;
+    const parsed = parseRetryAfterMs(raw, maxMs);
+    return parsed == null ? VISION_RETRY_DEFAULT_DELAY_MS : parsed;
+  }
+
+  function isRetryableVisionStatus(status) {
+    return status === 429 || (status >= 500 && status <= 599);
+  }
+
+  function waitForVisionRetry(ms, signal) {
+    return new Promise((resolve, reject) => {
+      const cancel = () => createVisionError('已取消识图', 'VISION_CANCELLED', 'VisionCancelledError');
+      if (signal && signal.aborted) {
+        reject(cancel());
+        return;
+      }
+      let timer = null;
+      const onAbort = () => {
+        if (timer !== null) clearTimeout(timer);
+        if (signal) signal.removeEventListener('abort', onAbort);
+        reject(cancel());
+      };
+      if (signal) signal.addEventListener('abort', onAbort, { once: true });
+      timer = setTimeout(() => {
+        timer = null;
+        if (signal) signal.removeEventListener('abort', onAbort);
+        resolve();
+      }, Math.max(0, ms));
+    });
+  }
+
+  function createVisionAttempt(userSignal, timeoutMs) {
+    const controller = new AbortController();
+    let timedOut = false;
+    let timer = null;
+    const onAbort = () => controller.abort();
+    if (userSignal) {
+      if (userSignal.aborted) controller.abort();
+      else userSignal.addEventListener('abort', onAbort, { once: true });
+    }
+    timer = setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+    }, Math.max(1, timeoutMs));
+    return {
+      signal: controller.signal,
+      timedOut: () => timedOut,
+      cleanup() {
+        if (timer !== null) clearTimeout(timer);
+        if (userSignal) userSignal.removeEventListener('abort', onAbort);
+      }
+    };
+  }
+
+  /* ---------- 本地存储：版本化结构、旧版内置记录一次性迁移与异常保护 ----------
+     只要本机数据出现解析失败、格式异常、来自更高版本、记录损坏或重复 ID，就进入
+     「只读保护」：原始 localStorage 原文保留不动，不写回、不同步、不导入，
+     只展示能确认有效的记录供导出，并提供显式重置入口。 */
   function emptyLocalState() {
-    return { manualRecords: [], seedMigrated: true };
+    return { schemaVersion: SCHEMA_VERSION, manualRecords: [], seedMigrated: true };
   }
 
   let storage = null;
@@ -1974,53 +2669,141 @@
   }
 
   let storageOK = !!storage;
+  let loadIssue = null;
+  let schemaUpgradePending = false;
+
+  /* 纯读取：返回 { state, issue, needsUpgrade }，不写 localStorage。 */
+  function readLocalState() {
+    const fallback = emptyLocalState();
+    if (!storage) return { state: fallback, issue: null, needsUpgrade: false };
+    let raw;
+    try {
+      raw = storage.getItem(STORAGE_KEY);
+    } catch (error) {
+      return {
+        state: fallback, needsUpgrade: false,
+        issue: { kind: 'read-failed', raw: '', message: '浏览器暂时拒绝读取本地存储。' }
+      };
+    }
+    if (!raw) return { state: fallback, issue: null, needsUpgrade: false };
+    let parsed;
+    try {
+      parsed = JSON.parse(raw);
+    } catch (error) {
+      return {
+        state: fallback, needsUpgrade: false,
+        issue: { kind: 'parse', raw, message: '本机账本不是有效的 JSON，可能已损坏。' }
+      };
+    }
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      return {
+        state: fallback, needsUpgrade: false,
+        issue: { kind: 'shape', raw, message: '本机账本的格式不是预期的账本对象。' }
+      };
+    }
+    if (parsed.schemaVersion !== undefined) {
+      if (typeof parsed.schemaVersion !== 'number' || !Number.isInteger(parsed.schemaVersion) || parsed.schemaVersion < 1) {
+        return {
+          state: fallback, needsUpgrade: false,
+          issue: { kind: 'shape', raw, message: '本机账本的 schemaVersion 无效。' }
+        };
+      }
+      if (parsed.schemaVersion > SCHEMA_VERSION) {
+        return {
+          state: fallback, needsUpgrade: false,
+          issue: {
+            kind: 'future-version', raw, schemaVersion: parsed.schemaVersion,
+            message: `本机账本来自更新版本（schemaVersion ${parsed.schemaVersion}），当前页面最高支持 ${SCHEMA_VERSION}。`
+          }
+        };
+      }
+    }
+    if (!Array.isArray(parsed.manualRecords)) {
+      return {
+        state: fallback, needsUpgrade: false,
+        issue: { kind: 'shape', raw, message: '本机账本缺少记录列表（manualRecords），无法确认数据是否完整。' }
+      };
+    }
+
+    const seen = new Set();
+    const manualRecords = [];
+    let invalidCount = 0;
+    let duplicateCount = 0;
+    for (const record of parsed.manualRecords) {
+      const hasId = record && typeof record === 'object' && typeof record.id === 'string' && !!record.id.trim();
+      if (hasId && seen.has(record.id)) { duplicateCount += 1; continue; }
+      if (!isValidRecord(record)) { invalidCount += 1; continue; }
+      if (hasId) seen.add(record.id);
+      manualRecords.push(normalizeRecord(record, record.source === 'ai' ? 'ai' : 'manual'));
+    }
+    const seedMigrated = parsed.seedMigrated === true;
+    const seedOverrides = {};
+    let invalidSeedOverrides = 0;
+    if (!seedMigrated && parsed.seedOverrides && typeof parsed.seedOverrides === 'object' && !Array.isArray(parsed.seedOverrides)) {
+      const legacyOverrides = [];
+      for (const [id, record] of Object.entries(parsed.seedOverrides)) {
+        if (SEED_IDS.has(id)) {
+          if (isValidRecord(record)) seedOverrides[id] = normalizeRecord(record, 'seed');
+          else invalidSeedOverrides += 1;
+          continue;
+        }
+        const targetId = legacySeedIdFor(id);
+        if (!targetId) continue;
+        if (isValidRecord(record)) legacyOverrides.push([targetId, record]);
+        else invalidSeedOverrides += 1;
+      }
+      for (const [targetId, record] of legacyOverrides) {
+        if (!seedOverrides[targetId]) {
+          seedOverrides[targetId] = { ...normalizeRecord(record, 'seed'), id: targetId };
+        }
+      }
+    } else if (!seedMigrated && parsed.seedOverrides !== undefined && parsed.seedOverrides !== null
+      && (typeof parsed.seedOverrides !== 'object' || Array.isArray(parsed.seedOverrides))) {
+      invalidSeedOverrides += 1;
+    }
+
+    const state = seedMigrated
+      ? { schemaVersion: SCHEMA_VERSION, manualRecords, seedMigrated: true }
+      : { schemaVersion: SCHEMA_VERSION, manualRecords, seedOverrides, seedMigrated: false };
+    const needsUpgrade = parsed.schemaVersion !== SCHEMA_VERSION;
+    const skipped = invalidCount + duplicateCount + invalidSeedOverrides;
+    if (skipped > 0) {
+      /* 有记录被跳过 = 本地加载有损：保留有效记录用于展示/导出，但绝不写回或同步。 */
+      return {
+        state, needsUpgrade: false,
+        issue: {
+          kind: 'lossy', raw, skippedCount: skipped, invalidCount, duplicateCount,
+          invalidSeedOverrides, needsUpgrade
+        }
+      };
+    }
+    return { state, issue: null, needsUpgrade };
+  }
 
   function loadLocalState() {
-    const fallback = emptyLocalState();
-    if (!storage) return fallback;
-    try {
-      const raw = storage.getItem(STORAGE_KEY);
-      if (!raw) return fallback;
-      const parsed = JSON.parse(raw);
-      if (!parsed || typeof parsed !== 'object') return fallback;
-      const seen = new Set();
-      const manualRecords = [];
-      if (Array.isArray(parsed.manualRecords)) {
-        for (const record of parsed.manualRecords) {
-          if (seen.has(record && record.id)) continue;
-          if (!isValidRecord(record)) continue;
-          seen.add(record.id);
-          manualRecords.push(normalizeRecord(record, record.source === 'ai' ? 'ai' : 'manual'));
-        }
-      }
-      const seedMigrated = parsed.seedMigrated === true;
-      const seedOverrides = {};
-      if (!seedMigrated && parsed.seedOverrides && typeof parsed.seedOverrides === 'object') {
-        for (const [id, record] of Object.entries(parsed.seedOverrides)) {
-          if (SEED_IDS.has(id) && isValidRecord(record)) {
-            seedOverrides[id] = normalizeRecord(record, 'seed');
-          }
-        }
-      }
-      return seedMigrated
-        ? { manualRecords, seedMigrated: true }
-        : { manualRecords, seedOverrides, seedMigrated: false };
-    } catch (error) {
-      return fallback;
-    }
+    const result = readLocalState();
+    loadIssue = result.issue || null;
+    schemaUpgradePending = !!(result.needsUpgrade && !result.issue);
+    return result.state;
   }
 
   let localState = loadLocalState();
 
   function persistLocalState() {
+    if (loadIssue) {
+      updateStorageBadge();
+      return false;
+    }
     if (!storage) {
       storageOK = false;
       updateStorageBadge();
       return false;
     }
     try {
-      storage.setItem(STORAGE_KEY, JSON.stringify(localState));
+      storage.setItem(STORAGE_KEY, JSON.stringify({ ...localState, schemaVersion: SCHEMA_VERSION }));
       storageOK = true;
+      schemaUpgradePending = false;
+      if (localState.manualRecords.length) syncState.localClearConfirmed = false;
     } catch (error) {
       storageOK = false;
     }
@@ -2033,23 +2816,45 @@
   }
 
   function migrateLegacySeedRecords() {
-    if (localState.seedMigrated !== false) return;
-    const seen = new Set(localState.manualRecords.map(record => record.id));
-    for (const seed of COFFEE_RECORDS) {
-      const source = localState.seedOverrides && localState.seedOverrides[seed.id];
-      const record = normalizeRecord(source || seed, 'manual');
-      if (seen.has(record.id)) continue;
-      localState.manualRecords.push(record);
-      seen.add(record.id);
+    if (loadIssue) return;
+    if (localState.seedMigrated === false) {
+      const seen = new Set(localState.manualRecords.map(record => record.id));
+      /* 旧 manualRecords 里若已经有旧订单号的记录（例如旧版同步或导入留下的），
+         说明这条内置记录早就以普通记录存在了，不再另加一份新 ID 的副本。 */
+      const migratedLegacyIds = new Set();
+      for (const record of localState.manualRecords) {
+        const targetId = legacySeedIdFor(record.id);
+        if (targetId) migratedLegacyIds.add(targetId);
+      }
+      for (const seed of COFFEE_RECORDS) {
+        const source = localState.seedOverrides && localState.seedOverrides[seed.id];
+        if (seen.has(seed.id) || migratedLegacyIds.has(seed.id)) continue;
+        /* 覆盖记录也跟着迁到新演示编号，保证旧设备升级后同步账本里仍是同一个 id。 */
+        const record = normalizeRecord({ ...(source || seed), id: seed.id }, 'manual');
+        localState.manualRecords.push(record);
+        seen.add(seed.id);
+      }
+      delete localState.seedOverrides;
+      localState.seedMigrated = true;
+      persistLocalState();
+      return;
     }
-    delete localState.seedOverrides;
-    localState.seedMigrated = true;
-    persistLocalState();
+    /* 旧版（无 schemaVersion 或 schemaVersion: 1）无损读取后升级写回。 */
+    if (schemaUpgradePending) persistLocalState();
   }
 
   function getSeqMap(records) {
     const ordered = sortRecords(records, 'asc');
     return new Map(ordered.map((record, index) => [record.id, index + 1]));
+  }
+
+  /* 降序数组倒着数就是升序序号（时间与 id 的比较在正反两个方向对称），不必为了序号再排一次序。 */
+  function buildSeqMap(sortedDesc) {
+    const seqMap = new Map();
+    for (let index = sortedDesc.length - 1; index >= 0; index -= 1) {
+      seqMap.set(sortedDesc[index].id, sortedDesc.length - index);
+    }
+    return seqMap;
   }
 
   function generateManualId() {
@@ -2072,17 +2877,21 @@
   const importFile = $('importFile');
   const visionDialog = $('visionDialog');
   const syncDialog = $('syncDialog');
-  const syncState = { baseline: null, conflict: null, busy: false };
+  const syncState = { baseline: null, conflict: null, busy: false, localClearConfirmed: false };
   const visionState = {
     file: null,
     prepared: null,
     preparing: false,
     loading: false,
+    requestToken: 0,
     abortController: null,
     parsedDraft: null,
     result: null
   };
   let toastTimer = null;
+  let visionPrivacyNoticeAccepted = false;
+  const SEARCH_DEBOUNCE_MS = 150;
+  let searchDebounceTimer = null;
 
   /* ---------- 通用 UI 辅助 ---------- */
   function showToast(message) {
@@ -2090,20 +2899,71 @@
     toast.textContent = message;
     toast.classList.add('is-visible');
     window.clearTimeout(toastTimer);
-    toastTimer = window.setTimeout(() => toast.classList.remove('is-visible'), 2600);
+    toastTimer = window.setTimeout(() => toast.classList.remove('is-visible'), Math.min(6500, Math.max(2600, message.length * 75)));
+  }
+
+  function issueTitle(issue) {
+    if (issue.kind === 'parse') return '本机账本无法解析';
+    if (issue.kind === 'future-version') return '本机账本来自更新版本';
+    if (issue.kind === 'lossy') return '本机账本有部分记录无法读取';
+    if (issue.kind === 'read-failed') return '无法读取本机账本';
+    return '本机账本格式异常';
+  }
+
+  function issueDescription(issue) {
+    if (issue.kind === 'parse') {
+      return '本机账本不是有效的 JSON，可能已损坏。原始数据仍原样保留在浏览器中；已暂停保存、导入与 GitHub 同步。请先导出原始数据备份，再决定是否重置本机数据。';
+    }
+    if (issue.kind === 'future-version') {
+      return `${issue.message} 原始数据未改动，已暂停保存、导入与 GitHub 同步。请更新或刷新页面后再试，更新前可先导出原始数据备份。`;
+    }
+    if (issue.kind === 'read-failed') {
+      return '浏览器暂时拒绝读取本地存储，无法确认本机数据是否完整。已暂停保存、导入与 GitHub 同步；请检查浏览器隐私设置后刷新页面，或导出原始数据。';
+    }
+    if (issue.kind === 'lossy') {
+      const parts = [];
+      if (issue.invalidCount) parts.push(`${issue.invalidCount} 条记录无效`);
+      if (issue.duplicateCount) parts.push(`${issue.duplicateCount} 条记录编号重复`);
+      if (issue.invalidSeedOverrides) parts.push(`${issue.invalidSeedOverrides} 条旧版内置覆盖无效`);
+      return `读取时发现 ${parts.join('、')}，已跳过显示。原始数据仍完整保留在浏览器中；为避免把缺失的记录当成删除，已暂停保存、导入与 GitHub 同步。请先「导出原始数据」或「导出备份」保存有效记录，再决定是否重置本机数据。`;
+    }
+    return `${issue.message || '本机账本的格式不符合预期。'} 原始数据仍原样保留在浏览器中；已暂停保存、导入与 GitHub 同步。请先导出原始数据备份，再决定是否重置本机数据。`;
+  }
+
+  function updateDataIssueUI() {
+    const box = $('dataIssue');
+    if (!box) return;
+    if (!loadIssue) {
+      box.hidden = true;
+      return;
+    }
+    box.hidden = false;
+    $('dataIssueTitle').textContent = issueTitle(loadIssue);
+    $('dataIssueText').textContent = issueDescription(loadIssue);
   }
 
   function updateStorageBadge() {
     const badge = $('saveStatus');
-    if (!badge) return;
-    badge.classList.toggle('is-warn', !storageOK);
-    badge.innerHTML = '<i></i>' + (storageOK ? '已存本机' : '仅本次有效');
+    const hasIssue = !!loadIssue;
+    if (badge) {
+      badge.classList.toggle('is-warn', !storageOK || hasIssue);
+      badge.innerHTML = '<i></i>' + (hasIssue ? '本机数据异常' : storageOK ? '已存本机' : '仅本次有效');
+    }
     const copy = $('dataCopy');
     if (copy) {
-      copy.textContent = storageOK
-        ? '记录自动保存到此浏览器。换设备时可同步到 GitHub，也可以导出备份。'
-        : '当前浏览器无法使用本地存储，新记录只在本次打开期间有效。请用「导出备份」保存记录。';
+      copy.textContent = hasIssue
+        ? '本机账本处于只读保护状态：不会保存新改动，也不会同步。请先处理下面的提示。'
+        : storageOK
+          ? '记录自动保存到此浏览器。换设备时可同步到 GitHub，也可以导出备份。'
+          : '当前浏览器无法使用本地存储，新记录只在本次打开期间有效。请用「导出备份」保存记录。';
     }
+    updateDataIssueUI();
+  }
+
+  function ensureLocalWritable() {
+    if (!loadIssue) return true;
+    showToast('本机账本需要先恢复或重置，暂时不能修改。请先导出原始数据，再点「确认重置本机数据」。');
+    return false;
   }
 
   function openModal(dialog) {
@@ -2120,7 +2980,7 @@
   }
 
   /* ---------- 渲染：首屏与统计 ---------- */
-  function renderHero(sortedDesc) {
+  function renderHero(sortedDesc, seqMap = getSeqMap(sortedDesc)) {
     const hero = $('heroVisual');
     const record = sortedDesc[0];
     if (!record) {
@@ -2132,7 +2992,6 @@
       return;
     }
     const item = record.item;
-    const seqMap = getSeqMap(sortedDesc);
     const seq = pad3(seqMap.get(record.id) || 1);
     const dateParts = getDateParts(record.orderedAt);
     const specs = [item.temperature, ...item.specs].filter(Boolean);
@@ -2231,7 +3090,7 @@
       </article>`;
   }
 
-  function renderTimeline(sortedDesc) {
+  function renderTimeline(sortedDesc, seqMap) {
     const filtered = sortedDesc.filter(record => recordMatches(record, uiState));
     const total = sortedDesc.length;
     const isFiltered = uiState.temp !== 'all' || uiState.query.trim() !== '';
@@ -2246,7 +3105,7 @@
     }
     emptyState.hidden = true;
 
-    const seqMap = getSeqMap(sortedDesc);
+    if (!seqMap) seqMap = getSeqMap(sortedDesc);
     let html = '';
     let lastMonth = '';
     for (const record of filtered) {
@@ -2263,14 +3122,12 @@
   }
 
   function updateFiltersUI(records) {
-    const counts = { all: records.length, 热: 0, 冰: 0 };
-    for (const record of records) {
-      if (record.item.temperature === '热') counts.热 += 1;
-      if (record.item.temperature === '冰') counts.冰 += 1;
-    }
+    const counts = getTemperatureCounts(records);
     $('countAll').textContent = counts.all;
     $('countHot').textContent = counts.热;
     $('countIce').textContent = counts.冰;
+    $('countRoomTemp').textContent = counts.常温;
+    $('countOther').textContent = counts.其他;
     tempFilters.querySelectorAll('.chip').forEach(chip => {
       chip.setAttribute('aria-pressed', String(chip.dataset.temp === uiState.temp));
     });
@@ -2302,15 +3159,30 @@
   }
 
   function renderAll() {
+    cancelPendingSearch();
     const records = getEffectiveRecords();
     const sortedDesc = sortRecords(records, 'desc');
+    const seqMap = buildSeqMap(sortedDesc);
     const summary = calcSummary(records);
-    renderHero(sortedDesc);
+    renderHero(sortedDesc, seqMap);
     renderStats(summary);
     renderHeaderMeta(sortedDesc);
     updateFiltersUI(records);
-    renderTimeline(sortedDesc);
+    renderTimeline(sortedDesc, seqMap);
     renderSide(records, summary);
+  }
+
+  function cancelPendingSearch() {
+    if (searchDebounceTimer === null) return;
+    window.clearTimeout(searchDebounceTimer);
+    searchDebounceTimer = null;
+  }
+
+  /* 筛选/搜索只重画时间线：复用的是同一个 desc 排序与序号表，避免每个按键都重排整本账。 */
+  function renderTimelineNow() {
+    cancelPendingSearch();
+    const sortedDesc = sortRecords(getEffectiveRecords(), 'desc');
+    renderTimeline(sortedDesc, buildSeqMap(sortedDesc));
   }
 
   /* ---------- 订单明细弹层 ---------- */
@@ -2469,7 +3341,7 @@
         provider,
         endpoint,
         model,
-        apiKey: typeof parsed.apiKey === 'string' ? parsed.apiKey : '',
+        apiKey: parsed.rememberKey === true && typeof parsed.apiKey === 'string' ? parsed.apiKey : '',
         rememberKey: Boolean(parsed.rememberKey)
       };
     } catch (error) {
@@ -2490,6 +3362,25 @@
       storage.setItem(AI_CONFIG_KEY, JSON.stringify(stored));
     } catch (error) {
       /* 配置保存失败时不影响本次会话使用 */
+    }
+  }
+
+  /* 取消记住、切换服务商或修改接口地址时，立即抹掉本机配置里的旧 Key。 */
+  function forgetSavedAiKey() {
+    if (!storage) return false;
+    try {
+      const raw = storage.getItem(AI_CONFIG_KEY);
+      if (!raw) return false;
+      const parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return false;
+      const hadKey = Object.prototype.hasOwnProperty.call(parsed, 'apiKey');
+      if (!hadKey && parsed.rememberKey === false) return false;
+      delete parsed.apiKey;
+      parsed.rememberKey = false;
+      storage.setItem(AI_CONFIG_KEY, JSON.stringify(parsed));
+      return hadKey;
+    } catch (error) {
+      return false;
     }
   }
 
@@ -2569,46 +3460,72 @@
     return '';
   }
 
+  function createVisionImageError(message) {
+    const error = new Error(message);
+    error.code = 'VISION_IMAGE_ERROR';
+    return error;
+  }
+
+  function getVisionImageType(file) {
+    if (!file) return '';
+    const mime = String(file.type || '').split(';')[0].trim().toLowerCase();
+    if (mime && mime !== 'application/octet-stream') return VISION_IMAGE_TYPES[mime] ? mime : '';
+    const name = String(file.name || '').toLowerCase();
+    const dot = name.lastIndexOf('.');
+    const extension = dot >= 0 ? name.slice(dot + 1) : '';
+    return VISION_IMAGE_EXTENSIONS[extension] || '';
+  }
+
   function loadImageElement(url) {
     return new Promise((resolve, reject) => {
       const image = new Image();
       image.onload = () => resolve(image);
-      image.onerror = () => reject(new Error('无法读取这张图片，请换一张 PNG / JPG / WebP 图片'));
+      image.onerror = () => reject(createVisionImageError('无法读取这张图片，请换一张有效的 PNG / JPG / WebP 图片'));
       image.src = url;
     });
   }
 
   function encodeVisionImage(image, originalWidth, top, sourceHeight, width, height) {
-    const canvas = document.createElement('canvas');
-    canvas.width = width;
-    canvas.height = height;
-    const context = canvas.getContext('2d');
-    if (!context) throw new Error('浏览器无法处理这张图片，请换一张图片');
-    context.fillStyle = '#ffffff';
-    context.fillRect(0, 0, width, height);
-    context.drawImage(image, 0, top, originalWidth, sourceHeight, 0, 0, width, height);
-    return canvas.toDataURL('image/jpeg', 0.86);
+    try {
+      if (!Number.isFinite(width) || !Number.isFinite(height) || width < 1 || height < 1) {
+        throw createVisionImageError('图片尺寸无效，请换一张 PNG / JPG / WebP 图片');
+      }
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      const context = canvas.getContext('2d');
+      if (!context) throw new Error('canvas context unavailable');
+      context.fillStyle = '#ffffff';
+      context.fillRect(0, 0, width, height);
+      context.drawImage(image, 0, top, originalWidth, sourceHeight, 0, 0, width, height);
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.86);
+      if (!dataUrl || dataUrl.indexOf('data:image/') !== 0) throw new Error('canvas encode failed');
+      return dataUrl;
+    } catch (error) {
+      if (error && error.code === 'VISION_IMAGE_ERROR') throw error;
+      throw createVisionImageError('浏览器处理这张图片时出错，请换一张 PNG / JPG / WebP 图片，或先压缩后再试');
+    }
   }
 
   async function prepareImagePayload(file) {
-    if (!file || (file.type && !file.type.startsWith('image/'))) {
-      throw new Error('请选择图片文件（PNG / JPG / WebP）');
+    if (!file) throw createVisionImageError('请选择一张订单截图');
+    if (!getVisionImageType(file)) throw createVisionImageError(VISION_IMAGE_FORMAT_MESSAGE);
+    if (Number(file.size) > VISION_IMAGE_MAX_BYTES) {
+      throw createVisionImageError('图片超过 15 MB，请压缩或裁剪后再上传');
     }
-    if (file.size > 15 * 1024 * 1024) {
-      throw new Error('图片超过 15MB，请压缩或裁剪后再上传');
-    }
-    const objectUrl = URL.createObjectURL(file);
+    let objectUrl = '';
     try {
+      objectUrl = URL.createObjectURL(file);
       const image = await loadImageElement(objectUrl);
       const originalWidth = image.naturalWidth || image.width;
       const originalHeight = image.naturalHeight || image.height;
-      if (!originalWidth || !originalHeight) throw new Error('图片尺寸无效，请换一张图片');
+      if (!originalWidth || !originalHeight) throw createVisionImageError('图片尺寸无效，请换一张 PNG / JPG / WebP 图片');
       const maxSide = 2048;
       const scale = Math.min(1, maxSide / Math.max(originalWidth, originalHeight));
       const width = Math.max(1, Math.round(originalWidth * scale));
       const height = Math.max(1, Math.round(originalHeight * scale));
-      const dataUrl = encodeVisionImage(image, originalWidth, 0, originalHeight, width, height);
-      const imageDataUrls = [dataUrl];
+      let dataUrl = '';
+      let imageDataUrls = [];
 
       if (originalHeight >= originalWidth * 2.5 && originalHeight > maxSide) {
         const overlap = 96;
@@ -2619,18 +3536,29 @@
           const tileWidth = Math.max(1, Math.round(originalWidth * tileScale));
           const tileCount = Math.ceil((scaledHeight - overlap) / (maxSide - overlap));
           const step = Math.ceil((scaledHeight - overlap) / tileCount);
-          imageDataUrls.length = 0;
           for (let top = 0; top < scaledHeight - overlap; top += step) {
             const tileHeight = Math.min(step + overlap, scaledHeight - top);
             imageDataUrls.push(encodeVisionImage(image, originalWidth, top / tileScale, tileHeight / tileScale, tileWidth, tileHeight));
           }
+          /* 分段图只生成一张小预览图，不再先整张编码再丢弃重编码。 */
+          const previewScale = Math.min(1, 480 / Math.max(originalWidth, originalHeight));
+          const previewWidth = Math.max(1, Math.round(originalWidth * previewScale));
+          const previewHeight = Math.max(1, Math.round(originalHeight * previewScale));
+          dataUrl = encodeVisionImage(image, originalWidth, 0, originalHeight, previewWidth, previewHeight);
         }
+      }
+      if (!imageDataUrls.length) {
+        dataUrl = encodeVisionImage(image, originalWidth, 0, originalHeight, width, height);
+        imageDataUrls = [dataUrl];
       }
 
       const bytes = imageDataUrls.reduce((total, url) => total + Math.round((url.length - url.indexOf(',') - 1) * 3 / 4), 0);
       return { dataUrl, imageDataUrls, originalWidth, originalHeight, bytes };
+    } catch (error) {
+      if (error && error.code === 'VISION_IMAGE_ERROR') throw error;
+      throw createVisionImageError('图片处理失败，请确认是有效的 PNG / JPG / WebP 图片后重试');
     } finally {
-      URL.revokeObjectURL(objectUrl);
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
     }
   }
 
@@ -2649,21 +3577,50 @@
     const button = $('visionRecognizeBtn');
     if (!button) return;
     button.disabled = visionState.loading || visionState.preparing || !visionState.prepared;
-    button.textContent = visionState.loading ? '正在识图…' : '开始识图';
+    button.textContent = visionState.loading ? '正在识图…' : (visionState.preparing ? '正在处理图片…' : '开始识图');
   }
 
-  function setVisionLoading(loading) {
+  function updateVisionControls() {
+    const locked = Boolean(visionState.loading);
+    for (const id of ['visionReplaceBtn', 'visionRemoveBtn', 'visionDropzone', 'visionFileInput']) {
+      const element = $(id);
+      if (element) element.disabled = locked;
+    }
+    const panel = visionDialog.querySelector('.vision-panel');
+    if (panel) panel.setAttribute('aria-busy', visionState.loading || visionState.preparing ? 'true' : 'false');
+    const preparingRow = $('visionPreparing');
+    if (preparingRow) preparingRow.hidden = !visionState.preparing;
+  }
+
+  function setVisionLoading(loading, message = '') {
     visionState.loading = loading;
     $('visionLoading').hidden = !loading;
-    if (loading) $('visionLoadingText').textContent = '正在请求模型，通常需要几秒到几十秒…';
+    if (loading) {
+      $('visionLoadingText').textContent = message
+        || `正在请求模型，通常需要几秒到几十秒（最长等待 ${Math.round(VISION_REQUEST_TIMEOUT_MS / 1000)} 秒；点取消或关闭窗口会中止）…`;
+    }
     updateVisionRecognizeButton();
+    updateVisionControls();
   }
 
   function abortVisionRequest() {
+    visionState.requestToken = (visionState.requestToken || 0) + 1;
+    visionState.prepareToken = (visionState.prepareToken || 0) + 1;
+    if (visionState.preparing) visionState.preparing = false;
     const controller = visionState.abortController;
     visionState.abortController = null;
     if (controller) controller.abort();
     if (visionState.loading) setVisionLoading(false);
+    else {
+      updateVisionRecognizeButton();
+      updateVisionControls();
+    }
+  }
+
+  function cancelVisionRecognition() {
+    if (!visionState.loading) return;
+    abortVisionRequest();
+    if (visionDialog.open) showVisionError('已取消识图');
   }
 
   function clearVisionError() {
@@ -2700,9 +3657,11 @@
     $('visionPreviewImg').removeAttribute('src');
     $('visionFileName').textContent = '';
     $('visionFileMeta').textContent = '';
+    $('visionPreparing').hidden = true;
     clearVisionError();
     setVisionStep('upload');
     updateVisionRecognizeButton();
+    updateVisionControls();
   }
 
   function openVisionDialog() {
@@ -2728,7 +3687,11 @@
   }
 
   async function handleVisionFile(file) {
-    if (!file || visionState.loading) return;
+    if (!file) return;
+    if (visionState.loading) {
+      showToast('正在识图，请先取消或等待完成后再更换图片');
+      return;
+    }
     clearVisionError();
     const token = (visionState.prepareToken || 0) + 1;
     visionState.prepareToken = token;
@@ -2738,6 +3701,7 @@
     $('visionPreview').hidden = true;
     $('visionDropzone').hidden = false;
     updateVisionRecognizeButton();
+    updateVisionControls();
     try {
       const prepared = await prepareImagePayload(file);
       if (token !== visionState.prepareToken) return;
@@ -2753,11 +3717,12 @@
       if (token === visionState.prepareToken) {
         visionState.preparing = false;
         updateVisionRecognizeButton();
+        updateVisionControls();
       }
     }
   }
 
-  async function requestVisionCompletion(config, imageDataUrls, signal) {
+  async function requestVisionCompletion(config, imageDataUrls, signal, options = {}) {
     const headers = { 'Content-Type': 'application/json' };
     if (config.apiKey) headers.Authorization = 'Bearer ' + config.apiKey;
     const prompt = imageDataUrls.length > 1
@@ -2766,6 +3731,7 @@
     const payload = {
       model: config.model,
       stream: false,
+      max_tokens: VISION_MAX_TOKENS,
       messages: [
         { role: 'system', content: VISION_SYSTEM_PROMPT },
         {
@@ -2780,65 +3746,77 @@
     if (config.endpoint === VISION_PRESETS.qwen.endpoint && config.model === VISION_PRESETS.qwen.model) {
       payload.enable_thinking = false;
     }
+    /* 保守策略：只设 max_tokens，不强制 response_format，避免不支持 json_object 的网关直接报错；
+       返回内容由 extractJsonObject 做多对象/解释文字/代码块的容错提取。 */
+    const timeoutMs = options.timeoutMs == null ? VISION_REQUEST_TIMEOUT_MS : options.timeoutMs;
+    const maxRetries = options.maxRetries == null ? VISION_MAX_RETRIES : options.maxRetries;
+    const maxRetryAfterMs = options.maxRetryAfterMs == null ? VISION_MAX_RETRY_AFTER_MS : options.maxRetryAfterMs;
+    const fetchImpl = options.fetchImpl || window.fetch.bind(window);
+    const waitImpl = options.waitForRetry || waitForVisionRetry;
+    const onRetry = typeof options.onRetry === 'function' ? options.onRetry : null;
     const startedAt = Date.now();
-    let response;
-    try {
-      response = await fetch(config.endpoint, {
-        method: 'POST',
-        headers,
-        body: JSON.stringify(payload),
-        signal
-      });
-    } catch (error) {
-      if (error && error.name === 'AbortError') throw error;
-      throw new Error('请求没有发出去：请检查网络、API 地址，或服务商是否允许浏览器跨域（CORS）调用。');
-    }
-    const rawText = await response.text();
     let data = null;
-    try {
-      data = rawText ? JSON.parse(rawText) : null;
-    } catch (error) {
-      data = null;
-    }
-    if (!response.ok) {
-      let detail = '';
-      if (data && data.error) detail = typeof data.error === 'string' ? data.error : (data.error.message || '');
-      else if (data && (data.message || data.msg)) detail = data.message || data.msg;
-      if (!detail) detail = rawText.slice(0, 240).trim();
-      detail = String(detail).slice(0, 300);
-      let friendly = `接口返回 ${response.status}`;
-      if (response.status === 401 || response.status === 403) friendly += '（请检查 API Key 和模型权限）';
-      else if (response.status === 404) {
-        friendly += config.endpoint === VISION_PRESETS.qwen.endpoint
-          ? '（请检查百炼模型名称、开通状态和北京地域 Key 权限）'
-          : '（请检查 API 地址和模型名称）';
+    for (let attempt = 0; ; attempt += 1) {
+      if (signal && signal.aborted) throw createVisionError('已取消识图', 'VISION_CANCELLED', 'VisionCancelledError');
+      const attemptControl = createVisionAttempt(signal, timeoutMs);
+      let response;
+      let rawText;
+      try {
+        response = await fetchImpl(config.endpoint, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify(payload),
+          signal: attemptControl.signal
+        });
+        rawText = await response.text();
+      } catch (error) {
+        if (attemptControl.timedOut()) {
+          throw createVisionError(
+            `识图超时：模型或网络在 ${Math.round(timeoutMs / 1000)} 秒内没有完成响应。请检查网络后重试，或更换更快的视觉模型。`,
+            'VISION_TIMEOUT',
+            'VisionTimeoutError'
+          );
+        }
+        if ((signal && signal.aborted) || isVisionCancelled(error)) {
+          throw createVisionError('已取消识图', 'VISION_CANCELLED', 'VisionCancelledError');
+        }
+        throw createVisionError('请求没有发出去或响应中断：请检查网络、API 地址，或服务商是否允许浏览器跨域（CORS）调用。', 'VISION_NETWORK');
+      } finally {
+        attemptControl.cleanup();
       }
-      else if (response.status === 429) friendly += '（请求过于频繁或额度不足）';
-      throw new Error(friendly + (detail ? '：' + detail : ''));
+      data = null;
+      try {
+        data = rawText ? JSON.parse(rawText) : null;
+      } catch (error) {
+        data = null;
+      }
+      if (!response.ok) {
+        const detail = visionErrorDetailFromPayload(data, rawText);
+        if (isRetryableVisionStatus(response.status) && attempt < maxRetries) {
+          const waitMs = getVisionRetryDelayMs(response.headers, maxRetryAfterMs);
+          if (onRetry) onRetry({ attempt: attempt + 1, status: response.status, waitMs, phase: 'wait' });
+          try {
+            await waitImpl(waitMs, signal);
+          } catch (error) {
+            if ((signal && signal.aborted) || isVisionCancelled(error)) {
+              throw createVisionError('已取消识图', 'VISION_CANCELLED', 'VisionCancelledError');
+            }
+            throw error;
+          }
+          if (onRetry) onRetry({ attempt: attempt + 1, status: response.status, waitMs: 0, phase: 'start' });
+          continue;
+        }
+        throw createVisionError(buildVisionHttpError(response.status, detail, config, attempt > 0), 'VISION_HTTP_' + response.status);
+      }
+      if (!data) throw createVisionError('接口返回的内容不是有效 JSON，请检查 API 地址或稍后重试', 'VISION_BAD_RESPONSE');
+      break;
     }
-    if (!data) throw new Error('接口返回的内容不是有效 JSON');
-    const content = data.choices && data.choices[0] && data.choices[0].message
-      ? data.choices[0].message.content : null;
-    let answer = '';
-    if (typeof content === 'string') answer = content;
-    else if (Array.isArray(content)) {
-      answer = content.map(part => {
-        if (typeof part === 'string') return part;
-        if (part && typeof part.text === 'string') return part.text;
-        if (part && typeof part.content === 'string') return part.content;
-        return '';
-      }).join('');
-    } else if (typeof data.output_text === 'string') {
-      answer = data.output_text;
-    }
-    if (!String(answer).trim()) {
-      throw new Error('模型没有返回识别内容，请确认使用支持图片输入的视觉模型后重试');
-    }
-    return { answer: String(answer), elapsedMs: Date.now() - startedAt };
+    const parsed = parseVisionCompletionPayload(data);
+    return { ...parsed, elapsedMs: Date.now() - startedAt };
   }
 
   async function startVisionRecognition() {
-    if (visionState.loading) return;
+    if (visionState.loading || visionState.preparing) return;
     clearVisionError();
     if (!visionState.file || !visionState.prepared) {
       showVisionError('请先选择一张订单截图');
@@ -2853,20 +3831,45 @@
       if (/API Key/.test(configError) && !config.apiKey) $('aiKey').focus();
       return;
     }
+    if (!visionPrivacyNoticeAccepted) {
+      const accepted = window.confirm('识图会把订单截图发送给你选择的模型服务商，截图可能包含收货地址、手机号等隐私信息。请确认已在手机相册中裁掉敏感信息。\n\n继续开始识图？');
+      if (!accepted) return;
+      visionPrivacyNoticeAccepted = true;
+    }
     saveAiConfig(config);
     updateAiConfigState();
-    setVisionLoading(true);
+    const token = (visionState.requestToken || 0) + 1;
+    visionState.requestToken = token;
     const controller = new AbortController();
     visionState.abortController = controller;
+    const imageDataUrls = visionState.prepared.imageDataUrls;
+    setVisionLoading(true);
     try {
-      const response = await requestVisionCompletion(config, visionState.prepared.imageDataUrls, controller.signal);
+      const response = await requestVisionCompletion(config, imageDataUrls, controller.signal, {
+        onRetry: info => {
+          if (token !== visionState.requestToken || !visionState.loading) return;
+          if (info.phase === 'wait') {
+            const seconds = Math.ceil(info.waitMs / 1000);
+            $('visionLoadingText').textContent = info.waitMs > 0
+              ? `接口返回 ${info.status}，${seconds} 秒后自动重试（仅一次）…`
+              : `接口返回 ${info.status}，正在自动重试（仅一次）…`;
+          } else {
+            $('visionLoadingText').textContent = `正在重新请求模型（已重试 ${info.attempt} 次）…`;
+          }
+        }
+      });
+      if (token !== visionState.requestToken) return;
       const parsed = extractJsonObject(response.answer);
       visionState.parsedDraft = parsed;
       const normalized = normalizeVisionRecord(parsed);
-      const duplicate = getEffectiveRecords().some(record => record.id === normalized.record.id);
+      const records = getEffectiveRecords();
+      const duplicate = records.some(record => record.id === normalized.record.id);
+      const possibleDuplicates = duplicate ? [] : findPossibleDuplicateRecords(normalized.record, records);
       visionState.result = {
         ...normalized,
         duplicate,
+        possibleDuplicates,
+        duplicateAcknowledged: false,
         model: config.model,
         elapsedMs: response.elapsedMs
       };
@@ -2874,20 +3877,61 @@
       renderVisionResult(visionState.result);
       setVisionStep('result');
     } catch (error) {
-      if (error && error.name === 'AbortError') {
+      if (token !== visionState.requestToken) return;
+      if (isVisionCancelled(error)) {
         if (visionDialog.open) showVisionError('已取消识图');
       } else {
         const message = (error && error.message) || '识图失败，请稍后重试';
         showVisionError(message, visionState.parsedDraft);
-        if (/API Key|API 地址|模型|CORS|跨域/.test(message)) $('visionConfigDetails').open = true;
-        if (/模型名称|API 地址|CORS|跨域/.test(message)) $('visionAdvanced').open = true;
+        if (/API Key|API 地址|模型|CORS|跨域|接口返回/.test(message)) $('visionConfigDetails').open = true;
+        if (/模型名称|API 地址|CORS|跨域|模型不可用|模型名称\/接入点/.test(message)) $('visionAdvanced').open = true;
       }
     } finally {
       if (visionState.abortController === controller) {
         visionState.abortController = null;
-        setVisionLoading(false);
+        if (token === visionState.requestToken) setVisionLoading(false);
       }
     }
+  }
+
+  function describePossibleDuplicates(matches) {
+    if (!Array.isArray(matches) || !matches.length) return '';
+    const first = matches[0];
+    const parts = getDateParts(first.orderedAt);
+    const label = [first.brand, first.shop, first.item && first.item.name].filter(Boolean).join(' · ');
+    const time = parts ? `${parts.year}-${parts.month}-${parts.day} ${parts.hour}:${parts.minute}` : '';
+    const paid = first.totals && first.totals.paid != null ? first.totals.paid : (first.item && first.item.paidPrice);
+    const summary = [label, time, `¥${formatMoney(paid)}`].filter(Boolean).join(' · ');
+    return matches.length > 1
+      ? `本地账本里发现 ${matches.length} 条可能重复的记录，例如：${summary}。`
+      : `本地账本里已有相似记录：${summary}。`;
+  }
+
+  function updateVisionDuplicateNotice(result) {
+    const warn = $('visionDuplicateWarn');
+    if (!warn) return;
+    const matches = result && !result.duplicate && Array.isArray(result.possibleDuplicates) ? result.possibleDuplicates : [];
+    if (!matches.length) {
+      warn.hidden = true;
+      warn.textContent = '';
+      return;
+    }
+    warn.hidden = false;
+    warn.textContent = `可能重复：${describePossibleDuplicates(matches)}请核对品牌、门店、下单时间、品名和实付金额；如果确认不是同一单，请再次点击按钮确认入账。`;
+  }
+
+  function updateVisionConfirmButton(result) {
+    const button = $('visionConfirmBtn');
+    if (!button) return;
+    if (result.duplicate) {
+      button.disabled = true;
+      button.textContent = '已存在，无需入账';
+      return;
+    }
+    const hasPossible = Array.isArray(result.possibleDuplicates) && result.possibleDuplicates.length > 0;
+    button.disabled = false;
+    if (!hasPossible) button.textContent = '确认入账';
+    else button.textContent = result.duplicateAcknowledged ? '确认仍要入账' : '可能重复，仍要入账';
   }
 
   function renderVisionResult(result) {
@@ -2957,10 +4001,23 @@
       </details>
       ${result.simplified ? '<p class="vision-warn">费用明细不完整，已按总价与实付金额整理为简化记录，请核对后再入账。</p>' : ''}
       ${result.duplicate ? `<p class="vision-warn vision-warn-error">订单号 ${esc(record.id)} 已经在账本里，这张截图可能重复了，无需再次入账。</p>` : ''}
+      <p class="vision-warn vision-warn-error" id="visionDuplicateWarn" role="alert" hidden></p>
       <p class="vision-source">模型：${esc(result.model || '未记录')}${result.elapsedMs ? ` · 用时 ${(result.elapsedMs / 1000).toFixed(1)} 秒` : ''} · 识别结果尚未保存，确认后才会写入账本</p>`;
+    updateVisionDuplicateNotice(result);
+    updateVisionConfirmButton(result);
+    $('visionResultContent').querySelectorAll('#visionResultName, #visionResultOrderedAt').forEach(input => {
+      input.addEventListener('input', () => {
+        if (!visionState.result) return;
+        visionState.result.duplicateAcknowledged = false;
+        if (Array.isArray(visionState.result.possibleDuplicates) && visionState.result.possibleDuplicates.length) {
+          updateVisionConfirmButton(visionState.result);
+        }
+      });
+    });
   }
 
   function confirmVisionRecord() {
+    if (!ensureLocalWritable()) return;
     const result = visionState.result;
     if (!result || result.duplicate) return;
     const nameInput = $('visionResultName');
@@ -2980,11 +4037,27 @@
       showToast('识别结果校验未通过，请重新识别');
       return;
     }
-    if (getEffectiveRecords().some(record => record.id === result.record.id)) {
+    const existingRecords = getEffectiveRecords();
+    if (existingRecords.some(existing => existing.id === result.record.id)) {
+      result.duplicate = true;
+      result.possibleDuplicates = [];
+      result.duplicateAcknowledged = false;
+      updateVisionDuplicateNotice(result);
+      updateVisionConfirmButton(result);
       showToast('这张订单已经在账本里了');
-      $('visionConfirmBtn').disabled = true;
-      $('visionConfirmBtn').textContent = '已存在，无需入账';
       return;
+    }
+    const possibleDuplicates = findPossibleDuplicateRecords(record, existingRecords);
+    if (possibleDuplicates.length) {
+      result.possibleDuplicates = possibleDuplicates;
+      if (!result.duplicateAcknowledged) {
+        result.duplicateAcknowledged = true;
+        updateVisionDuplicateNotice(result);
+        updateVisionConfirmButton(result);
+        return;
+      }
+    } else {
+      result.possibleDuplicates = [];
     }
     localState.manualRecords.push(record);
     const saved = persistLocalState();
@@ -2998,33 +4071,7 @@
 
   function openEntryFormFromVisionDraft(draft) {
     if (!draft || typeof draft !== 'object') return;
-    const itemRaw = draft.item && typeof draft.item === 'object' ? draft.item : {};
-    const totalsRaw = draft.totals && typeof draft.totals === 'object' ? draft.totals : {};
-    let paid = parseMoneyLoose(totalsRaw.paid);
-    if (!paid) paid = parseMoneyLoose(itemRaw.paidPrice);
-    if (paid != null && toCents(paid) === 0) paid = null;
-    let original = parseMoneyLoose(totalsRaw.original);
-    if (!original) original = parseMoneyLoose(itemRaw.originalPrice);
-    if (original != null && toCents(original) === 0) original = null;
-    if (original != null && paid != null && toCents(original) < toCents(paid)) original = paid;
-    const orderedAt = normalizeVisionOrderedAt(draft.orderedAt);
-    const rawSpecs = Array.isArray(itemRaw.specs)
-      ? itemRaw.specs.map(spec => sanitizeText(spec, 40)).filter(Boolean)
-      : parseSpecs(itemRaw.specs);
-    const recordLike = {
-      item: {
-        name: sanitizeText(itemRaw.name, 40),
-        size: sanitizeText(itemRaw.size, 10) || '大杯',
-        temperature: normalizeTemperature(itemRaw.temperature) || '热',
-        specs: [...new Set(rawSpecs)].slice(0, 8),
-        paidPrice: paid != null ? paid : ''
-      },
-      brand: sanitizeText(draft.brand, 30),
-      shop: sanitizeText(draft.shop, 30),
-      orderedAt,
-      remark: sanitizeText(draft.remark, 140),
-      totals: { original: original != null ? original : (paid != null ? paid : '') }
-    };
+    const recordLike = createVisionDraftEntry(draft);
     visionState.parsedDraft = null;
     closeModal(visionDialog);
     window.setTimeout(() => {
@@ -3060,10 +4107,34 @@
     if (firstInput) firstInput.focus();
   }
 
+  let entryEditState = null;
+
+  function updateEntryAmountHint() {
+    const hint = $('fAmountHint');
+    if (!hint) return;
+    const existing = entryEditState && entryEditState.existingId
+      ? localState.manualRecords.find(record => record.id === entryEditState.existingId)
+      : null;
+    let message = '';
+    if (existing) {
+      const paidText = $('fPaid').value.trim();
+      const originalText = $('fOriginal').value.trim();
+      const paid = paidText === '' ? NaN : Number(paidText);
+      const original = originalText === '' ? paid : Number(originalText);
+      if (Number.isFinite(paid) && Number.isFinite(original)) {
+        message = getEntryAmountHint(existing, paid, original);
+      }
+    }
+    hint.textContent = message;
+    hint.hidden = !message;
+  }
+
   function openEntryForm(record = null) {
     entryForm.reset();
     clearFormErrors();
-    $('formRecordId').value = record ? record.id : '';
+    const editingId = record && record.id ? record.id : '';
+    entryEditState = editingId ? { existingId: editingId } : null;
+    $('formRecordId').value = editingId;
     $('entryDialogTitle').textContent = record ? '编辑这一杯' : '记一杯咖啡';
     $('entryFormSub').textContent = record
       ? '改好后保存，会更新本机保存的这条记录。'
@@ -3075,15 +4146,17 @@
       $('fBrand').value = record.brand === '自记咖啡' ? '' : record.brand;
       $('fShop').value = record.shop;
       $('fTime').value = toDateTimeInputValue(record.orderedAt);
-      $('fSize').value = record.item.size || '大杯';
+      $('fSize').value = record.item.size || '';
       $('fSpecs').value = record.item.specs.join('、');
-      $('fPaid').value = String(record.item.paidPrice);
-      $('fOriginal').value = String(record.totals.original);
+      const amountPrefill = getEntryAmountPrefill(record);
+      $('fPaid').value = amountPrefill.paid;
+      $('fOriginal').value = amountPrefill.original;
       $('fNote').value = record.remark;
       const radios = entryForm.querySelectorAll('input[name="temperature"]');
+      const currentTemperature = normalizeTemperature(record.item.temperature);
       let matched = false;
       radios.forEach(radio => {
-        radio.checked = radio.value === record.item.temperature;
+        radio.checked = radio.value === currentTemperature;
         if (radio.checked) matched = true;
       });
       if (!matched) radios[0].checked = true;
@@ -3094,6 +4167,7 @@
       if (firstRadio) firstRadio.checked = true;
     }
 
+    updateEntryAmountHint();
     openModal(entryDialog);
     const formScroller = entryDialog.querySelector('.entry-form');
     if (formScroller) formScroller.scrollTop = 0;
@@ -3108,6 +4182,7 @@
 
   function handleEntrySubmit(event) {
     event.preventDefault();
+    if (!ensureLocalWritable()) return;
     clearFormErrors();
     const formData = new FormData(entryForm);
     const values = {
@@ -3133,34 +4208,8 @@
     const existing = existingIndex >= 0 ? localState.manualRecords[existingIndex] : null;
     const paid = roundMoney(Number(values.paid));
     const original = values.original.trim() === '' ? paid : roundMoney(Number(values.original));
-    const discount = roundMoney(Math.max(0, original - paid));
-    const temperature = values.temperature;
-    const specs = parseSpecs(values.specs).filter(spec => spec !== temperature);
-
-    const record = {
-      id: existing ? existing.id : generateManualId(),
-      source: 'manual',
-      orderedAt: normalizeOrderedAt(values.orderedAt),
-      brand: values.brand.trim() || '自记咖啡',
-      shop: values.shop.trim(),
-      platform: '',
-      fulfillment: '',
-      status: '',
-      deliveryNote: '',
-      item: {
-        name: values.name.trim(),
-        size: values.size.trim(),
-        temperature,
-        specs,
-        quantity: 1,
-        originalPrice: original,
-        paidPrice: paid
-      },
-      fees: { packaging: 0, deliveryOriginal: 0, deliveryPaid: 0 },
-      discounts: { item: 0, delivery: 0, coupon: discount },
-      totals: { original, discount, paid },
-      remark: values.remark.trim()
-    };
+    const amountChangeKind = existing ? entryAmountChangeKind(existing, paid, original) : '';
+    const record = existing ? buildEditedRecord(existing, values) : createManualRecord(values);
 
     const recordErrors = validateRecord(record);
     if (recordErrors.length) {
@@ -3179,40 +4228,124 @@
     closeModal(entryDialog);
     renderAll();
     showToast(saved
-      ? (existing ? '已更新这一杯' : '已记下这一杯')
+      ? (existing
+          ? (amountChangeKind === 'simplify'
+              ? '已更新这一杯；金额已按简化方式重算，原费用明细已清零'
+              : (amountChangeKind === 'update' ? '已更新这一杯；金额已按新金额更新' : '已更新这一杯'))
+          : '已记下这一杯')
       : '已记下，但浏览器本地存储不可用，关闭页面后不会保留');
   }
 
-  /* ---------- 数据备份与导入 ---------- */
-  function exportBackup() {
-    const records = sortRecords(getEffectiveRecords(), 'asc');
-    if (!records.length) {
-      showToast('还没有可导出的记录');
-      return;
-    }
-    const payload = {
-      app: '一杯志',
-      version: 1,
-      exportedAt: new Date().toISOString(),
-      records
-    };
-    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' });
+  /* ---------- 数据备份、原始数据导出与导入 ---------- */
+  function downloadText(filename, text, type) {
+    const blob = new Blob([text], { type });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
-    const parts = getDateParts(new Date().toISOString());
     link.href = url;
-    link.download = `coffee-diary-backup-${parts ? parts.year + parts.month + parts.day : 'data'}.json`;
+    link.download = filename;
     document.body.appendChild(link);
     link.click();
     link.remove();
     window.setTimeout(() => URL.revokeObjectURL(url), 1500);
-    showToast(`已导出 ${records.length} 条记录的备份`);
+  }
+
+  function exportStamp() {
+    const parts = getDateParts(new Date().toISOString());
+    return parts ? parts.year + parts.month + parts.day : 'data';
+  }
+
+  function exportBackup() {
+    const records = sortRecords(getEffectiveRecords(), 'asc');
+    if (!records.length) {
+      showToast(loadIssue ? '暂无可导出的有效记录，请改用「导出原始数据」' : '还没有可导出的记录');
+      return;
+    }
+    const payload = {
+      app: '一杯志',
+      version: SCHEMA_VERSION,
+      schemaVersion: SCHEMA_VERSION,
+      exportedAt: new Date().toISOString(),
+      records
+    };
+    if (loadIssue) payload.recovery = 'valid-records-only';
+    downloadText(`coffee-diary-backup-${exportStamp()}.json`, JSON.stringify(payload, null, 2), 'application/json;charset=utf-8');
+    showToast(loadIssue
+      ? `已导出 ${records.length} 条有效记录；无法读取的数据请另行用「导出原始数据」保存`
+      : `已导出 ${records.length} 条记录的备份`);
+  }
+
+  function rawLocalText() {
+    if (loadIssue && typeof loadIssue.raw === 'string' && loadIssue.raw) return loadIssue.raw;
+    try {
+      return storage ? storage.getItem(STORAGE_KEY) || '' : '';
+    } catch (error) {
+      return '';
+    }
+  }
+
+  function exportRawLocal() {
+    const raw = rawLocalText();
+    if (!raw) {
+      showToast('本机没有可导出的原始数据');
+      return;
+    }
+    downloadText(`coffee-diary-raw-recovery-${exportStamp()}.txt`, raw, 'text/plain;charset=utf-8');
+    showToast('已导出原始数据（内容未做任何修改）');
+  }
+
+  function resetLocalData() {
+    if (!window.confirm('确认重置本机数据？\n当前浏览器里无法读取或已损坏的原始账本将被丢弃，未同步的改动也会丢失。\n建议先点「导出原始数据」保存备份。')) return;
+    if (!window.confirm('再次确认：重置后本机记录会清空，且无法恢复。继续重置吗？')) return;
+    if (storage) {
+      try {
+        storage.removeItem(STORAGE_KEY);
+      } catch (error) {
+        showToast('无法改写浏览器本地存储，重置未完成。请检查浏览器设置后重试。');
+        return;
+      }
+    }
+    loadIssue = null;
+    schemaUpgradePending = false;
+    localState = emptyLocalState();
+    syncState.conflict = null;
+    syncState.localClearConfirmed = false;
+    /* 重置只清本机。同步基线一并清掉：下次同步会把 GitHub 账本拉回本机，而不是把空本机当成删除。 */
+    syncState.baseline = null;
+    try {
+      if (storage) storage.removeItem(SYNC_STATE_KEY);
+    } catch (error) { /* 同步基线清不掉不阻塞重置 */ }
+    persistLocalState();
+    uiState.temp = 'all';
+    uiState.query = '';
+    searchInput.value = '';
+    $('syncConflict').hidden = true;
+    renderAll();
+    updateStorageBadge();
+    showToast(storageOK
+      ? '本机数据已重置。可导入备份，或打开 GitHub 同步从远端恢复。'
+      : '本机数据已重置（当前浏览器存储不可用）');
+  }
+
+  function backupVersionError(payload) {
+    if (Array.isArray(payload) || !payload || typeof payload !== 'object') return '';
+    for (const key of ['schemaVersion', 'version']) {
+      const value = payload[key];
+      if (value === undefined || value === null) continue;
+      if (typeof value !== 'number' || !Number.isInteger(value) || value < 1) {
+        return `备份文件的 ${key} 无效，无法导入。`;
+      }
+      if (value > SCHEMA_VERSION) {
+        return `备份文件来自更新版本（${key} ${value}），当前页面最高支持 ${SCHEMA_VERSION}，请更新页面后再导入。`;
+      }
+    }
+    return '';
   }
 
   async function handleImportFile(file) {
     if (!file) return;
+    if (!ensureLocalWritable()) return;
     if (file.size > 2 * 1024 * 1024) {
-      showToast('备份文件过大，无法导入');
+      showToast('备份文件过大（超过 2 MB），无法导入');
       return;
     }
     let payload;
@@ -3222,6 +4355,11 @@
       showToast('无法读取这个备份文件，请确认是 JSON 格式');
       return;
     }
+    const versionError = backupVersionError(payload);
+    if (versionError) {
+      showToast(versionError);
+      return;
+    }
     const incoming = Array.isArray(payload)
       ? payload
       : (payload && Array.isArray(payload.records) ? payload.records : null);
@@ -3229,31 +4367,64 @@
       showToast('备份文件里没有找到记录列表');
       return;
     }
+    if (incoming.length > MAX_IMPORT_RECORDS) {
+      showToast(`备份文件包含 ${incoming.length} 条记录，超过单次导入上限 ${MAX_IMPORT_RECORDS} 条，请拆分后再导入`);
+      return;
+    }
 
-    let imported = 0;
-    let skipped = 0;
+    /* 先整份校验并统计，不写入任何内容；同编号记录在确认前只标记为「覆盖」。 */
+    const existingIds = new Set(localState.manualRecords.map(record => record.id));
+    const seenIncoming = new Set();
+    const additions = [];
+    const replacements = [];
+    let invalidCount = 0;
+    let duplicateCount = 0;
     for (const raw of incoming) {
       if (!isValidRecord(raw)) {
-        skipped += 1;
+        invalidCount += 1;
         continue;
       }
       const record = normalizeRecord(raw, raw.source === 'ai' ? 'ai' : 'manual');
+      if (seenIncoming.has(record.id)) {
+        duplicateCount += 1;
+        continue;
+      }
+      seenIncoming.add(record.id);
+      if (existingIds.has(record.id)) replacements.push(record);
+      else additions.push(record);
+    }
+    const added = additions.length;
+    const overwritten = replacements.length;
+    const skipped = invalidCount + duplicateCount;
+    if (!added && !overwritten) {
+      showToast(`没有导入任何记录${skipped ? `（跳过 ${skipped} 条无效或重复数据）` : ''}`);
+      return;
+    }
+    if (overwritten > 0 || skipped > 0) {
+      const lines = [`导入预览：新增 ${added} 条，覆盖 ${overwritten} 条，跳过 ${skipped} 条（无效或文件内重复）。`];
+      if (overwritten > 0) lines.push('覆盖会用备份文件中的版本替换本机同编号记录。');
+      if (skipped > 0) lines.push('无效或文件内重复的记录会被跳过，不会写入。');
+      lines.push('是否继续导入？');
+      if (!window.confirm(lines.join('\n'))) {
+        showToast('已取消导入，本机记录没有改动');
+        return;
+      }
+    }
+
+    for (const record of replacements) {
       const index = localState.manualRecords.findIndex(item => item.id === record.id);
       if (index >= 0) localState.manualRecords[index] = record;
       else localState.manualRecords.push(record);
-      imported += 1;
     }
-
-    if (!imported) {
-      showToast(`没有导入任何记录${skipped ? `（跳过 ${skipped} 条无效数据）` : ''}`);
-      return;
+    for (const record of additions) {
+      if (!localState.manualRecords.some(item => item.id === record.id)) localState.manualRecords.push(record);
     }
     const saved = persistLocalState();
     uiState.temp = 'all';
     uiState.query = '';
     searchInput.value = '';
     renderAll();
-    showToast(`已合并 ${imported} 条记录${skipped ? `，跳过 ${skipped} 条无效数据` : ''}${saved ? '' : '；本地存储不可用，关闭页面后不会保留'}`);
+    showToast(`已导入：新增 ${added} 条，覆盖 ${overwritten} 条${skipped ? `，跳过 ${skipped} 条无效或重复数据` : ''}${saved ? '' : '；本地存储不可用，关闭页面后不会保留'}`);
   }
 
   /* ---------- GitHub 私有仓库同步 ---------- */
@@ -3306,66 +4477,165 @@
 
   function setSyncBusy(busy) {
     syncState.busy = busy;
-    for (const id of ['closeSyncDialog', 'syncSubmit', 'syncRepo', 'syncToken', 'syncKeepDevice', 'syncKeepGithub']) {
+    for (const id of ['closeSyncDialog', 'syncSubmit', 'syncRepo', 'syncToken', 'syncKeepDevice', 'syncKeepGithub', 'syncRemember', 'syncClearCreds']) {
       $(id).disabled = busy;
     }
     $('syncSubmit').textContent = busy ? '正在同步…' : '同步账本';
   }
 
-  function loadSyncConfig() {
-    if (!storage) return { repo: '', token: '' };
+  /* GitHub Token 默认只在内存（当前页面会话）里保留。
+     只有用户显式勾选「记住 Token」且仓库校验通过后，才把 Token 写进 localStorage；
+     仓库名不敏感，可以在校验通过后单独保存。 */
+  const syncConfig = { repo: '', token: '', remember: false, legacyTokenLoaded: false };
+
+  function readStoredSyncConfig() {
+    if (!storage) return null;
     try {
       const saved = JSON.parse(storage.getItem(SYNC_CONFIG_KEY));
-      if (!saved || typeof saved !== 'object') return { repo: '', token: '' };
-      return {
-        repo: typeof saved.repo === 'string' ? saved.repo : '',
-        token: typeof saved.token === 'string' ? saved.token : ''
-      };
+      return saved && typeof saved === 'object' && !Array.isArray(saved) ? saved : null;
     } catch (error) {
-      return { repo: '', token: '' };
+      return null;
     }
   }
 
-  function saveSyncConfig(repo, token) {
-    if (!storage) return;
+  function writeStoredSyncConfig(value) {
+    if (!storage) return false;
     try {
-      storage.setItem(SYNC_CONFIG_KEY, JSON.stringify({ repo, token }));
+      if (value) storage.setItem(SYNC_CONFIG_KEY, JSON.stringify(value));
+      else storage.removeItem(SYNC_CONFIG_KEY);
+      return true;
     } catch (error) {
-      /* 本地存储不可用时忽略，不阻塞同步。 */
+      return false;
     }
+  }
+
+  /* 从 localStorage 立即删除 Token（保留仓库名）。不触碰本次会话内存中的 Token。 */
+  function clearStoredSyncToken() {
+    const saved = readStoredSyncConfig();
+    if (!saved) return;
+    const hasSecret = Object.prototype.hasOwnProperty.call(saved, 'token') || saved.remember === true;
+    if (!hasSecret) return;
+    const repo = typeof saved.repo === 'string' ? saved.repo : '';
+    writeStoredSyncConfig(repo ? { repo } : null);
+  }
+
+  function saveSyncRepoOnly(repo) {
+    writeStoredSyncConfig(repo ? { repo } : null);
+  }
+
+  /* 启动时的旧版兼容：旧版曾无条件保存 {repo, token}。
+     读到没有 remember 标记的 Token 时，仅放入本次会话内存，并立刻从 localStorage 删除。 */
+  function initSyncConfig() {
+    syncConfig.repo = '';
+    syncConfig.token = '';
+    syncConfig.remember = false;
+    syncConfig.legacyTokenLoaded = false;
+    const saved = readStoredSyncConfig();
+    if (!saved) return;
+    const repo = typeof saved.repo === 'string' ? saved.repo : '';
+    const token = typeof saved.token === 'string' ? saved.token : '';
+    const remember = saved.remember === true;
+    syncConfig.repo = repo;
+    if (remember && token) {
+      syncConfig.token = token;
+      syncConfig.remember = true;
+      return;
+    }
+    if (token) {
+      syncConfig.token = token;
+      syncConfig.legacyTokenLoaded = true;
+      writeStoredSyncConfig(repo ? { repo } : null);
+    } else if (remember) {
+      writeStoredSyncConfig(repo ? { repo } : null);
+    }
+  }
+
+  /* 同步成功（或至少 GitHub 仓库/Token 校验通过）后调用。
+     未勾选「记住 Token」时只写仓库名，绝不把 Token 写进 localStorage。 */
+  function commitSyncConfig(repo, token, remember) {
+    syncConfig.repo = repo;
+    syncConfig.token = token;
+    syncConfig.remember = remember;
+    syncConfig.legacyTokenLoaded = false;
+    writeStoredSyncConfig(remember ? { repo, token, remember: true } : { repo });
   }
 
   function applySyncConfigToForm() {
-    const saved = loadSyncConfig();
-    if (saved.repo) $('syncRepo').value = saved.repo;
-    if (saved.token) $('syncToken').value = saved.token;
+    if (syncConfig.repo) $('syncRepo').value = syncConfig.repo;
+    if (syncConfig.token) $('syncToken').value = syncConfig.token;
+    $('syncRemember').checked = syncConfig.remember === true;
+  }
+
+  function disconnectSync() {
+    syncConfig.repo = '';
+    syncConfig.token = '';
+    syncConfig.remember = false;
+    syncConfig.legacyTokenLoaded = false;
+    if (storage) {
+      try {
+        storage.removeItem(SYNC_CONFIG_KEY);
+        storage.removeItem(SYNC_STATE_KEY);
+      } catch (error) { /* 清除失败不阻塞界面复位 */ }
+    }
+    syncState.baseline = null;
+    syncState.conflict = null;
+    syncState.localClearConfirmed = false;
+    $('syncRepo').value = '';
+    $('syncToken').value = '';
+    $('syncRemember').checked = false;
+    $('syncConflict').hidden = true;
+    setSyncStatus('已断开同步并清除此浏览器保存的 Token、仓库名与同步基线；本机记录仍保留。');
   }
 
   async function syncLedger(choice = null) {
     if (syncState.busy || !$('syncForm').reportValidity()) return;
     const repo = $('syncRepo').value.trim().toLowerCase();
     const token = $('syncToken').value.trim();
-    if (/^[a-z\d-]+\/[a-z\d_.-]+$/i.test(repo) && token.startsWith('github_pat_')) {
-      saveSyncConfig(repo, token);
-    }
+    const remember = $('syncRemember').checked === true;
     const baseline = storedSyncBaseline();
     const controller = new AbortController();
     const timeout = window.setTimeout(() => controller.abort(), 25000);
     setSyncBusy(true);
     setSyncStatus('正在检查私有仓库并比对记录…');
     $('syncConflict').hidden = true;
+    const clearConfirmed = syncState.localClearConfirmed === true;
     try {
       if (!window.CoffeeDiaryGitHub) throw new Error('同步组件未加载，请刷新页面后重试。');
-      const local = deviceSyncRecords(storageOK ? loadLocalState() : localState);
+      if (loadIssue) throw new Error('本机账本读取异常，已暂停同步以保护原始数据。请先导出原始数据，或确认重置本机数据后再同步。');
+      let currentState = localState;
+      if (storageOK) {
+        const read = readLocalState();
+        loadIssue = read.issue || null;
+        if (loadIssue) {
+          localState = read.state;
+          syncState.conflict = null;
+          renderAll();
+          updateStorageBadge();
+          throw new Error('本机账本读取异常，已暂停同步以保护原始数据。请先导出原始数据，或确认重置本机数据后再同步。');
+        }
+        currentState = read.state;
+        localState = currentState;
+      }
+      const local = deviceSyncRecords(currentState);
       const localVersion = JSON.stringify(local);
       const conflict = syncState.conflict;
       const resolution = choice && conflict && conflict.repo === repo && conflict.localVersion === localVersion
         ? { sha: conflict.sha, choice } : null;
       const result = await window.CoffeeDiaryGitHub.sync({
         repo, token, local, normalize: normalizeSyncRecords, resolution, signal: controller.signal,
-        base: baseline?.repo === repo ? baseline.records : []
+        base: baseline?.repo === repo ? baseline.records : [],
+        confirmEmptyDeletion: info => {
+          /* 额外护栏：本机为空却会清空非空远端时，必须显式确认（或本次确实是用户逐条删空后的首次同步）。 */
+          if (clearConfirmed) return true;
+          return window.confirm(`本机当前没有记录，继续同步会删除 GitHub 账本上的 ${info.remoteCount} 条记录，并清空远端账本。\n只有在你确实要清空 GitHub 账本时才继续。确定同步吗？`);
+        }
       });
+      if (result.cancelled) {
+        setSyncStatus('已取消同步，GitHub 账本没有改动。');
+        return;
+      }
       if (result.conflicts?.length) {
+        commitSyncConfig(repo, token, remember);
         syncState.conflict = { repo, sha: result.sha, localVersion };
         $('syncConflictText').textContent = `${result.conflicts.length} 条记录在两边都有更改，请为冲突项选一个版本。其他记录会照常合并。`;
         const list = $('syncConflictList');
@@ -3385,9 +4655,16 @@
         setSyncStatus('');
         return;
       }
-      const current = storageOK ? loadLocalState() : localState;
-      if (JSON.stringify(deviceSyncRecords(current)) !== localVersion) {
-        localState = current;
+      const current = storageOK ? readLocalState() : { state: localState, issue: null };
+      if (storageOK && current.issue) {
+        loadIssue = current.issue;
+        localState = current.state;
+        updateStorageBadge();
+        renderAll();
+        throw new Error('同步期间本机账本读取异常，已保留原始数据且未写回本机。请先导出原始数据或重置本机数据。');
+      }
+      if (JSON.stringify(deviceSyncRecords(current.state)) !== localVersion) {
+        localState = current.state;
         renderAll();
         throw new Error('此浏览器的记录在同步期间有更新，已保留本机更改。请再同步一次。');
       }
@@ -3399,6 +4676,7 @@
       const savedLocally = persistLocalState();
       syncState.conflict = null;
       syncState.baseline = { repo, records: result.records };
+      commitSyncConfig(repo, token, remember);
       if (savedLocally) {
         try {
           storage.setItem(SYNC_STATE_KEY, JSON.stringify(syncState.baseline));
@@ -3414,6 +4692,7 @@
       setSyncStatus(error.message || '同步失败，请重试。', true);
     } finally {
       window.clearTimeout(timeout);
+      syncState.localClearConfirmed = false;
       setSyncBusy(false);
     }
   }
@@ -3423,23 +4702,31 @@
     const button = event.target.closest('.chip');
     if (!button) return;
     uiState.temp = button.dataset.temp || 'all';
-    const records = getEffectiveRecords();
-    updateFiltersUI(records);
-    renderTimeline(sortRecords(records, 'desc'));
+    updateFiltersUI(getEffectiveRecords());
+    renderTimelineNow();
   });
 
   searchInput.addEventListener('input', () => {
     uiState.query = searchInput.value;
-    renderTimeline(sortRecords(getEffectiveRecords(), 'desc'));
+    cancelPendingSearch();
+    if (!uiState.query.trim()) {
+      /* 清空搜索立即恢复全部结果，不等防抖计时器。 */
+      renderTimelineNow();
+      return;
+    }
+    searchDebounceTimer = window.setTimeout(() => {
+      searchDebounceTimer = null;
+      renderTimelineNow();
+    }, SEARCH_DEBOUNCE_MS);
   });
 
   $('clearFilters').addEventListener('click', () => {
+    cancelPendingSearch();
     uiState.temp = 'all';
     uiState.query = '';
     searchInput.value = '';
-    const records = getEffectiveRecords();
-    updateFiltersUI(records);
-    renderTimeline(sortRecords(records, 'desc'));
+    updateFiltersUI(getEffectiveRecords());
+    renderTimelineNow();
   });
 
   timeline.addEventListener('click', event => {
@@ -3456,6 +4743,8 @@
   $('closeEntryDialog').addEventListener('click', closeEntryForm);
   $('cancelEntryBtn').addEventListener('click', closeEntryForm);
   entryForm.addEventListener('submit', handleEntrySubmit);
+  $('fPaid').addEventListener('input', updateEntryAmountHint);
+  $('fOriginal').addEventListener('input', updateEntryAmountHint);
 
   $('closeVisionDialog').addEventListener('click', closeVisionDialog);
   $('visionManualBtn').addEventListener('click', () => {
@@ -3463,6 +4752,7 @@
     openEntryForm();
   });
   $('visionRecognizeBtn').addEventListener('click', startVisionRecognition);
+  $('visionCancelBtn').addEventListener('click', cancelVisionRecognition);
   $('visionConfirmBtn').addEventListener('click', confirmVisionRecord);
   $('visionBackBtn').addEventListener('click', () => {
     clearVisionError();
@@ -3475,21 +4765,26 @@
   $('visionDropzone').addEventListener('click', () => $('visionFileInput').click());
   $('visionReplaceBtn').addEventListener('click', () => $('visionFileInput').click());
   $('visionRemoveBtn').addEventListener('click', () => {
+    if (visionState.loading) return;
     resetVisionUpload();
     $('visionDropzone').focus();
   });
   $('visionFileInput').addEventListener('change', () => {
     const file = $('visionFileInput').files && $('visionFileInput').files[0];
-    if (file) handleVisionFile(file);
     $('visionFileInput').value = '';
+    if (visionState.loading) {
+      showToast('正在识图，请先取消或等待完成后再更换图片');
+      return;
+    }
+    if (file) handleVisionFile(file);
   });
   $('visionDropzone').addEventListener('dragenter', event => {
     event.preventDefault();
-    if (!$('visionUploadStep').hidden) $('visionDropzone').classList.add('is-dragover');
+    if (!$('visionUploadStep').hidden && !visionState.loading) $('visionDropzone').classList.add('is-dragover');
   });
   $('visionDropzone').addEventListener('dragover', event => {
     event.preventDefault();
-    if (!$('visionUploadStep').hidden) $('visionDropzone').classList.add('is-dragover');
+    if (!$('visionUploadStep').hidden && !visionState.loading) $('visionDropzone').classList.add('is-dragover');
   });
   $('visionDropzone').addEventListener('dragleave', () => $('visionDropzone').classList.remove('is-dragover'));
   visionDialog.addEventListener('dragover', event => {
@@ -3499,17 +4794,25 @@
     if ($('visionUploadStep').hidden) return;
     event.preventDefault();
     $('visionDropzone').classList.remove('is-dragover');
+    if (visionState.loading) {
+      showToast('正在识图，请先取消或等待完成后再更换图片');
+      return;
+    }
     const file = event.dataTransfer && event.dataTransfer.files && event.dataTransfer.files[0];
     if (file) handleVisionFile(file);
   });
   visionDialog.addEventListener('paste', event => {
-    if ($('visionUploadStep').hidden || visionState.loading) return;
+    if ($('visionUploadStep').hidden) return;
     const items = event.clipboardData && event.clipboardData.items ? [...event.clipboardData.items] : [];
     const imageItem = items.find(item => item.type && item.type.startsWith('image/'));
     if (!imageItem) return;
+    event.preventDefault();
+    if (visionState.loading) {
+      showToast('正在识图，请先取消或等待完成后再更换图片');
+      return;
+    }
     const file = imageItem.getAsFile();
     if (!file) return;
-    event.preventDefault();
     handleVisionFile(file);
   });
   visionDialog.addEventListener('click', event => {
@@ -3523,6 +4826,7 @@
   $('aiProvider').addEventListener('change', () => {
     const provider = $('aiProvider').value;
     const preset = VISION_PRESETS[provider];
+    forgetSavedAiKey();
     clearAiKeyForEndpointChange();
     if (preset) {
       $('aiEndpoint').value = preset.endpoint;
@@ -3532,11 +4836,20 @@
     updateAiConfigState();
   });
   $('aiEndpoint').addEventListener('input', () => {
+    forgetSavedAiKey();
     clearAiKeyForEndpointChange();
     updateAiConfigState();
   });
   $('aiModel').addEventListener('input', updateAiConfigState);
   $('aiKey').addEventListener('input', updateAiConfigState);
+  $('aiRemember').addEventListener('change', () => {
+    if (!$('aiRemember').checked) {
+      const removed = forgetSavedAiKey();
+      clearAiKeyForEndpointChange();
+      if (removed) showToast('已取消记住，并清除本机保存的 API Key');
+    }
+    updateAiConfigState();
+  });
   $('aiKeyToggle').addEventListener('click', () => {
     const keyInput = $('aiKey');
     const show = keyInput.type === 'password';
@@ -3577,10 +4890,13 @@
     }
     const deleteButton = event.target.closest('[data-delete-record]');
     if (deleteButton) {
+      if (!ensureLocalWritable()) return;
       const record = localState.manualRecords.find(item => item.id === deleteButton.dataset.deleteRecord);
       if (!record) return;
       if (!window.confirm(`删除「${record.item.name}」这条记录？\n删除后无法恢复，建议先导出备份。`)) return;
       localState.manualRecords = localState.manualRecords.filter(item => item.id !== record.id);
+      /* 用户逐条删空是显式删除：随后首次同步清空远端时不再重复确认。任何新增/同步结束都会复位。 */
+      syncState.localClearConfirmed = localState.manualRecords.length === 0;
       const saved = persistLocalState();
       closeModal(orderDialog);
       renderAll();
@@ -3601,6 +4917,8 @@
   });
 
   $('exportBtn').addEventListener('click', exportBackup);
+  $('exportRawBtn').addEventListener('click', exportRawLocal);
+  $('resetLocalBtn').addEventListener('click', resetLocalData);
   $('importBtn').addEventListener('click', () => importFile.click());
   $('closeSyncDialog').addEventListener('click', () => closeModal(syncDialog));
   $('syncForm').addEventListener('submit', event => {
@@ -3611,10 +4929,29 @@
   $('syncKeepGithub').addEventListener('click', () => syncLedger('github'));
   $('syncRepo').addEventListener('input', () => {
     $('syncToken').value = '';
+    syncConfig.token = '';
+    syncConfig.legacyTokenLoaded = false;
+    syncConfig.repo = $('syncRepo').value.trim().toLowerCase();
+    clearStoredSyncToken();
+    saveSyncRepoOnly($('syncRepo').value.trim().toLowerCase());
     syncState.conflict = null;
     $('syncConflict').hidden = true;
     setSyncStatus('');
   });
+  $('syncToken').addEventListener('input', () => {
+    const saved = readStoredSyncConfig();
+    const value = $('syncToken').value.trim();
+    if (saved && typeof saved.token === 'string' && saved.token !== value) clearStoredSyncToken();
+    if (syncConfig.legacyTokenLoaded && value !== syncConfig.token) syncConfig.legacyTokenLoaded = false;
+    syncConfig.token = value;
+  });
+  $('syncRemember').addEventListener('change', () => {
+    syncConfig.remember = $('syncRemember').checked === true;
+    if (!$('syncRemember').checked) {
+      clearStoredSyncToken();
+    }
+  });
+  $('syncClearCreds').addEventListener('click', disconnectSync);
   syncDialog.addEventListener('cancel', event => {
     if (syncState.busy) event.preventDefault();
   });
@@ -3625,6 +4962,25 @@
     const file = importFile.files && importFile.files[0];
     await handleImportFile(file);
     importFile.value = '';
+  });
+
+  /* 多标签页：其他标签页改动/清空本机账本时重新读取并刷新。本页自己的写入不会触发本页的 storage 事件。 */
+  window.addEventListener('storage', event => {
+    if (event.storageArea && storage && event.storageArea !== storage) return;
+    if (event.key !== STORAGE_KEY && event.key !== null) return;
+    const result = readLocalState();
+    loadIssue = result.issue || null;
+    schemaUpgradePending = !!(result.needsUpgrade && !result.issue);
+    localState = result.state;
+    syncState.conflict = null;
+    syncState.localClearConfirmed = false;
+    $('syncConflict').hidden = true;
+    if (!loadIssue) migrateLegacySeedRecords();
+    renderAll();
+    updateStorageBadge();
+    showToast(loadIssue
+      ? '其他标签页改动了本机账本，但读取异常；已暂停保存与同步并保留原始数据'
+      : '已载入其他标签页的本机账本改动');
   });
 
   /* ---------- 初始化 ---------- */
@@ -3639,11 +4995,14 @@
 
   updateStorageBadge();
   applyAiConfigToForm(loadAiConfig());
+  initSyncConfig();
   applySyncConfigToForm();
   $('openSyncBtn').addEventListener('click', () => {
     if (!$('syncRepo').value) {
-      const saved = loadSyncConfig();
-      $('syncRepo').value = saved.repo || storedSyncBaseline()?.repo || '';
+      $('syncRepo').value = syncConfig.repo || storedSyncBaseline()?.repo || '';
+    }
+    if (syncConfig.legacyTokenLoaded) {
+      setSyncStatus('旧版曾把 Token 自动保存在浏览器里。现已从 localStorage 移除，只在本次页面会话中保留；如需下次自动填入，请勾选「在此浏览器记住 Token」并在同步成功后重新保存。');
     }
     openModal(syncDialog);
   });
@@ -3653,17 +5012,40 @@
   window.CoffeeDiary = Object.freeze({
     storageKey: STORAGE_KEY,
     aiConfigKey: AI_CONFIG_KEY,
+    syncConfigKey: SYNC_CONFIG_KEY,
+    syncStateKey: SYNC_STATE_KEY,
+    schemaVersion: SCHEMA_VERSION,
     visionPresets: VISION_PRESETS,
     seedRecords: COFFEE_RECORDS,
     getRecords: getEffectiveRecords,
+    getLoadIssue: () => loadIssue ? { ...loadIssue, raw: undefined } : null,
+    getSyncConfig: () => ({ ...syncConfig }),
+    normalizeRecord,
     calcSummary,
     calcTags,
     validateRecord,
     isValidRecord,
+    createManualRecord,
+    buildEditedRecord,
+    entryAmountChangeKind,
+    getEntryAmountHint,
+    getEntryAmountPrefill,
+    createVisionDraftEntry,
     normalizeVisionRecord,
     extractJsonObject,
+    parseVisionCompletionPayload,
+    buildVisionHttpError,
+    parseRetryAfterMs,
+    isVisionCancelled,
+    isVisionTimeout,
+    getOrderFingerprint,
+    orderFingerprintKey,
+    fingerprintsMayMatch,
+    findPossibleDuplicateRecords,
     parseMoneyLoose,
     recordMatches,
+    getTemperatureCounts,
+    searchDebounceMs: SEARCH_DEBOUNCE_MS,
     parseSpecs,
     formatMoney,
     getDateParts,
