@@ -499,19 +499,20 @@ export function buildClinkLink(profile, baseWithoutHash) {
 
 /**
  * 从 location.hash 中取出 token；不是 #cup= 开头返回 ''。
- * 容忍 token 后面跟着 & 其它片段，也会尝试处理一次 URL 百分号解码。
+ * 先按第一个 & 或 # 截断，再做一次百分号解码并再次截断：
+ * 这样 `<token>%26foo`、`<token>&foo=1`、`<token>#journal` 都能取回干净的 token，
+ * 解码失败时保留原文交由 decodeClinkToken 给出友好错误。
  */
 export function extractClinkToken(hash) {
   const text = typeof hash === 'string' ? hash : '';
   if (!text.startsWith(CLINK_HASH_PREFIX)) return '';
-  let token = text.slice(CLINK_HASH_PREFIX.length);
-  const amp = token.indexOf('&');
-  if (amp !== -1) token = token.slice(0, amp);
-  if (!token) return '';
-  try {
-    token = decodeURIComponent(token);
-  } catch (error) {
-    return token;
+  let token = text.slice(CLINK_HASH_PREFIX.length).split(/[&#]/)[0];
+  if (token.includes('%')) {
+    try {
+      token = decodeURIComponent(token).split(/[&#]/)[0];
+    } catch (error) {
+      /* 解码失败保留原文，由 decodeClinkToken 的字符白名单兜底。 */
+    }
   }
   return token;
 }

@@ -36,10 +36,63 @@ export function pad3(value) {
   return String(value).padStart(3, '0');
 }
 
+/* 严格带时区 ISO 时间格式：YYYY-MM-DDTHH:mm[:ss[.sss]](Z|±HH:mm)。
+   兼容历史小写 t / z（先规范化再校验）；不接受无时区字符串，也不交给 new Date(string) 按引擎/本地时区猜测。 */
+const STRICT_ISO_ZONE_RE = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2})(?:\.(\d{1,3}))?)?(Z|[+-]\d{2}:\d{2})$/;
+
+/* 跨引擎一致的纯解析：Date / 有限时间戳 / 严格带时区 ISO 字符串 → Date（无效一律 null）。
+   内部用 UTC 分量构造并回读核对公历月/日/时/分/秒，拦截 2026-02-30、04-31、24:00、闰秒 60 等滚日差异。 */
+export function parseIsoTimestamp(value) {
+  if (value instanceof Date || Object.prototype.toString.call(value) === '[object Date]') {
+    const time = value.getTime();
+    return Number.isFinite(time) ? new Date(time) : null;
+  }
+  if (typeof value === 'number') {
+    if (!Number.isFinite(value)) return null;
+    const date = new Date(value);
+    return Number.isFinite(date.getTime()) ? date : null;
+  }
+  if (typeof value !== 'string' || !value) return null;
+  const text = value.replace(/t/g, 'T').replace(/z/g, 'Z');
+  const match = STRICT_ISO_ZONE_RE.exec(text);
+  if (!match) return null;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const hour = Number(match[4]);
+  const minute = Number(match[5]);
+  const second = match[6] === undefined ? 0 : Number(match[6]);
+  const ms = match[7] === undefined ? 0 : Number((match[7] + '00').slice(0, 3));
+  if (month < 1 || month > 12 || day < 1 || day > 31 || hour > 23 || minute > 59 || second > 59) return null;
+
+  const zone = match[8];
+  let offsetMinutes = 0;
+  if (zone !== 'Z') {
+    const oh = Number(zone.slice(1, 3));
+    const om = Number(zone.slice(4, 6));
+    if (oh > 23 || om > 59) return null;
+    offsetMinutes = (zone[0] === '+' ? 1 : -1) * (oh * 60 + om);
+  }
+
+  const localAsUtc = new Date(0);
+  localAsUtc.setUTCFullYear(year, month - 1, day);
+  localAsUtc.setUTCHours(hour, minute, second, ms);
+  if (localAsUtc.getUTCFullYear() !== year
+    || localAsUtc.getUTCMonth() !== month - 1
+    || localAsUtc.getUTCDate() !== day
+    || localAsUtc.getUTCHours() !== hour
+    || localAsUtc.getUTCMinutes() !== minute
+    || localAsUtc.getUTCSeconds() !== second) {
+    return null;
+  }
+  const date = new Date(localAsUtc.getTime() - offsetMinutes * 60000);
+  return Number.isFinite(date.getTime()) ? date : null;
+}
+
 /* 按北京时间拆出日期时间；year/month/day/hour/minute 都是两位字符串，无效输入返回 null。 */
 export function getDateParts(iso) {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return null;
+  const date = parseIsoTimestamp(iso);
+  if (!date) return null;
   const parts = {};
   for (const part of dateTimePartsFormatter.formatToParts(date)) {
     if (part.type !== 'literal') parts[part.type] = part.value;
@@ -65,7 +118,9 @@ export function getTodayDateKey(now = new Date()) {
 export function sortRecords(records, direction = 'desc') {
   const sign = direction === 'asc' ? 1 : -1;
   return [...records].sort((a, b) => {
-    const diff = new Date(a.orderedAt).getTime() - new Date(b.orderedAt).getTime();
+    const ta = parseIsoTimestamp(a && a.orderedAt);
+    const tb = parseIsoTimestamp(b && b.orderedAt);
+    const diff = (ta ? ta.getTime() : 0) - (tb ? tb.getTime() : 0);
     if (diff !== 0) return diff * sign;
     return String(a.id).localeCompare(String(b.id)) * sign;
   });
@@ -120,13 +175,19 @@ export function sanitizeOrderId(value) {
 }
 
 export function parseMoneyLoose(value) {
-  if (typeof value === 'number') return Number.isFinite(value) ? Math.abs(roundMoney(value)) : null;
+  if (typeof value === 'number') return Number.isFinite(value) && value >= 0 ? roundMoney(value) : null;
   if (value == null) return null;
-  const cleaned = String(value)
-    .replace(/[¥￥,，\s元]/g, '')
+  let cleaned = String(value)
+    .replace(/[¥￥\s元]/g, '')
     .replace(/[−–—]/g, '-')
-    .replace(/[^\d.-]/g, '');
-  if (cleaned === '' || cleaned === '-' || cleaned === '.') return null;
+    .trim();
+  if (/[,，]/.test(cleaned)) {
+    cleaned = cleaned.replace(/，/g, ',');
+    if (!/^-?\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?$/.test(cleaned)) return null;
+    cleaned = cleaned.replace(/,/g, '');
+  }
+  /* 只接受单个严格金额 token，绝不把多个数字片段（如 "20元(券后12)"）拼接成一个数。 */
+  if (!/^-?\d+(?:\.\d{1,2})?$/.test(cleaned)) return null;
   const num = Number(cleaned);
   return Number.isFinite(num) ? Math.abs(roundMoney(num)) : null;
 }

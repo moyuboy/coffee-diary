@@ -1,5 +1,5 @@
 /**
- * 杯印月历 · 视图
+ * 月历 · 视图（「白页墨字 · 一枚朱印」）
  *
  * 用法：
  *   const calendar = createCalendarView({
@@ -7,12 +7,10 @@
  *     onSelectDay: (dateKey) => { ... },        // 点击有杯印的日期；是否取消选中由 app 决定
  *     now: () => new Date()                      // 可注入时钟，默认系统时间
  *   });
- *   calendar.render(records, selectedDayKey);    // 账本变化或选中日变化后调用
+ *   calendar.render(records, selectedDayKey);    // 账本变化后全量重绘本视图
+ *   calendar.setSelectedDay(dateKey);            // 仅切换选中环 / aria-pressed / 提示文字（不重建 innerHTML）
  *   calendar.goToCurrentMonth();                 // 回到北京时间本月
  *   calendar.destroy();                          // 解绑事件并移除自己的卡片
- *
- * 视图只负责展示：当前展示年月由视图自己管理；is-selected 只读取 render 传入的 selectedDayKey，
- * 点击日期只调用 onSelectDay(dateKey)，不自行改动选中状态，也不触发全页渲染。
  */
 import {
   buildMonthCalendar,
@@ -21,14 +19,10 @@ import {
   shiftMonth,
   WEEKDAY_HEADERS
 } from '../domain/calendar.js';
-import { formatMoney } from '../domain/format.js';
-import { esc } from './dom.js';
+import { esc, formatMoney, getDateKey, toCents } from '../domain/format.js';
 
-const CHEVRON_LEFT = '<svg class="cal-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M10 3.2 5.2 8l4.8 4.8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-const CHEVRON_RIGHT = '<svg class="cal-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="m6 3.2 4.8 4.8L6 12.8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-const RESET_ICON = '<svg class="cal-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M13.2 6.4A5.4 5.4 0 1 0 13 9.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M13.2 2.8v3.7H9.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-const BACK_ICON = '<svg class="cal-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M13 8H3.4M7.2 3.8 3 8l4.2 4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-const CUP_STAMP_ICON = '<svg class="cal-cup-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5.6 9.4h10.2v4.8a4.4 4.4 0 0 1-4.4 4.4H10a4.4 4.4 0 0 1-4.4-4.4V9.4Z" fill="currentColor"/><path d="M15.8 10.7h1.3a2.7 2.7 0 0 1 0 5.4h-1.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M8.6 6.6c-.8-1 .8-1.7 0-2.9M11.8 6.6c-.8-1 .8-1.7 0-2.9" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" opacity=".72"/><path d="M4.6 20.4h12.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
+const CHEVRON_LEFT = '<svg class="cal-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M10 3.2 5.2 8l4.8 4.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const CHEVRON_RIGHT = '<svg class="cal-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="m6 3.2 4.8 4.8L6 12.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
 let instanceSeq = 0;
 
@@ -39,13 +33,17 @@ function formatCups(cups) {
   return Number.isInteger(num) ? String(num) : String(Math.round(num * 100) / 100);
 }
 
-/** 日期的无障碍描述：日期、星期、杯数、实付（动态部分调用方仍需 esc）。 */
+function monthKeyOf(year, month) {
+  return `${String(year).padStart(4, '0')}-${String(month).padStart(2, '0')}`;
+}
+
+/** 日期的无障碍描述：日期、星期、杯数、实付。 */
 function buildDayAriaLabel(cell, isToday) {
-  const todayNote = isToday ? '（今天）' : '';
+  const todayNote = isToday ? '，今天' : '';
   return `${cell.year}年${cell.month}月${cell.day}日 ${cell.weekday}${todayNote}，${formatCups(cell.cups)} 杯，实付 ¥${formatMoney(cell.paid)}`;
 }
 
-/** 单日格子：有记录 → button（可筛选）；无记录 → 不可聚焦的 span（对读屏隐藏，信息由按钮承担）。 */
+/** 单日格子：有记录 → button（可筛选，正圆印章）；无记录 → 安静数字。 */
 function renderDayCell(cell, todayKey, selectedDayKey) {
   if (!cell) return '<span class="cal-day cal-day-pad" aria-hidden="true"></span>';
   const isToday = cell.dateKey === todayKey;
@@ -58,29 +56,37 @@ function renderDayCell(cell, todayKey, selectedDayKey) {
   }
 
   const isSelected = cell.dateKey === selectedDayKey;
-  // 点亮但 cups 不足 1 的异常记录按最浅一级呈现，避免出现无样式的空白格。
   const level = cell.level >= 1 ? Math.min(cell.level, 3) : 1;
   const classes = ['cal-day', 'cal-day-lit', `cal-level-${level}`];
   if (isToday) classes.push('is-today');
   if (isSelected) classes.push('is-selected');
   const ariaLabel = buildDayAriaLabel(cell, isToday);
-  return `<button type="button" class="${classes.join(' ')}" data-date-key="${esc(cell.dateKey)}" aria-pressed="${isSelected ? 'true' : 'false'}" aria-label="${esc(ariaLabel)}">${dayNumber}<span class="cal-stamp" aria-hidden="true">${CUP_STAMP_ICON}<span class="cal-count">×${esc(formatCups(cell.cups))}</span></span></button>`;
+  return `<button type="button" class="${classes.join(' ')}" data-date-key="${esc(cell.dateKey)}" aria-pressed="${isSelected ? 'true' : 'false'}" aria-label="${esc(ariaLabel)}">${dayNumber}</button>`;
 }
 
-function renderEmptyState(monthLabel, latestMonth, viewYear, viewMonth) {
+function buildTipText(selectedCell, fallbackKey) {
+  if (selectedCell) {
+    return `已选 ${selectedCell.month}月${selectedCell.day}日 · 再点一次取消`;
+  }
+  if (fallbackKey && /^\d{4}-\d{2}-\d{2}$/.test(fallbackKey)) {
+    const [, m, d] = fallbackKey.split('-').map(Number);
+    return `已选 ${m}月${d}日 · 再点一次取消`;
+  }
+  return '点有杯印的日子筛选';
+}
+
+function renderEmptyState(latestMonth, viewYear, viewMonth) {
   const latestExists = !!latestMonth;
   const latestIsSameMonth = latestExists && latestMonth.year === viewYear && latestMonth.month === viewMonth;
   const latestLabel = latestExists
     ? (latestMonth.label || `${latestMonth.year}年${latestMonth.month}月`)
     : '';
   const jumpMarkup = latestExists && !latestIsSameMonth
-    ? `<button type="button" class="cal-empty-action" data-action="latest-month">${BACK_ICON}<span>回到最近有记录月份</span><span class="cal-empty-month">${esc(latestLabel)}</span></button>`
+    ? `<button type="button" class="cal-empty-action" data-action="latest-month">回到最近有记录月份（${esc(latestLabel)}）</button>`
     : '';
   return `
     <div class="cal-empty">
-      <span class="cal-empty-mark" aria-hidden="true">${CUP_STAMP_ICON}</span>
-      <p class="cal-empty-title">这个月还没盖章，去记第一杯</p>
-      <p class="cal-empty-hint">挑一杯喜欢的咖啡记下来，让第一枚杯印落在这里。</p>
+      <p class="cal-empty-title">本月还没有记录</p>
       ${jumpMarkup}
     </div>`;
 }
@@ -100,54 +106,35 @@ function buildMarkup(view) {
     `<div class="cal-week">${week.map(cell => renderDayCell(cell, todayKey, selectedDayKey)).join('')}</div>`
   )).join('');
 
-  const tipMarkup = selectedCell
-    ? `已选 ${esc(selectedCell.month)}月${esc(selectedCell.day)}日 · 再点一次取消筛选`
-    : '点有杯印的日子，只看那天';
+  const tipMarkup = esc(buildTipText(selectedCell, ''));
   const tipClass = selectedCell ? 'cal-tip is-active' : 'cal-tip';
 
   return `
 <section class="cal-card" data-cal-root="${uid}" aria-labelledby="cal-title-${uid}">
-  <span class="cal-tape" aria-hidden="true"></span>
-  <header class="cal-masthead">
-    <div class="cal-masthead-copy">
-      <p class="cal-kicker"><span class="cal-kicker-mark" aria-hidden="true"></span>每月一页 · 杯印手账</p>
-      <h2 class="cal-title" id="cal-title-${uid}">杯印月历</h2>
-    </div>
-    <div class="cal-seal" aria-hidden="true">
-      <span class="cal-seal-top">CUP STAMP</span>
-      <strong class="cal-seal-word">杯印</strong>
-      <span class="cal-seal-bottom">MONTHLY</span>
+  <header class="cal-head">
+    <h2 class="cal-title" id="cal-title-${uid}">月历</h2>
+    <div class="cal-summary">
+      <p class="cal-summary-line">本月点亮 ${esc(formatCups(summary.litDays))} 天 · ${esc(formatCups(summary.cups))} 杯 · ¥${esc(formatMoney(summary.paid))}</p>
     </div>
   </header>
-  <p class="cal-subtitle">每一枚小杯印，都是认真喝过的证据。</p>
-
-  <div class="cal-summary" role="status" aria-live="polite" aria-atomic="true">
-    <span class="cal-summary-label">本月小结<small>Monthly note</small></span>
-    <p class="cal-summary-line">点亮 <b>${esc(formatCups(summary.litDays))}</b> 天 <i aria-hidden="true">·</i> <b>${esc(formatCups(summary.cups))}</b> 杯 <i aria-hidden="true">·</i> <span class="cal-yen">¥</span><b>${esc(formatMoney(summary.paid))}</b></p>
-  </div>
 
   <div class="cal-toolbar">
-    <button type="button" class="cal-nav-btn cal-nav-prev" data-action="prev-month" aria-label="上一月">${CHEVRON_LEFT}<span>上一月</span></button>
+    <button type="button" class="cal-nav-btn cal-nav-prev" data-action="prev-month" aria-label="上一月">${CHEVRON_LEFT}</button>
     <div class="cal-month-wrap">
-      <h3 class="cal-month" id="cal-month-${uid}" aria-live="polite" aria-atomic="true">${monthLabel}</h3>
-      <button type="button" class="cal-jump" data-action="current-month">${RESET_ICON}<span>回本月</span></button>
+      <h3 class="cal-month" id="cal-month-${uid}">${monthLabel}</h3>
+      <button type="button" class="cal-jump" data-action="current-month">回本月</button>
     </div>
-    <button type="button" class="cal-nav-btn cal-nav-next" data-action="next-month" aria-label="下一月"><span>下一月</span>${CHEVRON_RIGHT}</button>
+    <button type="button" class="cal-nav-btn cal-nav-next" data-action="next-month" aria-label="下一月">${CHEVRON_RIGHT}</button>
   </div>
 
-  <div class="cal-grid" role="group" aria-label="${monthLabel}杯印日历，每周从周一开始">
+  <div class="cal-grid" role="group" aria-label="${monthLabel}月历，每周从周一开始">
     <div class="cal-weekdays">${weekdayMarkup}</div>
     <div class="cal-weeks">${weeksMarkup}</div>
   </div>
-  ${isEmpty ? renderEmptyState(month.label, latestMonth, month.year, month.month) : ''}
+  ${isEmpty ? renderEmptyState(latestMonth, month.year, month.month) : ''}
   <footer class="cal-foot">
-    <div class="cal-legend">
-      <span class="cal-legend-title">杯印深浅</span>
-      <span class="cal-legend-item"><i class="cal-swatch cal-swatch-1" aria-hidden="true"></i>1 杯</span>
-      <span class="cal-legend-item"><i class="cal-swatch cal-swatch-2" aria-hidden="true"></i>2 杯</span>
-      <span class="cal-legend-item"><i class="cal-swatch cal-swatch-3" aria-hidden="true"></i>3 杯+</span>
-    </div>
-    <p class="${tipClass}" aria-live="polite">${tipMarkup}</p>
+    <p class="cal-legend">浅色 1 杯 · 中色 2 杯 · 深色 3 杯以上</p>
+    <p class="${tipClass}" aria-live="polite" aria-atomic="true">${tipMarkup}</p>
   </footer>
 </section>`;
 }
@@ -192,6 +179,17 @@ export function createCalendarView({ mount, onSelectDay, now = () => new Date() 
     destroyed: false
   };
 
+  /* 最近有记录月份的轻量缓存：records 数组引用未变时不重复扫描全账本。 */
+  let cachedLatestSource = null;
+  let cachedLatestMonth = null;
+  function latestRecordMonthCached() {
+    if (state.records !== cachedLatestSource) {
+      cachedLatestSource = state.records;
+      cachedLatestMonth = getLatestRecordMonth(state.records);
+    }
+    return cachedLatestMonth;
+  }
+
   function captureFocus() {
     const active = typeof document !== 'undefined' ? document.activeElement : null;
     if (!active || !active.dataset || typeof mount.contains !== 'function' || !mount.contains(active)) return null;
@@ -205,7 +203,6 @@ export function createCalendarView({ mount, onSelectDay, now = () => new Date() 
     let target = null;
     if (focusInfo.type === 'action') {
       target = Array.from(mount.querySelectorAll('[data-action]')).find(el => el.dataset.action === focusInfo.action) || null;
-      // “回到最近有记录月份”按钮在离开空月后会消失，把焦点交给仍在的“上一月”。
       if (!target && focusInfo.action === 'latest-month') {
         target = Array.from(mount.querySelectorAll('[data-action]')).find(el => el.dataset.action === 'prev-month') || null;
       }
@@ -223,10 +220,14 @@ export function createCalendarView({ mount, onSelectDay, now = () => new Date() 
 
   function paint() {
     if (state.destroyed) return;
+    /* 切月 / 回本月时，若已选日期不在当前查看月份内，清空内部选中键，避免跨月残留 is-selected。 */
+    if (state.selectedDayKey && state.selectedDayKey.slice(0, 7) !== monthKeyOf(state.year, state.month)) {
+      state.selectedDayKey = '';
+    }
     const focusInfo = captureFocus();
     const today = currentParts();
     const month = buildMonthCalendar(state.records, state.year, state.month);
-    const latestMonth = getLatestRecordMonth(state.records);
+    const latestMonth = latestRecordMonthCached();
     mount.innerHTML = buildMarkup({
       uid,
       month,
@@ -256,15 +257,68 @@ export function createCalendarView({ mount, onSelectDay, now = () => new Date() 
   }
 
   /**
-   * 渲染账本与选中状态。
-   * @param {Array} [records=[]] 完整账本（建议始终传未按日期筛选的全量记录，杯印才不会随筛选消失）
-   * @param {string} [selectedDayKey=''] 当前选中的北京时间日期键（YYYY-MM-DD），用于 is-selected / aria-pressed
+   * 渲染账本与选中状态（全量重建本视图 innerHTML）。
    */
   function render(records = [], selectedDayKey = '') {
     if (state.destroyed) return;
     state.records = Array.isArray(records) ? records : [];
-    state.selectedDayKey = typeof selectedDayKey === 'string' ? selectedDayKey : '';
+    state.selectedDayKey = typeof selectedDayKey === 'string' ? selectedDayKey.trim() : '';
     paint();
+  }
+
+  /**
+   * 仅更新选中态：只切换已渲染格子的 .is-selected、aria-pressed 与底部提示文字，不重建 innerHTML。
+   * @param {string} [selectedDayKey='']
+   */
+  function setSelectedDay(selectedDayKey = '') {
+    if (state.destroyed) return;
+    const key = typeof selectedDayKey === 'string' ? selectedDayKey.trim() : '';
+    state.selectedDayKey = key;
+
+    const buttons = mount.querySelectorAll('.cal-day[data-date-key]');
+    for (const el of buttons) {
+      const isSelected = Boolean(key) && el.dataset.dateKey === key;
+      el.classList.toggle('is-selected', isSelected);
+      el.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
+    }
+
+    const tipEl = mount.querySelector('.cal-tip');
+    if (tipEl) {
+      let text = '点有杯印的日子筛选';
+      let active = false;
+      if (key) {
+        const month = buildMonthCalendar(state.records, state.year, state.month);
+        const selectedCell = month.days.find(cell => cell.lit && cell.dateKey === key) || null;
+        if (selectedCell) {
+          text = buildTipText(selectedCell, '');
+          active = true;
+        } else {
+          /* 若 key 不在当前月矩阵，尝试从全账本汇总当日杯数与实付。 */
+          let cups = 0;
+          let paidCents = 0;
+          let found = false;
+          for (const record of state.records) {
+            if (!record || typeof record !== 'object') continue;
+            const recKey = getDateKey(record.orderedAt);
+            if (recKey !== key) continue;
+            found = true;
+            const q = Number(record.item && record.item.quantity);
+            if (Number.isFinite(q) && q > 0) cups += q;
+            const c = toCents(record.totals && record.totals.paid);
+            if (Number.isFinite(c)) paidCents += c;
+          }
+          if (found) {
+            text = buildTipText({ month: Number(key.slice(5, 7)), day: Number(key.slice(8, 10)), cups, paid: paidCents / 100 }, '');
+            active = true;
+          } else {
+            text = buildTipText(null, key);
+            active = Boolean(text && text.startsWith('已选'));
+          }
+        }
+      }
+      tipEl.textContent = text;
+      tipEl.classList.toggle('is-active', active);
+    }
   }
 
   /** 当前展示年月（副本）。 */
@@ -294,7 +348,7 @@ export function createCalendarView({ mount, onSelectDay, now = () => new Date() 
       } else if (action === 'current-month') {
         goToCurrentMonth();
       } else if (action === 'latest-month') {
-        const latest = getLatestRecordMonth(state.records);
+        const latest = latestRecordMonthCached();
         if (latest) {
           state.year = latest.year;
           state.month = latest.month;
@@ -319,6 +373,7 @@ export function createCalendarView({ mount, onSelectDay, now = () => new Date() 
 
   return {
     render,
+    setSelectedDay,
     goToCurrentMonth,
     goToMonth,
     getViewMonth,

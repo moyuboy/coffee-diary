@@ -90,20 +90,49 @@ export function saveAiConfig(config, storage) {
 export function forgetSavedAiKey(storage) {
   const target = resolveStorage(storage);
   if (!target) return false;
+  let parsed = null;
   try {
     const raw = target.getItem(AI_CONFIG_KEY);
     if (!raw) return false;
-    const parsed = JSON.parse(raw);
-    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return false;
-    const hadKey = Object.prototype.hasOwnProperty.call(parsed, 'apiKey');
-    if (!hadKey && parsed.rememberKey === false) return false;
-    delete parsed.apiKey;
-    parsed.rememberKey = false;
-    target.setItem(AI_CONFIG_KEY, JSON.stringify(parsed));
-    return hadKey;
+    parsed = JSON.parse(raw);
   } catch (error) {
+    /* JSON 损坏时也尽力 removeItem，避免残留。 */
+    try { target.removeItem(AI_CONFIG_KEY); } catch (removeError) { /* 忽略 */ }
     return false;
   }
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return false;
+  const hadKey = Object.prototype.hasOwnProperty.call(parsed, 'apiKey');
+  if (parsed.rememberKey !== true && !hadKey) return false;
+
+  /* 先直接 removeItem（配额满 setItem 抛错时 removeItem 往往仍能成功），
+     再 best-effort 写回不含 apiKey 的配置；setItem 失败也不会让 Key 复活。 */
+  let removed = true;
+  try {
+    target.removeItem(AI_CONFIG_KEY);
+  } catch (error) {
+    removed = false;
+  }
+  const clean = {
+    provider: typeof parsed.provider === 'string' ? parsed.provider : 'openrouter',
+    endpoint: typeof parsed.endpoint === 'string' ? parsed.endpoint : '',
+    model: typeof parsed.model === 'string' ? parsed.model : '',
+    rememberKey: false
+  };
+  try {
+    target.setItem(AI_CONFIG_KEY, JSON.stringify(clean));
+  } catch (error) { /* setItem 失败也没关系：removeItem 已经把 Key 删了 */ }
+
+  if (!removed) {
+    /* removeItem 抛错（如 SecurityError）时复核存储里是否仍有 Key，如实返回是否清干净。 */
+    try {
+      const rawAfter = target.getItem(AI_CONFIG_KEY);
+      if (rawAfter) {
+        const after = JSON.parse(rawAfter);
+        if (after && (Object.prototype.hasOwnProperty.call(after, 'apiKey') || after.rememberKey === true)) return false;
+      }
+    } catch (error) { return false; }
+  }
+  return hadKey;
 }
 
 /* 允许使用明文 http 的本机回环主机（WHATWG URL 的 hostname：IPv6 带方括号、已转小写）。 */
@@ -162,6 +191,129 @@ export function getVisionImageType(file) {
   return VISION_IMAGE_EXTENSIONS[extension] || '';
 }
 
+export const MAX_IMAGE_PIXELS = 40000000;
+export const MAX_IMAGE_SIDE = 32768;
+export const VISION_RESPONSE_MAX_BYTES = 4 * 1024 * 1024;
+
+function assertImageDimensionsAllowed(width, height) {
+  if (!width || !height || width <= 0 || height <= 0) return;
+  if (width > MAX_IMAGE_SIDE || height > MAX_IMAGE_SIDE || width * height > MAX_IMAGE_PIXELS) {
+    throw createVisionImageError('图片像素过大，请先裁剪或压缩后再上传');
+  }
+}
+
+/* 只读取文件前 64KB 解析 PNG / JPEG / WebP 头部宽高（不解码全图，防小体积解压炸弹）。
+   解析不出时返回 null（由调用方在 Image 解码后再兜底检查 naturalWidth×naturalHeight）。 */
+export async function readImageDimensionsHeader(file) {
+  if (!file || typeof file.slice !== 'function') return null;
+  let buffer;
+  try {
+    buffer = await file.slice(0, 65536).arrayBuffer();
+  } catch (error) {
+    return null;
+  }
+  const bytes = new Uint8Array(buffer);
+  if (bytes.length < 4) return null;
+  const view = new DataView(buffer);
+  const ascii = (start, len) => {
+    let out = '';
+    for (let i = 0; i < len && start + i < bytes.length; i += 1) out += String.fromCharCode(bytes[start + i]);
+    return out;
+  };
+  try {
+    /* PNG：89 50 4E 47 签名 + IHDR，偏移 16 大端 width / 20 大端 height */
+    if (bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4E && bytes[3] === 0x47
+      && bytes.length >= 24 && ascii(12, 4) === 'IHDR') {
+      return { width: view.getUint32(16, false), height: view.getUint32(20, false) };
+    }
+    /* JPEG：FF D8 后遍历 marker 找 SOF 段（跳过 C4/C8/CC 非 SOF） */
+    if (bytes[0] === 0xFF && bytes[1] === 0xD8) {
+      const sofMarkers = new Set([0xC0, 0xC1, 0xC2, 0xC3, 0xC5, 0xC6, 0xC7, 0xC9, 0xCA, 0xCB, 0xCD, 0xCE, 0xCF]);
+      let offset = 2;
+      while (offset + 3 < bytes.length) {
+        if (bytes[offset] !== 0xFF) { offset += 1; continue; }
+        while (offset < bytes.length && bytes[offset] === 0xFF) offset += 1;
+        if (offset >= bytes.length) break;
+        const marker = bytes[offset];
+        offset += 1;
+        if (marker === 0xD8 || (marker >= 0xD0 && marker <= 0xD7) || marker === 0x01) continue;
+        if (marker === 0xD9 || marker === 0xDA) break;
+        if (offset + 2 > bytes.length) break;
+        const segmentLength = view.getUint16(offset, false);
+        if (segmentLength < 2) break;
+        if (sofMarkers.has(marker) && offset + 7 <= bytes.length) {
+          const height = view.getUint16(offset + 3, false);
+          const width = view.getUint16(offset + 5, false);
+          return { width, height };
+        }
+        offset += segmentLength;
+      }
+      return null;
+    }
+    /* WebP：RIFF....WEBP，再按 VP8X / VP8 / VP8L 子块解析 */
+    if (ascii(0, 4) === 'RIFF' && ascii(8, 4) === 'WEBP' && bytes.length >= 30) {
+      const chunkType = ascii(12, 4);
+      if (chunkType === 'VP8X') {
+        const width = 1 + bytes[24] + (bytes[25] << 8) + (bytes[26] << 16);
+        const height = 1 + bytes[27] + (bytes[28] << 8) + (bytes[29] << 16);
+        return { width, height };
+      }
+      if (chunkType === 'VP8 ' && bytes[23] === 0x9D && bytes[24] === 0x01 && bytes[25] === 0x2A) {
+        return { width: view.getUint16(26, true) & 0x3FFF, height: view.getUint16(28, true) & 0x3FFF };
+      }
+      if (chunkType === 'VP8L' && bytes[20] === 0x2F) {
+        const bits = view.getUint32(21, true);
+        return { width: (bits & 0x3FFF) + 1, height: ((bits >>> 14) & 0x3FFF) + 1 };
+      }
+    }
+  } catch (error) {
+    return null;
+  }
+  return null;
+}
+
+/* 带 4MB 字节上限地读取响应体：优先 content-length 预检 + body.getReader() 流式累计；
+   极简 mock 无 getReader 时回退 response.text() 后按长度兜底。 */
+async function readVisionResponseText(response) {
+  const contentLength = response && response.headers && typeof response.headers.get === 'function'
+    ? Number(response.headers.get('content-length'))
+    : NaN;
+  if (Number.isFinite(contentLength) && contentLength > VISION_RESPONSE_MAX_BYTES) {
+    if (response.body && typeof response.body.cancel === 'function') {
+      try { await response.body.cancel(); } catch (error) { /* 忽略取消失败 */ }
+    }
+    throw createVisionError('模型返回内容过大，已停止读取', 'VISION_BAD_RESPONSE');
+  }
+  if (response.body && typeof response.body.getReader === 'function') {
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder('utf-8');
+    let totalBytes = 0;
+    let text = '';
+    try {
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        const chunk = value instanceof Uint8Array ? value : new Uint8Array(value || 0);
+        totalBytes += chunk.byteLength;
+        if (totalBytes > VISION_RESPONSE_MAX_BYTES) {
+          try { await reader.cancel(); } catch (error) { /* 忽略 cancel 失败 */ }
+          throw createVisionError('模型返回内容过大，已停止读取', 'VISION_BAD_RESPONSE');
+        }
+        text += decoder.decode(chunk, { stream: true });
+      }
+      text += decoder.decode();
+      return text;
+    } finally {
+      try { reader.releaseLock(); } catch (error) { /* 已释放 */ }
+    }
+  }
+  const text = await response.text();
+  if (text && text.length > 4500000) {
+    throw createVisionError('模型返回内容过大，已停止读取', 'VISION_BAD_RESPONSE');
+  }
+  return text;
+}
+
 function loadImageElement(url) {
   return new Promise((resolve, reject) => {
     const image = new Image();
@@ -204,6 +356,9 @@ export async function prepareImagePayload(file) {
   if (Number(file.size) > VISION_IMAGE_MAX_BYTES) {
     throw createVisionImageError('图片超过 15 MB，请压缩或裁剪后再上传');
   }
+  /* 全量解码前先读头部尺寸拦截像素炸弹（如 30000×30000 纯色 PNG）。 */
+  const header = await readImageDimensionsHeader(file);
+  if (header) assertImageDimensionsAllowed(header.width, header.height);
   let objectUrl = '';
   try {
     objectUrl = URL.createObjectURL(file);
@@ -211,6 +366,7 @@ export async function prepareImagePayload(file) {
     const originalWidth = image.naturalWidth || image.width;
     const originalHeight = image.naturalHeight || image.height;
     if (!originalWidth || !originalHeight) throw createVisionImageError('图片尺寸无效，请换一张 PNG / JPG / WebP 图片');
+    assertImageDimensionsAllowed(originalWidth, originalHeight);
     const maxSide = 2048;
     const scale = Math.min(1, maxSide / Math.max(originalWidth, originalHeight));
     const width = Math.max(1, Math.round(originalWidth * scale));
@@ -263,7 +419,7 @@ function timersOf(timers) {
   };
 }
 
-/* 可取消的等待：用于 429/5xx 重试前等待 Retry-After（或默认延迟）。取消时抛 VISION_CANCELLED。 */
+/* 可取消的等待：用于 429/502/503/504 重试前等待 Retry-After（或默认延迟）。取消时抛 VISION_CANCELLED。 */
 export function waitForVisionRetry(ms, signal, timers = {}) {
   const { setTimeout: setT, clearTimeout: clearT } = timersOf(timers);
   return new Promise((resolve, reject) => {
@@ -335,9 +491,18 @@ function resolveRetryDelay(option, info) {
   return VISION_RETRY_DEFAULT_DELAY_MS;
 }
 
+function createIdempotencyKey() {
+  try {
+    const cryptoObj = typeof globalThis !== 'undefined' ? globalThis.crypto : null;
+    if (cryptoObj && typeof cryptoObj.randomUUID === 'function') return cryptoObj.randomUUID();
+  } catch (error) { /* 回退随机串 */ }
+  return 'vision-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 12);
+}
+
 /* 请求 OpenAI 兼容的 chat/completions 识图接口。
    - 单次尝试（含读取响应体）最长 timeoutMs（默认 75s），与用户取消 signal 区分；
-   - 429/5xx 最多重试一次（VISION_MAX_RETRIES），Retry-After 支持秒数/HTTP 日期并封顶 30s；
+   - 仅 429/502/503/504 最多重试一次（VISION_MAX_RETRIES，500 不重试避免重复计费），带同一 Idempotency-Key；
+     Retry-After 支持秒数/HTTP 日期并封顶 30s；redirect:'error' 禁止跨源重定向转发截图，credentials:'omit'；
    - 返回 { answer, finishReason, refusal, reasoning, elapsedMs }，失败抛 VisionError。
    可注入 options.fetchImpl / options.fetch、options.setTimeout / options.clearTimeout、
    options.retryDelay、options.waitForRetry、options.onRetry、options.timeoutMs、options.maxRetries、
@@ -345,6 +510,8 @@ function resolveRetryDelay(option, info) {
 export async function requestVisionCompletion(config, imageDataUrls, signal, options = {}) {
   const headers = { 'Content-Type': 'application/json' };
   if (config.apiKey) headers.Authorization = 'Bearer ' + config.apiKey;
+  /* 整次 requestVisionCompletion（含其内部重试）共用同一个 Idempotency-Key，供网关幂等去重。 */
+  headers['Idempotency-Key'] = createIdempotencyKey();
   const images = Array.isArray(imageDataUrls) ? imageDataUrls : [];
   const prompt = images.length > 1
     ? VISION_USER_PROMPT + '\n这些图片是同一张订单截图从上往下截取的连续片段，相邻片段有重叠。请合并识别，重叠的内容只计算一次。'
@@ -393,9 +560,20 @@ export async function requestVisionCompletion(config, imageDataUrls, signal, opt
         method: 'POST',
         headers,
         body: JSON.stringify(payload),
+        redirect: 'error',
+        credentials: 'omit',
         signal: attemptControl.signal
       });
-      rawText = await response.text();
+      try {
+        rawText = await readVisionResponseText(response);
+      } catch (bodyError) {
+        if (!response.ok && bodyError && bodyError.code === 'VISION_BAD_RESPONSE') {
+          /* HTTP 错误响应体超大时只丢弃 detail，保留状态码的重试与报错分类。 */
+          rawText = '';
+        } else {
+          throw bodyError;
+        }
+      }
     } catch (error) {
       if (attemptControl.timedOut()) {
         throw createVisionError(
@@ -407,6 +585,7 @@ export async function requestVisionCompletion(config, imageDataUrls, signal, opt
       if ((signal && signal.aborted) || isVisionCancelled(error)) {
         throw createVisionError('已取消识图', 'VISION_CANCELLED', 'VisionCancelledError');
       }
+      if (error && error.code === 'VISION_BAD_RESPONSE') throw error;
       throw createVisionError('请求没有发出去或响应中断：请检查网络、API 地址，或服务商是否允许浏览器跨域（CORS）调用。', 'VISION_NETWORK');
     } finally {
       attemptControl.cleanup();

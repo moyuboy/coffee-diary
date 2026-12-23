@@ -73,7 +73,9 @@ export const SYNC_MESSAGES = Object.freeze({
   syncing: '正在同步…',
   submit: '同步账本',
   cancelled: '已取消同步，GitHub 账本没有改动。',
-  disconnected: '已断开同步并清除此浏览器保存的 Token、仓库名与同步基线；本机记录仍保留。',
+  disconnected: '已断开同步，并清除此浏览器保存的 Token 和仓库名；本机记录与同步基线保留，下次填入 Token 可继续同步。',
+  disconnectConfirm: '断开只会清除此浏览器保存的 Token 和仓库名，本机账本和同步记录保留，下次重新填入 Token 可继续同步。确定断开吗？',
+  disconnectFailed: '未能清除浏览器中保存的 Token（浏览器拒绝写入或删除），请检查浏览器隐私设置或在浏览器设置中清除此网站数据。',
   readOnly: '本机账本读取异常，已暂停同步以保护原始数据。请先导出原始数据，或确认重置本机数据后再同步。',
   missingService: '同步组件未加载，请刷新页面后重试。',
   concurrent: '此浏览器的记录在同步期间有更新，已保留本机更改。请再同步一次。',
@@ -747,11 +749,31 @@ export function createDataPanel(options = {}) {
 
   function disconnectSync() {
     if (state.busy) return safeGetConfig();
+    /* 二次确认；用户取消则什么都不做（不修改内存配置、不清表单、不清基线）。 */
+    if (!askConfirm(SYNC_MESSAGES.disconnectConfirm)) {
+      return safeGetConfig();
+    }
     let config;
     try {
-      config = typeof syncService.disconnect === 'function' ? syncService.disconnect() : safeGetConfig();
+      config = typeof syncService.disconnect === 'function'
+        ? syncService.disconnect({ keepBaseline: true })
+        : safeGetConfig();
     } catch (error) {
       config = safeGetConfig();
+    }
+    let credentialsRemaining = false;
+    try {
+      if (typeof syncService.hasStoredCredentials === 'function') {
+        credentialsRemaining = syncService.hasStoredCredentials() === true;
+      }
+    } catch (error) {
+      credentialsRemaining = true;
+    }
+    if (!credentialsRemaining) {
+      try {
+        const after = safeGetConfig();
+        if (after && after.token) credentialsRemaining = true;
+      } catch (error) { /* 忽略 */ }
     }
     state.conflict = null;
     state.localClearConfirmed = false;
@@ -762,8 +784,13 @@ export function createDataPanel(options = {}) {
     if (tokenInput) tokenInput.value = '';
     const rememberInput = byId('syncRemember');
     if (rememberInput) rememberInput.checked = false;
+    if (credentialsRemaining) {
+      setSyncStatus(SYNC_MESSAGES.disconnectFailed, true);
+      toast(SYNC_MESSAGES.disconnectFailed);
+      return { ...(config || {}), credentialsCleared: false };
+    }
     setSyncStatus(SYNC_MESSAGES.disconnected);
-    return config || {};
+    return { ...(config || {}), credentialsCleared: true };
   }
 
   /* ---------- 同步执行 ---------- */
@@ -793,7 +820,8 @@ export function createDataPanel(options = {}) {
     const repo = formRepo || String(config.repo || '').trim().toLowerCase();
     const formToken = tokenInput ? String(tokenInput.value == null ? '' : tokenInput.value).trim() : '';
     const token = formToken || String(config.token || '').trim();
-    const remember = (rememberInput && rememberInput.checked === true) || config.remember === true;
+    /* 复选框存在时以其 checked 为准（用户取消勾选即为 false），避免旧 config.remember=true 被 OR 回 true。 */
+    const remember = rememberInput ? rememberInput.checked === true : config.remember === true;
 
     let saveFailure = null;
     let saveCalled = false;
@@ -805,12 +833,15 @@ export function createDataPanel(options = {}) {
       saveCalled = true;
       saveFailure = null;
       try {
-        if (store.storageOK !== false && typeof store.load === 'function') store.load();
+        const hasBackend = typeof store.hasStorage === 'boolean'
+          ? store.hasStorage
+          : (store.storage !== undefined ? !!store.storage : true);
+        if (hasBackend && typeof store.load === 'function') store.load();
         if (isReadOnlyNow()) {
           saveFailure = { reason: 'issue' };
           return false;
         }
-        if (store.storageOK !== false) {
+        if (hasBackend) {
           let currentVersion;
           try {
             currentVersion = JSON.stringify(normalizeSyncRecords(store.getRecords()));
@@ -825,11 +856,19 @@ export function createDataPanel(options = {}) {
         }
         const result = store.replaceState(records);
         if (!result || !result.ok) {
-          saveFailure = { reason: result && result.readOnly ? 'readonly' : 'failed', result: result || null };
+          saveFailure = {
+            reason: result && result.readOnly ? 'readonly' : 'failed',
+            message: (result && result.error) || SYNC_MESSAGES.localSaveFailed,
+            result: result || null
+          };
           return false;
         }
         if (!result.saved) {
-          saveFailure = { reason: 'unsaved', result };
+          saveFailure = {
+            reason: 'unsaved',
+            message: (result && result.error) || SYNC_MESSAGES.localSaveFailed,
+            result
+          };
           return false;
         }
         return true;
@@ -851,7 +890,10 @@ export function createDataPanel(options = {}) {
         updateDataStatus();
         throw new Error(SYNC_MESSAGES.readOnly);
       }
-      if (store.storageOK !== false && typeof store.load === 'function') store.load();
+      const hasBackendBefore = typeof store.hasStorage === 'boolean'
+        ? store.hasStorage
+        : (store.storage !== undefined ? !!store.storage : true);
+      if (hasBackendBefore && typeof store.load === 'function') store.load();
       if (isReadOnlyNow()) {
         state.conflict = null;
         clearConflict();
@@ -914,8 +956,12 @@ export function createDataPanel(options = {}) {
         } else if (reason === 'issue') {
           message = SYNC_MESSAGES.issueDuringSync;
           failed = true;
+        } else if (saveFailure && saveFailure.message) {
+          message = saveFailure.message;
+          failed = true;
         } else {
           message = SYNC_MESSAGES.localSaveFailed;
+          failed = true;
         }
       } else if (!baselineSaved) {
         message = SYNC_MESSAGES.baselineFailed;
@@ -946,7 +992,8 @@ export function createDataPanel(options = {}) {
   /* ---------- 多标签页与其他入口的本地变更 ---------- */
 
   /* window 'storage' 事件入口：交给 store.handleStorageEvent 判断并重新读取；
-     已处理时重置冲突/删空确认、刷新数据状态与整页，并给旧版一致的 toast。返回 store 的处理结果。 */
+     已处理（changed !== false）时重置冲突/删空确认、刷新数据状态与整页，并给旧版一致的 toast；
+     内容与当前一致（changed === false）时跳过重绘与 toast，仍返回 handled:true。 */
   function handleStorageEvent(event) {
     if (!event || typeof store.handleStorageEvent !== 'function') return { handled: false };
     let result;
@@ -956,6 +1003,7 @@ export function createDataPanel(options = {}) {
       return { handled: false };
     }
     if (!result || !result.handled) return { handled: false };
+    if (result.changed === false) return result;
     state.conflict = null;
     state.localClearConfirmed = false;
     clearConflict();

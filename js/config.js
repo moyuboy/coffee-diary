@@ -54,7 +54,7 @@ export const PROVIDER_HELP = {
     note: '使用 OpenRouter Key 调用免费模型。',
     key: 'https://openrouter.ai/settings/keys',
     usage: ['查 OpenRouter 额度', 'https://openrouter.ai/settings/credits'],
-    hint: '免费模型会轮换。如果当前模型不可用，可填写 openrouter/free，或检查 OpenRouter 的隐私设置是否允许免费模型。'
+    hint: '免费模型会轮换。如果当前模型不可用，可改为备用免费模型或 openrouter/free。'
   },
   qwen: {
     note: '默认地址使用北京地域的按量计费 Key。',
@@ -63,7 +63,7 @@ export const PROVIDER_HELP = {
     hint: '套餐 Key 需配合订阅控制台显示的专属地址和支持图片的模型。'
   },
   zhipu: {
-    note: '智谱官方地址在此网页需经网关转发。',
+    note: '智谱官方接口可能限制浏览器跨域直连；若报 CORS 错误，请改用 OpenRouter 或自建网关。',
     key: 'https://open.bigmodel.cn/usercenter/apikeys'
   },
   openai: { key: 'https://platform.openai.com/api-keys' },

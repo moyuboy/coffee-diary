@@ -2,11 +2,21 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
-<meta name="theme-color" content="#F3EBDD">
+<meta name="theme-color" content="#F5F4F1">
 <title>一杯志 · 我的咖啡手账</title>
 <meta name="description" content="一杯志：把每天喝过的咖啡、口味和花费记成一本小账。">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='32' fill='%232A1A12'/%3E%3Cpath d='M18 27h22v10a8 8 0 0 1-8 8h-6a8 8 0 0 1-8-8V27Z' fill='%23F6EDDF'/%3E%3Cpath d='M40 29h3a5 5 0 0 1 0 10h-3' fill='none' stroke='%23F6EDDF' stroke-width='3'/%3E%3Cpath d='M24 17c0-2 2-3 2-5M31 17c0-2 2-3 2-5' fill='none' stroke='%23F0A66B' stroke-width='2.5' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="modulepreload" href="./js/domain/records.js">
+<link rel="modulepreload" href="./js/domain/vision-record.js">
+<link rel="modulepreload" href="./js/domain/calendar.js">
+<link rel="modulepreload" href="./js/domain/achievements.js">
+<link rel="modulepreload" href="./js/domain/clink.js">
+<link rel="modulepreload" href="./js/domain/appearance.js">
+<link rel="modulepreload" href="./js/services/backup.js">
+<link rel="modulepreload" href="./js/services/preferences.js">
+<link rel="modulepreload" href="./js/services/vision.js">
 <link rel="stylesheet" href="./styles/app.css">
 <link rel="stylesheet" href="./styles/features/calendar.css">
 <link rel="stylesheet" href="./styles/features/achievements.css">
@@ -43,23 +53,22 @@
       </span>
       <span class="brand-text">
         <strong>一杯志</strong>
-        <small>MY COFFEE LEDGER</small>
       </span>
     </a>
     <nav class="site-nav" aria-label="主导航">
       <a href="#top">首页</a>
       <a href="#journal">记录</a>
-      <a href="#calendarMount">月历</a>
-      <a href="#achievementsMount">印章</a>
+      <a href="#cupCalendarSection">月历</a>
+      <a href="#sealSection">印章</a>
       <a href="#myData">我的</a>
     </nav>
     <div class="header-tools">
       <span class="header-date" id="headerDate">—</span>
-      <button class="add-btn add-btn-primary" id="visionBtn" type="button" aria-label="导入订单图片，识图入账">
+      <button class="add-btn" id="visionBtn" type="button" aria-label="导入订单图片，识图入账">
         <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="3" stroke="currentColor" stroke-width="1.7"/><circle cx="8.3" cy="9.5" r="1.5" fill="currentColor"/><path d="M4 17l4.8-4.8 3.8 3.8 2.9-2.9L20 17.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        导入图片
+        <span class="add-btn-label">导入图片</span>
       </button>
-      <button class="add-btn" id="addRecordBtn" type="button" aria-label="手动记一杯">
+      <button class="add-btn add-btn-primary" id="addRecordBtn" type="button" aria-label="手动记一杯">
         <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
         <span class="add-btn-text">记一杯</span>
       </button>
@@ -68,74 +77,43 @@
 </header>
 
 <main class="page">
-  <section class="hero" aria-labelledby="heroTitle">
-    <div class="hero-copy">
-      <p class="eyebrow">
-        <span class="eyebrow-dot" aria-hidden="true"></span>
-        咖啡因生活档案
-        <span class="eyebrow-vol">VOL. 01</span>
-      </p>
-      <h1 id="heroTitle">把每一天，<br><em>喝成一本账。<svg class="scribble" viewBox="0 0 300 18" preserveAspectRatio="none" aria-hidden="true"><path d="M5 11 C 68 3 155 17 295 7" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/></svg></em></h1>
-      <p class="hero-lede">每一杯咖啡，都是一天醒来的证据。这里收好小票上的品牌、口味与花费，也收好那些没写进小票的日常。</p>
-      <div class="hero-actions">
-        <button class="cta" id="heroVisionBtn" type="button">
-          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="3" stroke="currentColor" stroke-width="1.7"/><circle cx="8.3" cy="9.5" r="1.5" fill="currentColor"/><path d="M4 17l4.8-4.8 3.8 3.8 2.9-2.9L20 17.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          <span>导入订单图片</span>
-        </button>
-        <a class="cta cta-secondary" href="#journal">
-          <span>翻看记录</span>
-          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        </a>
-        <dl class="hero-numbers">
-          <div><dt>已入账</dt><dd><span id="heroCups">0</span><small>杯</small></dd></div>
-          <div><dt>累计实付</dt><dd><small>¥</small><span id="heroPaid">0.00</span></dd></div>
-        </dl>
-      </div>
+  <section class="ledger-head" aria-labelledby="pageTitle">
+    <div class="ledger-head-top">
+      <h1 id="pageTitle">咖啡手账</h1>
+      <p class="ledger-date-note" id="headerDate">—</p>
     </div>
-    <div class="hero-visual" id="heroVisual" aria-label="最新一杯咖啡"></div>
-  </section>
-
-  <section class="stats-band" aria-label="咖啡账本概览">
-    <div class="stat">
-      <span class="stat-label">入账杯数</span>
-      <div class="stat-value"><strong id="statCups">00</strong><small>杯</small></div>
+    <dl class="ledger-stats" aria-label="账本概览">
+      <div class="ledger-stat"><dt>累计杯数</dt><dd><span id="statCups">0</span> 杯</dd></div>
+      <div class="ledger-stat"><dt>累计实付</dt><dd>¥<span id="statPaid">0.00</span></dd></div>
+      <div class="ledger-stat"><dt>平均每杯</dt><dd>¥<span id="statAvg">0.00</span></dd></div>
+      <div class="ledger-stat ledger-stat-accent"><dt>累计省下</dt><dd>¥<span id="statSaved">0.00</span></dd></div>
+    </dl>
+    <div class="ledger-quick-actions">
+      <button class="btn-outline ledger-quick-btn" id="heroVisionBtn" type="button">导入图片识图</button>
+      <button class="btn-ghost ledger-quick-btn" id="quickClinkBtn" type="button">做一张碰杯名片</button>
     </div>
-    <div class="stat">
-      <span class="stat-label">累计实付</span>
-      <div class="stat-value"><small>¥</small><strong id="statPaid">0.00</strong></div>
-    </div>
-    <div class="stat">
-      <span class="stat-label">平均每杯</span>
-      <div class="stat-value"><small>¥</small><strong id="statAvg">0.00</strong></div>
-    </div>
-    <div class="stat stat-accent">
-      <span class="stat-label">累计省下</span>
-      <div class="stat-value"><small>¥</small><strong id="statSaved">0.00</strong></div>
-    </div>
+    <div class="hero-visual" id="heroVisual" aria-label="最新一杯咖啡与今日咖啡签"></div>
   </section>
 
   <section class="journal" id="journal" aria-labelledby="journalTitle">
     <div class="section-head">
-      <div>
-        <p class="section-kicker">THE LOG</p>
-        <h2 id="journalTitle">喝过的每一杯</h2>
-      </div>
-      <p class="section-note" id="recordCount">共 0 条记录</p>
+      <h2 id="journalTitle">记录</h2>
+      <p class="section-note" id="recordCount" aria-live="polite">共 0 条记录</p>
     </div>
     <div class="journal-layout">
       <div class="journal-main">
         <div class="filters" id="recordFilters">
           <div class="filter-chips" id="tempFilters" role="group" aria-label="按温度筛选">
-            <button class="chip" type="button" data-temp="all" aria-pressed="true">全部 <span id="countAll">0</span></button>
-            <button class="chip" type="button" data-temp="热" aria-pressed="false">热饮 <span id="countHot">0</span></button>
-            <button class="chip" type="button" data-temp="冰" aria-pressed="false">冰饮 <span id="countIce">0</span></button>
-            <button class="chip" type="button" data-temp="常温" aria-pressed="false">常温 <span id="countRoomTemp">0</span></button>
-            <button class="chip" type="button" data-temp="其他" aria-pressed="false" title="未注明温度或温度无法识别的记录">其他 <span id="countOther">0</span></button>
+            <button class="chip" type="button" data-temp="all" aria-pressed="true"><span class="chip-label">全部</span> <span class="chip-count" id="countAll">0</span></button>
+            <button class="chip" type="button" data-temp="热" aria-pressed="false"><span class="chip-label">热饮</span> <span class="chip-count" id="countHot">0</span></button>
+            <button class="chip" type="button" data-temp="冰" aria-pressed="false"><span class="chip-label">冰饮</span> <span class="chip-count" id="countIce">0</span></button>
+            <button class="chip" type="button" data-temp="常温" aria-pressed="false"><span class="chip-label">常温</span> <span class="chip-count" id="countRoomTemp">0</span></button>
+            <button class="chip" type="button" data-temp="其他" aria-pressed="false" title="未注明温度或温度无法识别的记录"><span class="chip-label">其他</span> <span class="chip-count" id="countOther">0</span></button>
           </div>
           <div class="search-box">
             <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="11" cy="11" r="6.5" stroke="currentColor" stroke-width="1.7"/><path d="M16 16l4.2 4.2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
-            <label class="sr-only" for="searchInput">搜索咖啡、门店、平台或订单号</label>
-            <input id="searchInput" type="search" placeholder="搜索咖啡、门店、平台或订单号" autocomplete="off" enterkeyhint="search">
+            <label class="sr-only" for="searchInput">搜索咖啡记录</label>
+            <input id="searchInput" type="search" placeholder="搜索咖啡、品牌或门店" autocomplete="off" enterkeyhint="search">
             <button class="search-clear" id="searchClear" type="button" aria-label="清空搜索" hidden>
               <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
             </button>
@@ -145,101 +123,88 @@
           <span class="active-date-text" id="activeDateText"></span>
           <button class="active-date-clear" id="activeDateClear" type="button">取消日期筛选</button>
         </div>
-        <div class="timeline" id="timeline" aria-live="polite"></div>
+        <div class="timeline" id="timeline"></div>
         <div class="empty-state" id="emptyState" hidden>
-          <span class="empty-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none"><path d="M4.5 9.2h11.2v5.2a4.6 4.6 0 0 1-4.6 4.6H9.1a4.6 4.6 0 0 1-4.6-4.6V9.2Z" fill="currentColor"/><path d="M15.7 10.6h1.3a2.4 2.4 0 0 1 0 4.8h-1.3M8.2 5.8c0-1 1-1.5 1-2.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
-          </span>
-          <h3>这一页还没有这一杯</h3>
-          <p>换一个筛选条件试试，或者把刚喝的那杯记下来。</p>
+          <h3 id="emptyStateTitle">还没有咖啡记录</h3>
+          <p id="emptyStateText">记下第一杯，或导入订单截图自动识别。</p>
           <div class="empty-actions">
-            <button type="button" class="btn-outline" id="clearFilters">清除筛选</button>
-            <button type="button" class="btn-solid" id="emptyVisionBtn">导入图片</button>
-            <button type="button" class="btn-outline" id="emptyAddBtn">手动记一杯</button>
+            <button type="button" class="btn-outline" id="clearFilters" hidden>清除筛选</button>
+            <button type="button" class="btn-outline" id="emptyVisionBtn">导入图片</button>
+            <button type="button" class="btn-solid" id="emptyAddBtn">记一杯</button>
           </div>
         </div>
-        <div id="calendarMount"></div>
-        <div id="achievementsMount"></div>
+
+        <section class="journal-block" id="cupCalendarSection" aria-label="杯印月历">
+          <div id="calendarMount"></div>
+        </section>
+        <section class="journal-block" id="sealSection" aria-label="咖啡印章">
+          <div id="achievementsMount"></div>
+        </section>
       </div>
 
       <aside class="journal-side" aria-label="咖啡账本侧栏">
-        <section class="side-card bill-card" id="breakdown" aria-labelledby="billTitle">
-          <div class="side-head">
-            <div>
-              <p class="side-kicker">THE BILL</p>
-              <h3 id="billTitle">咖啡账单</h3>
-            </div>
-          </div>
-          <div class="bill-ring" id="billRing" aria-hidden="true">
-            <div class="bill-ring-center">
-              <span>实付</span>
-              <strong id="billPaid">¥0.00</strong>
-            </div>
-          </div>
-          <p class="bill-caption" id="billSaving">还没有优惠记录</p>
-          <ul class="bill-legend">
-            <li><span class="legend-dot dot-paid"></span><span>实付合计</span><strong id="legendPaid">¥0.00</strong></li>
-            <li><span class="legend-dot dot-saved"></span><span>累计优惠</span><strong id="legendSaved">¥0.00</strong></li>
-            <li><span class="legend-dot dot-total"></span><span>订单总价</span><strong id="legendTotal">¥0.00</strong></li>
-          </ul>
-        </section>
-
-        <section class="side-card taste-card" aria-labelledby="tasteTitle">
-          <div class="side-head">
-            <div>
-              <p class="side-kicker">PALATE</p>
-              <h3 id="tasteTitle">口味关键词</h3>
-            </div>
-          </div>
-          <div class="tag-cloud" id="tagCloud"></div>
-        </section>
-
-        <section class="side-card appearance-card" aria-labelledby="appearanceTitle">
-          <div class="side-head">
-            <div>
-              <p class="side-kicker">APPEARANCE</p>
-              <h3 id="appearanceTitle">手账外观</h3>
-            </div>
-          </div>
-          <label class="field appearance-field" for="seasonSelect">
-            <span>四季纸</span>
-            <select id="seasonSelect" name="seasonSelect">
-              <option value="auto">自动 · 随月份换纸</option>
-              <option value="spring">春樱</option>
-              <option value="summer">夏冰蓝</option>
-              <option value="autumn">秋栗</option>
-              <option value="winter">冬松绿</option>
-            </select>
-          </label>
-          <label class="config-check" for="cupVisualToggle">
-            <input type="checkbox" id="cupVisualToggle" name="cupVisualToggle" checked>
-            <span>让杯子随咖啡变化（一杯一相）</span>
-          </label>
-          <p class="appearance-hint">只保存在当前浏览器，不进入账本、备份或同步。</p>
-        </section>
-
         <section class="side-card data-card" id="myData" aria-labelledby="dataTitle">
           <div class="side-head">
-            <div>
-              <h3 id="dataTitle">我的数据</h3>
-            </div>
+            <h3 id="dataTitle">数据与同步</h3>
             <span class="save-status" id="saveStatus"><i></i>已存本机</span>
           </div>
-          <p class="data-copy" id="dataCopy">手动新增和修改会自动保存在此浏览器，下次打开还在。换设备时用备份文件带走。</p>
+          <p class="data-copy" id="dataCopy">记录自动保存在当前浏览器。</p>
           <div class="data-issue" id="dataIssue" role="alert" hidden>
             <strong id="dataIssueTitle">本机数据读取异常</strong>
             <p id="dataIssueText"></p>
             <div class="data-issue-actions">
               <button class="btn-outline btn-small" id="exportRawBtn" type="button">导出原始数据</button>
-              <button class="btn-danger btn-small" id="resetLocalBtn" type="button">确认重置本机数据</button>
+              <button class="btn-danger btn-small" id="resetLocalBtn" type="button">重置本机数据</button>
             </div>
           </div>
           <div class="data-actions">
-            <button class="btn-solid" id="openSyncBtn" type="button">GitHub 同步</button>
-            <button class="btn-outline" id="clinkBtn" type="button">碰杯名片</button>
-            <button class="btn-outline" id="exportBtn" type="button">导出备份</button>
-            <button class="btn-outline" id="importBtn" type="button">导入备份</button>
+            <button class="data-row-btn" id="clinkBtn" type="button"><span>碰杯名片</span><span class="row-arrow" aria-hidden="true">›</span></button>
+            <button class="data-row-btn" id="openSyncBtn" type="button"><span>GitHub 同步</span><span class="row-arrow" aria-hidden="true">›</span></button>
+            <button class="data-row-btn" id="exportBtn" type="button"><span>导出备份</span><span class="row-arrow" aria-hidden="true">›</span></button>
+            <button class="data-row-btn" id="importBtn" type="button"><span>导入备份</span><span class="row-arrow" aria-hidden="true">›</span></button>
           </div>
+        </section>
+
+        <section class="side-card appearance-card" aria-labelledby="appearanceTitle">
+          <div class="side-head">
+            <h3 id="appearanceTitle">手账设置</h3>
+          </div>
+          <label class="field appearance-field" for="seasonSelect">
+            <span>季节点缀色</span>
+            <select id="seasonSelect" name="seasonSelect">
+              <option value="auto">自动（随月份）</option>
+              <option value="spring">春</option>
+              <option value="summer">夏</option>
+              <option value="autumn">秋</option>
+              <option value="winter">冬</option>
+            </select>
+          </label>
+          <label class="config-check appearance-toggle" for="cupVisualToggle">
+            <input type="checkbox" id="cupVisualToggle" name="cupVisualToggle" checked>
+            <span>杯子插画随温度与品类变化</span>
+          </label>
+        </section>
+
+        <section class="side-card bill-card" id="breakdown" aria-labelledby="billTitle">
+          <div class="side-head">
+            <h3 id="billTitle">花费汇总</h3>
+          </div>
+          <div class="bill-ring" id="billRing" aria-hidden="true" hidden>
+            <div class="bill-ring-center"><span>实付</span><strong id="billPaidRing">¥0.00</strong></div>
+          </div>
+          <ul class="bill-legend">
+            <li><span class="legend-dot dot-paid"></span><span>实付合计</span><strong id="legendPaid">¥0.00</strong></li>
+            <li><span class="legend-dot dot-saved"></span><span>累计优惠</span><strong id="legendSaved">¥0.00</strong></li>
+            <li><span class="legend-dot dot-total"></span><span>订单总价</span><strong id="legendTotal">¥0.00</strong></li>
+          </ul>
+          <p class="bill-caption" id="billSaving">还没有优惠记录</p>
+        </section>
+
+        <section class="side-card taste-card" aria-labelledby="tasteTitle">
+          <div class="side-head">
+            <h3 id="tasteTitle">常点规格</h3>
+          </div>
+          <div class="tag-cloud" id="tagCloud"></div>
         </section>
       </aside>
     </div>
@@ -255,11 +220,11 @@
     <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 4.5h12A1.5 1.5 0 0 1 19.5 6v12A1.5 1.5 0 0 1 18 19.5H6A1.5 1.5 0 0 1 4.5 18V6A1.5 1.5 0 0 1 6 4.5Z" stroke="currentColor" stroke-width="1.7"/><path d="M8.5 9h7M8.5 12.5h7M8.5 16h4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
     <span>记录</span>
   </a>
-  <a class="mobile-tab" href="#calendarMount" data-tab="calendarMount">
+  <a class="mobile-tab" href="#cupCalendarSection" data-tab="cupCalendarSection">
     <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="4" y="5.5" width="16" height="14.5" rx="2.5" stroke="currentColor" stroke-width="1.7"/><path d="M4 10h16M8 3.8v3.4M16 3.8v3.4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="12" cy="14.5" r="2" fill="currentColor"/></svg>
     <span>月历</span>
   </a>
-  <a class="mobile-tab" href="#achievementsMount" data-tab="achievementsMount">
+  <a class="mobile-tab" href="#sealSection" data-tab="sealSection">
     <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="7.5" stroke="currentColor" stroke-width="1.7"/><circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="1.3" stroke-dasharray="1.5 2"/></svg>
     <span>印章</span>
   </a>
@@ -280,13 +245,12 @@
 
 <dialog class="entry-dialog" id="entryDialog" aria-labelledby="entryDialogTitle">
   <form class="entry-form" id="entryForm" novalidate>
-    <div class="form-head">
-      <div>
-        <p class="form-kicker">MANUAL ENTRY</p>
-        <h2 id="entryDialogTitle">记一杯咖啡</h2>
-        <p class="form-sub" id="entryFormSub">没有订单截图时，也可以把这一杯手写记下来。</p>
-      </div>
-      <button class="dialog-close" type="button" id="closeEntryDialog" aria-label="关闭表单">
+      <div class="form-head">
+        <div>
+          <h2 id="entryDialogTitle">记一杯咖啡</h2>
+          <p class="form-sub" id="entryFormSub">带 * 为必填</p>
+        </div>
+        <button class="dialog-close" type="button" id="closeEntryDialog" aria-label="关闭表单">
         <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
       </button>
     </div>
@@ -297,6 +261,38 @@
         <input id="fName" name="name" type="text" maxlength="40" placeholder="例如：丝绒拿铁" autocomplete="off">
         <em class="field-error" data-error-for="name"></em>
       </label>
+      <label class="field money-field" for="fPaid">
+        <span>实付金额 <b>*</b></span>
+        <span class="money-input">
+          <span aria-hidden="true">¥</span>
+          <input id="fPaid" name="paid" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0.00">
+        </span>
+        <em class="field-error" data-error-for="paid"></em>
+      </label>
+      <label class="field money-field" for="fOriginal">
+        <span>原价</span>
+        <span class="money-input">
+          <span aria-hidden="true">¥</span>
+          <input id="fOriginal" name="original" type="number" inputmode="decimal" min="0" step="0.01" placeholder="同实付">
+        </span>
+        <em class="field-error" data-error-for="original"></em>
+      </label>
+      <p class="amount-edit-hint field-full" id="fAmountHint" role="status" hidden></p>
+      <label class="field field-full" for="fTime">
+        <span>下单时间 <b>*</b></span>
+        <input id="fTime" name="orderedAt" type="datetime-local">
+        <em class="field-error" data-error-for="orderedAt"></em>
+      </label>
+      <div class="field field-full">
+        <span class="field-label">温度</span>
+        <div class="segmented" role="radiogroup" aria-label="温度">
+          <label><input type="radio" name="temperature" value="热" checked><span>热</span></label>
+          <label><input type="radio" name="temperature" value="冰"><span>冰</span></label>
+          <label><input type="radio" name="temperature" value="常温"><span>常温</span></label>
+          <label><input type="radio" name="temperature" value=""><span>未注明</span></label>
+        </div>
+        <em class="field-error" data-error-for="temperature"></em>
+      </div>
       <label class="field" for="fBrand">
         <span>品牌</span>
         <input id="fBrand" name="brand" type="text" maxlength="30" placeholder="例如：瑞幸咖啡" autocomplete="off">
@@ -305,58 +301,29 @@
         <span>门店</span>
         <input id="fShop" name="shop" type="text" maxlength="30" placeholder="选填" autocomplete="off">
       </label>
-      <label class="field" for="fTime">
-        <span>下单时间 <b>*</b></span>
-        <input id="fTime" name="orderedAt" type="datetime-local">
-        <em class="field-error" data-error-for="orderedAt"></em>
-      </label>
       <label class="field" for="fSize">
         <span>杯型</span>
-        <input id="fSize" name="size" type="text" maxlength="10" list="sizeOptions" placeholder="大杯" autocomplete="off">
+        <select id="fSize" name="size">
+          <option value="大杯">大杯</option>
+          <option value="中杯">中杯</option>
+          <option value="小杯">小杯</option>
+          <option value="标准杯">标准杯</option>
+          <option value="超大杯">超大杯</option>
+          <option value="">未注明</option>
+        </select>
       </label>
-      <div class="field field-full">
-        <span class="field-label">温度</span>
-        <div class="segmented" role="radiogroup" aria-label="温度">
-          <label><input type="radio" name="temperature" value="热" checked><span>热</span></label>
-          <label><input type="radio" name="temperature" value="冰"><span>冰</span></label>
-          <label><input type="radio" name="temperature" value="常温"><span>常温</span></label>
-        </div>
-        <em class="field-error" data-error-for="temperature"></em>
-      </div>
       <label class="field field-full" for="fSpecs">
-        <span>规格 / 口味</span>
+        <span>规格口味</span>
         <input id="fSpecs" name="specs" type="text" maxlength="100" placeholder="用逗号或顿号分隔，如：不另外加糖、鲜牛奶" autocomplete="off">
       </label>
-      <label class="field" for="fPaid">
-        <span>实付金额（合计） <b>*</b></span>
-        <span class="money-input">
-          <span aria-hidden="true">¥</span>
-          <input id="fPaid" name="paid" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0.00">
-        </span>
-        <em class="field-error" data-error-for="paid"></em>
-      </label>
-      <label class="field" for="fOriginal">
-        <span>原价 / 总价</span>
-        <span class="money-input">
-          <span aria-hidden="true">¥</span>
-          <input id="fOriginal" name="original" type="number" inputmode="decimal" min="0" step="0.01" placeholder="不填则同实付">
-        </span>
-        <em class="field-error" data-error-for="original"></em>
-      </label>
-      <p class="amount-edit-hint field-full" id="fAmountHint" role="status" hidden></p>
       <label class="field field-full" for="fNote">
-        <span>备注 / 这一杯的心情</span>
-        <textarea id="fNote" name="remark" rows="2" maxlength="140" placeholder="选填，留一句给以后的自己"></textarea>
+        <span>备注</span>
+        <textarea id="fNote" name="remark" rows="2" maxlength="140" placeholder="选填"></textarea>
       </label>
     </div>
-    <datalist id="sizeOptions">
-      <option value="大杯"></option>
-      <option value="中杯"></option>
-      <option value="小杯"></option>
-    </datalist>
     <div class="form-actions">
       <button class="btn-ghost" type="button" id="cancelEntryBtn">取消</button>
-      <button class="btn-solid" type="submit" id="saveEntryBtn">保存这一杯</button>
+      <button class="btn-solid" type="submit" id="saveEntryBtn">保存</button>
     </div>
   </form>
 </dialog>
@@ -383,7 +350,7 @@
           <small>PNG / JPG / WebP，最大 15 MB</small>
         </button>
         <div class="vision-preview" id="visionPreview" hidden>
-          <img id="visionPreviewImg" alt="订单截图预览">
+          <img id="visionPreviewImg" alt="订单截图预览" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=">
           <div class="vision-file">
             <strong id="visionFileName"></strong>
             <span id="visionFileMeta"></span>
@@ -439,6 +406,7 @@
             <span id="aiProviderNote"></span>
             <a class="config-link" id="aiProviderKeyLink" target="_blank" rel="noopener noreferrer" hidden>获取 API Key</a>
             <a class="config-link" id="aiUsageLink" target="_blank" rel="noopener noreferrer" hidden></a>
+            <button type="button" class="config-link" id="aiSwitchFreeModelBtn" hidden>换用免费备用模型</button>
           </p>
           <label class="config-check" for="aiRemember">
             <input type="checkbox" id="aiRemember" name="aiRemember">
@@ -463,7 +431,7 @@
         </div>
       </details>
       <div class="form-actions vision-actions">
-        <button type="button" class="btn-outline" id="visionManualBtn">手动记一杯</button>
+        <button type="button" class="btn-ghost" id="visionManualBtn">手动填写</button>
         <button type="button" class="btn-solid" id="visionRecognizeBtn" disabled>开始识图</button>
       </div>
     </div>
@@ -491,7 +459,7 @@
     <div class="form-grid">
       <label class="field field-full" for="syncRepo">
         <span>私有仓库</span>
-        <input id="syncRepo" type="text" required autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="moyuboy/coffee-diary-data">
+        <input id="syncRepo" type="text" required autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="你的用户名/仓库名">
       </label>
       <label class="field field-full" for="syncToken">
         <span>细粒度 GitHub Token</span>
@@ -502,10 +470,13 @@
       <input type="checkbox" id="syncRemember" name="syncRemember">
       <span>在此浏览器记住 Token（默认不保存）</span>
     </label>
-    <p class="sync-note">使用你已有的私有仓库，或<a href="https://github.com/new?visibility=private" target="_blank" rel="noopener noreferrer">新建私有仓库</a>并勾选初始化 README。<a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">创建 Token</a>时只选择该仓库，给 Contents 读写权限。仓库名可保存在当前浏览器；Token 默认只保留在本次页面会话，勾选“在此浏览器记住 Token”并且同步成功（或仓库校验通过）后才会保存到本机。Token 只保存在本机，不会写入 GitHub 账本，也不会进入备份；公共设备请勿勾选。</p>
+    <ul class="sync-guide">
+      <li>使用 <strong>Private（私有）</strong>仓库，并先初始化 README。<a href="https://github.com/new?visibility=private" target="_blank" rel="noopener noreferrer">新建私有仓库</a></li>
+      <li>创建<a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">细粒度 Token</a>：仅授权这一个仓库，权限给 <strong>Contents: Read and write</strong>。</li>
+      <li>Token 默认只留在本次页面内存；勾选上方“记住”且同步成功后才存到本机，不会写入账本、备份或同步文件。</li>
+    </ul>
     <div class="sync-token-row">
-      <span class="sync-note" style="margin:0">不想保留凭据？可随时断开并清除。</span>
-      <button class="btn-ghost btn-small sync-clear-btn" id="syncClearCreds" type="button">断开同步并清除凭据</button>
+      <button class="btn-ghost btn-small sync-clear-btn" id="syncClearCreds" type="button">断开并清除凭据</button>
     </div>
     <p class="sync-note" id="syncStatus" role="status" aria-live="polite" hidden></p>
     <div id="syncConflict" class="vision-error" role="alert" hidden>

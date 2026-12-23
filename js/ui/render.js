@@ -1,4 +1,4 @@
-/* 首页渲染（主视觉大杯之外）：统计、时间线、筛选计数、侧栏账单/标签与订单明细弹层。
+/* 首页渲染（主视觉大杯之外）：统计、按日分组时间线、筛选计数、侧栏账单/标签与订单明细弹层。
  *
  * 分层约定：
  *   - 纯字符串函数（buildSeqMap / getSeqMap / filterRecordsForUi / entryMarkup / buildReceiptMarkup）
@@ -13,10 +13,10 @@
  */
 import {
   calcSummary, calcTags, sortRecords, getDateParts, getDateKey,
-  formatMoney, pad2, pad3, toCents, recordMatches, getTemperatureCounts
+  formatMoney, pad2, toCents, recordMatches, getTemperatureCounts
 } from '../domain/format.js';
 import {
-  esc, X_ICON, ARROW_ICON, CLOCK_ICON, MINI_CUP_SVG, openModal, closeModal
+  esc, X_ICON, openModal, closeModal
 } from './dom.js';
 
 export const DEFAULT_UI_STATE = Object.freeze({ temp: 'all', query: '' });
@@ -67,7 +67,7 @@ export function filterRecordsForUi(sortedDesc, uiState) {
   });
 }
 
-/* ---------- 纯字符串构建：时间线单条记录 ---------- */
+/* ---------- 纯字符串构建：时间线单条记录（扁平账本行） ---------- */
 
 export function entryMarkup(record, dateParts, seq) {
   if (!record || !record.item) return '';
@@ -75,46 +75,37 @@ export function entryMarkup(record, dateParts, seq) {
   if (!parts) return '';
   const item = record.item;
   const totals = record.totals || {};
-  const specsList = Array.isArray(item.specs) ? item.specs : [];
-  const specs = [item.temperature, ...specsList].filter(Boolean).join(' · ');
-  const sizeBadge = item.size ? `<span class="entry-size">${esc(item.size)}</span>` : '';
-  const status = record.status ? `<span class="entry-status">${esc(record.status)}</span>` : '';
-  const platform = record.platform ? `<span class="entry-platform">${esc(record.platform)}</span>` : '';
-  const saved = toCents(totals.discount) > 0
-    ? `<span class="entry-saved">省下 ¥${formatMoney(totals.discount)}</span>` : '';
-  const seqNo = Number.isFinite(Number(seq)) && Number(seq) > 0 ? Number(seq) : 1;
+  const brand = record.brand || '自记咖啡';
+  const shop = record.shop ? String(record.shop) : '';
+  const platform = record.platform ? String(record.platform) : '';
+  const sizeText = item.size ? String(item.size).trim() : '';
+  const rawTemp = item.temperature ? String(item.temperature).trim() : '';
+  const tempText = rawTemp === '热' || rawTemp === '冰' || rawTemp === '常温' ? rawTemp : '';
+
+  const temperatureLabels = new Set(['热', '冰', '常温']);
+  const seenSpecs = new Set();
+  const cleanSpecs = [];
+  for (const rawSpec of (Array.isArray(item.specs) ? item.specs : [])) {
+    const spec = String(rawSpec == null ? '' : rawSpec).trim();
+    if (!spec || temperatureLabels.has(spec) || spec === tempText || (sizeText && spec === sizeText)) continue;
+    if (seenSpecs.has(spec)) continue;
+    seenSpecs.add(spec);
+    cleanSpecs.push(spec);
+  }
+  const specsText = cleanSpecs.join(' · ');
+  const hasDiscount = toCents(totals.original) > toCents(totals.paid);
   return `
       <article class="entry">
-        <div class="entry-date" aria-label="${esc(parts.year)}年${Number(parts.month)}月${Number(parts.day)}日 ${esc(parts.weekday)} ${esc(parts.hour)}:${esc(parts.minute)}">
-          <span class="entry-day">${esc(parts.day)}</span>
-          <span class="entry-week">${esc(parts.weekday)}</span>
-          <span class="entry-year">${esc(parts.year)}.${esc(parts.month)}</span>
-        </div>
         <button class="entry-card" type="button" data-entry-id="${esc(record.id)}" aria-label="查看 ${esc(record.brand)} ${esc(item.name)} 的订单明细">
-          <span class="entry-thumb" aria-hidden="true">
-            <span class="entry-no">NO. ${pad3(seqNo)}</span>
-            ${MINI_CUP_SVG}
-          </span>
-          <span class="entry-body">
-            <span class="entry-topline">
-              <span class="entry-brand">${esc(record.brand)}</span>
-              ${record.shop ? `<span class="entry-dot"></span><span>${esc(record.shop)}</span>` : ''}
-              ${status}
+          <span class="entry-main">
+            <span class="entry-line-top">
+              <span class="entry-brandline"><span class="entry-brand">${esc(brand)}</span>${shop ? ` · ${esc(shop)}` : ''}</span>
+              <span class="entry-price"><strong class="entry-price-value">¥${formatMoney(totals.paid)}</strong>${hasDiscount ? `<s class="entry-original">¥${formatMoney(totals.original)}</s>` : ''}</span>
             </span>
-            <span class="entry-title">${esc(item.name)}${sizeBadge}</span>
-            <span class="entry-specs">${esc(specs || '未填写规格')}</span>
-            <span class="entry-foot">
-              <span class="entry-time">${CLOCK_ICON}${esc(parts.year)}-${esc(parts.month)}-${esc(parts.day)} ${esc(parts.hour)}:${esc(parts.minute)} 下单</span>
-              ${platform}
-              ${saved}
-            </span>
+            <span class="entry-line-title"><span class="entry-title">${esc(item.name)}</span>${sizeText ? `<span class="entry-size-text">${esc(sizeText)}</span>` : ''}${tempText ? `<span class="entry-size-text">· ${esc(tempText)}</span>` : ''}</span>
+            <span class="entry-line-foot">${specsText ? `<span class="entry-specs">${esc(specsText)}</span>` : ''}<span class="entry-time-text">${esc(parts.hour)}:${esc(parts.minute)}${platform ? ' · ' + esc(platform) : ''}</span></span>
           </span>
-          <span class="entry-price">
-            <span class="price-label">实付</span>
-            <strong>¥${formatMoney(totals.paid)}</strong>
-            <s>¥${formatMoney(totals.original)}</s>
-            <span class="entry-more">查看明细 ${ARROW_ICON}</span>
-          </span>
+          <svg class="entry-chevron" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </button>
       </article>`;
 }
@@ -131,23 +122,39 @@ export function buildReceiptMarkup(record, seq) {
   const isManual = record.source === 'manual';
   const isAi = record.source === 'ai';
   const isLocal = isManual || isAi;
-  const seqNo = Number.isFinite(Number(seq)) && Number(seq) > 0 ? Number(seq) : 1;
 
-  const specList = [...new Set([item.size, item.temperature, ...(Array.isArray(item.specs) ? item.specs : [])].filter(Boolean))];
+  const specList = [...new Set(
+    [item.size, item.temperature, ...(Array.isArray(item.specs) ? item.specs : [])]
+      .map(value => String(value == null ? '' : value).trim())
+      .filter(Boolean)
+  )];
+  const brandlineParts = [record.brand, record.shop, item.size]
+    .map(value => String(value == null ? '' : value).trim())
+    .filter(Boolean);
+
   const meta = [];
-  if (dateParts) meta.push(['下单时间', `${dateParts.year}-${dateParts.month}-${dateParts.day} ${dateParts.hour}:${dateParts.minute}`]);
-  if (record.deliveryNote) meta.push(['送达时间', record.deliveryNote]);
-  if (record.platform) meta.push(['下单平台', record.platform]);
-  if (record.fulfillment) meta.push(['配送方式', record.fulfillment]);
-  if (isManual) meta.push(['记录方式', '本机手动记录']);
-  else if (isAi) meta.push(['记录方式', '模型识图入账']);
-
-  const tags = [];
-  if (record.status) tags.push(`<span class="receipt-tag tag-status">${esc(record.status)}</span>`);
-  if (record.platform) tags.push(`<span class="receipt-tag">${esc(record.platform)}</span>`);
-  if (record.fulfillment) tags.push(`<span class="receipt-tag">${esc(record.fulfillment)}</span>`);
-  if (isManual) tags.push('<span class="receipt-tag">手动记录</span>');
-  else if (isAi) tags.push('<span class="receipt-tag">模型识图</span>');
+  const orderedText = dateParts
+    ? `${dateParts.year}-${dateParts.month}-${dateParts.day} ${dateParts.hour}:${dateParts.minute}`
+    : '';
+  if (orderedText) meta.push(['下单时间', orderedText]);
+  if (record.platform) meta.push(['平台', String(record.platform)]);
+  if (record.fulfillment) meta.push(['配送方式', String(record.fulfillment)]);
+  if (record.status) meta.push(['状态', String(record.status)]);
+  const deliveryText = record.deliveryNote ? String(record.deliveryNote).trim() : '';
+  if (deliveryText) {
+    const hmDigits = dateParts ? `${dateParts.hour}${dateParts.minute}` : '';
+    const orderDigits = orderedText.replace(/\D/g, '');
+    const deliveryDigits = deliveryText.replace(/\D/g, '');
+    const sameAsOrdered = Boolean(orderedText) && (
+      deliveryText === orderedText ||
+      (dateParts && deliveryText === `${dateParts.hour}:${dateParts.minute}`) ||
+      (hmDigits && deliveryDigits === hmDigits) ||
+      (deliveryDigits.length >= 8 && orderDigits.endsWith(deliveryDigits))
+    );
+    if (!sameAsOrdered) meta.push(['送达时间', deliveryText]);
+  }
+  if (isManual) meta.push(['记录方式', '手动记录']);
+  else if (isAi) meta.push(['记录方式', '识图入账']);
 
   const hasFees = toCents(fees.packaging) > 0 || toCents(fees.deliveryOriginal) > 0;
   let feeRows = `<div class="receipt-row"><span>商品原价</span><span>¥${formatMoney(item.originalPrice)}</span></div>`;
@@ -185,25 +192,30 @@ export function buildReceiptMarkup(record, seq) {
   if (toCents(fees.packaging) > 0) splitParts.push(`打包 ¥${formatMoney(fees.packaging)}`);
   const splitHtml = splitParts.length ? `<small>其中：${esc(splitParts.join(' · '))}</small>` : '';
 
+  const recordNoLabel = isManual || String(record.id || '').startsWith('manual-') ? '记录编号' : '订单号';
+  const privacyText = isManual
+    ? '记录仅保存在本机'
+    : isAi
+      ? '识图记录仅保存在本机，已省略地址与电话'
+      : '记录仅保存在本机';
+
   const actionsHtml = isLocal
     ? `<div class="receipt-actions">
-           <button type="button" class="btn-danger btn-small" data-delete-record="${esc(record.id)}">删除</button>
-           <button type="button" class="btn-outline btn-small" data-edit-record="${esc(record.id)}">编辑</button>
+           <button type="button" class="btn-ghost btn-small receipt-delete-btn" data-delete-record="${esc(record.id)}">删除</button>
+           <button type="button" class="btn-solid btn-small" data-edit-record="${esc(record.id)}">编辑</button>
          </div>`
     : '';
 
   return `
       <div class="receipt-head">
         <div>
-          <p class="receipt-kicker">ORDER RECEIPT <span>NO. ${pad3(seqNo)}</span></p>
-          <h2 id="dialogTitle">${esc(item.name)}${item.size ? `<span>${esc(item.size)}</span>` : ''}</h2>
-          <p class="receipt-brandline">${esc(record.brand)}${record.shop ? ' · ' + esc(record.shop) : ''}</p>
+          <h2 id="dialogTitle">${esc(item.name)}</h2>
+          <p class="receipt-brandline">${esc(brandlineParts.join(' · '))}</p>
         </div>
         <button class="dialog-close" type="button" data-close-dialog aria-label="关闭订单明细">${X_ICON}</button>
       </div>
-      ${tags.length ? `<div class="receipt-tags">${tags.join('')}</div>` : ''}
       ${meta.length ? `<div class="receipt-meta">${meta.map(([key, value], index) => `<div${meta.length % 2 === 1 && index === meta.length - 1 ? ' class="meta-wide"' : ''}><span>${esc(key)}</span><strong>${esc(value)}</strong></div>`).join('')}</div>` : ''}
-      ${specList.length ? `<div class="receipt-specs"><span class="receipt-label">规格</span><div class="receipt-spec-list">${specList.map(spec => `<span class="receipt-chip">${esc(spec)}</span>`).join('')}</div></div>` : ''}
+      ${specList.length ? `<div class="receipt-specs"><span class="receipt-label">规格</span><span class="receipt-spec-text">${esc(specList.join(' · '))}</span></div>` : ''}
       <section class="receipt-block" aria-label="费用明细">
         <h3>费用明细</h3>
         ${feeRows}
@@ -215,13 +227,13 @@ export function buildReceiptMarkup(record, seq) {
       </div>
       <dl class="receipt-foot">
         <div>
-          <dt>${isManual || /^ai-/.test(record.id) ? '记录编号' : '订单号'}</dt>
+          <dt>${recordNoLabel}</dt>
           <dd><span class="order-no">${esc(record.id)}</span><button class="copy-btn" type="button" data-copy="${esc(record.id)}" aria-label="复制编号">复制</button></dd>
         </div>
         ${record.remark ? `<div><dt>备注</dt><dd class="receipt-remark">${esc(record.remark)}</dd></div>` : ''}
       </dl>
-      ${actionsHtml}
-      <p class="receipt-privacy"><span>${isLocal ? '本地记录' : '隐私保护'}</span>${isManual ? '仅保存在当前浏览器本地' : isAi ? '仅保存在当前浏览器本地 · 已省略地址与电话' : '已省略收货地址与联系电话'}</p>`;
+      <p class="receipt-privacy">${esc(privacyText)}</p>
+      ${actionsHtml}`;
 }
 
 /* ---------- 视图工厂：绑定 document 并写入固定元素 ---------- */
@@ -248,6 +260,17 @@ export function createRenderer(options = {}) {
     const el = byId(id);
     if (el) el.textContent = String(value);
   }
+
+  // 列表重绘不整页朗读：移除 #timeline 的 aria-live，改由 #recordCount 播报条数摘要。
+  const timelineElement = byId('timeline');
+  if (timelineElement && typeof timelineElement.removeAttribute === 'function') {
+    timelineElement.removeAttribute('aria-live');
+  }
+  const recordCountElement = byId('recordCount');
+  if (recordCountElement && typeof recordCountElement.setAttribute === 'function') {
+    recordCountElement.setAttribute('aria-live', 'polite');
+  }
+
   function resolveUiState(uiState) {
     if (uiState && typeof uiState === 'object') return normalizeUiState(uiState);
     if (getUiStateOption) {
@@ -271,7 +294,7 @@ export function createRenderer(options = {}) {
     if (!headerDate) return;
     const latest = Array.isArray(sortedDesc) ? sortedDesc[0] : null;
     const parts = latest ? getDateParts(latest.orderedAt) : null;
-    headerDate.textContent = parts ? `${parts.year}.${parts.month}` : '—';
+    headerDate.textContent = parts ? `最近一杯 ${Number(parts.month)} 月 ${Number(parts.day)} 日` : '还没有记录';
   }
 
   function updateFiltersUI(records, uiState) {
@@ -315,15 +338,37 @@ export function createRenderer(options = {}) {
     if (!timeline) return { filtered, filteredCount: filtered.length, total, isFiltered: filteredFlag };
 
     const map = seqMap || buildSeqMap(list);
+    const dayTotals = new Map();
+    for (const record of filtered) {
+      const parts = getDateParts(record.orderedAt);
+      if (!parts) continue;
+      const dayKey = `${parts.year}-${parts.month}-${parts.day}`;
+      let bucket = dayTotals.get(dayKey);
+      if (!bucket) {
+        bucket = { cups: 0, paidCents: 0 };
+        dayTotals.set(dayKey, bucket);
+      }
+      const qty = Number(record.item && record.item.quantity);
+      bucket.cups += Number.isFinite(qty) ? qty : 0;
+      bucket.paidCents += toCents(record.totals && record.totals.paid);
+    }
+
     let html = '';
     let lastMonth = '';
+    let lastDay = '';
     for (const record of filtered) {
       const dateParts = getDateParts(record.orderedAt);
       if (!dateParts) continue;
       const monthKey = `${dateParts.year}-${dateParts.month}`;
+      const dayKey = `${monthKey}-${dateParts.day}`;
       if (monthKey !== lastMonth) {
-        html += `<div class="month-label"><span>${esc(dateParts.year)} 年 ${Number(dateParts.month)} 月</span><i></i></div>`;
+        html += `<div class="month-label">${esc(dateParts.year)} 年 ${Number(dateParts.month)} 月</div>`;
         lastMonth = monthKey;
+      }
+      if (dayKey !== lastDay) {
+        const bucket = dayTotals.get(dayKey) || { cups: 0, paidCents: 0 };
+        html += `<div class="day-group-head"><span class="day-group-date">${Number(dateParts.month)} 月 ${Number(dateParts.day)} 日 · ${esc(dateParts.weekday)}</span><span class="day-group-summary">${bucket.cups} 杯 · ¥${formatMoney(bucket.paidCents / 100)}</span></div>`;
+        lastDay = dayKey;
       }
       html += entryMarkup(record, dateParts, map.get(record.id) || 1);
     }
@@ -344,11 +389,12 @@ export function createRenderer(options = {}) {
       ring.style.setProperty('--paid-deg', `${degree}deg`);
     }
     setText('billPaid', '¥' + formatMoney(data.paid));
+    setText('billPaidRing', '¥' + formatMoney(data.paid));
     setText('legendPaid', '¥' + formatMoney(data.paid));
     setText('legendSaved', '¥' + formatMoney(data.saved));
     setText('legendTotal', '¥' + formatMoney(data.original));
     setText('billSaving', originalCents > 0
-      ? `优惠占 ${Math.round((savedCents / originalCents) * 100)}%`
+      ? '平均每杯 ¥' + formatMoney(data.avg) + (savedCents > 0 ? ` · 优惠占 ${Math.round((savedCents / originalCents) * 100)}%` : '')
       : '还没有优惠记录');
 
     const tags = calcTags(Array.isArray(records) ? records : []);
@@ -356,7 +402,7 @@ export function createRenderer(options = {}) {
     if (tagCloud) {
       tagCloud.innerHTML = tags.length
         ? tags.map((tag, index) =>
-            `<span class="tag-chip${index === 0 ? ' tag-chip-top' : ''}">#${esc(tag.label)}<b>${tag.count}</b></span>`
+            `<span class="tag-chip${index === 0 ? ' tag-chip-top' : ''}">${esc(tag.label)} <b>${esc(tag.count)}</b></span>`
           ).join('')
         : '<p class="side-empty">记下一杯后，这里会出现你的口味关键词。</p>';
     }
@@ -395,6 +441,7 @@ export function createRenderer(options = {}) {
     const seqMap = getSeqMap(list);
     panel.innerHTML = buildReceiptMarkup(record, seqMap.get(record.id) || 1);
     openModal(dialog);
+    panel.scrollTop = 0;
     return true;
   }
 

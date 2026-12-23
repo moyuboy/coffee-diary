@@ -19,6 +19,7 @@ export const DEFAULT_PREFERENCES = Object.freeze({
 });
 
 const MAX_SEEN_ACHIEVEMENTS = 500;
+const MAX_ACHIEVEMENT_ID_LENGTH = 64;
 const MAX_SEASON_LENGTH = 24;
 const DATE_KEY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -40,7 +41,7 @@ function sanitizeSeenAchievements(value) {
   for (const entry of value) {
     if (typeof entry !== 'string') continue;
     const id = entry.trim();
-    if (!id || seen.has(id)) continue;
+    if (!id || id.length > MAX_ACHIEVEMENT_ID_LENGTH || seen.has(id)) continue;
     seen.add(id);
     list.push(id);
     if (list.length >= MAX_SEEN_ACHIEVEMENTS) break;
@@ -165,8 +166,10 @@ export function markAchievementsSeen(ids, storageOrOptions) {
   const incoming = sanitizeSeenAchievements(ids) || [];
   const current = loadPreferences(storageOrOptions);
   if (!incoming.length) return current;
-  const merged = Array.from(new Set([...current.seenAchievements, ...incoming])).slice(0, MAX_SEEN_ACHIEVEMENTS);
-  if (merged.length === current.seenAchievements.length) return current;
+  /* 新成就优先保留在前，避免历史已满时刚解锁的成就被 slice 截掉而每次重复弹提示。
+     注意：即使合并后条数不变（如历史已满 500 条，新 ID 挤掉最旧 ID），也必须写回存储。 */
+  const merged = Array.from(new Set([...incoming, ...current.seenAchievements])).slice(0, MAX_SEEN_ACHIEVEMENTS);
+  if (merged.length === current.seenAchievements.length && merged.every((id, i) => id === current.seenAchievements[i])) return current;
   return updatePreferences({ seenAchievements: merged }, storageOrOptions);
 }
 

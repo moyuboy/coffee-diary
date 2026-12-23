@@ -7,24 +7,33 @@ const BEIJING_OFFSET_MS = 8 * 60 * 60 * 1000;
 
 /* ---------- 四季纸 ---------- */
 
-/* 四季主题元数据。themeColor 与 styles/features/personalization.css 的 --paper 一一对应，
-   由 appearance-view 写入 <meta name="theme-color">。 */
+/* 四季主题元数据：四季只换点缀色（accent / accentInk / soft），不换纸底。
+   themeColor 四季统一为纸底 #F5F4F1，由 appearance-view 写入 <meta name="theme-color">。
+   印章朱红固定为 #B43B22，不随季节变化。 */
 export const SEASONS = Object.freeze({
   spring: Object.freeze({
-    key: 'spring', label: '春樱', months: Object.freeze([3, 4, 5]),
-    themeColor: '#F6E9E4', tagline: '樱花落在奶泡上'
+    key: 'spring', label: '春', shortLabel: '春', months: Object.freeze([3, 4, 5]),
+    themeColor: '#F5F4F1',
+    accent: '#B43B3F', accentInk: '#A02E35', soft: '#F8E9EA',
+    tagline: ''
   }),
   summer: Object.freeze({
-    key: 'summer', label: '夏冰蓝', months: Object.freeze([6, 7, 8]),
-    themeColor: '#E6EFF2', tagline: '冰块碰响玻璃杯'
+    key: 'summer', label: '夏', shortLabel: '夏', months: Object.freeze([6, 7, 8]),
+    themeColor: '#F5F4F1',
+    accent: '#246B7C', accentInk: '#1B5665', soft: '#E5F1F3',
+    tagline: ''
   }),
   autumn: Object.freeze({
-    key: 'autumn', label: '秋栗', months: Object.freeze([9, 10, 11]),
-    themeColor: '#F3E7D2', tagline: '栗子香漫过纸页'
+    key: 'autumn', label: '秋', shortLabel: '秋', months: Object.freeze([9, 10, 11]),
+    themeColor: '#F5F4F1',
+    accent: '#B43B22', accentInk: '#A3331C', soft: '#F7E8E2',
+    tagline: ''
   }),
   winter: Object.freeze({
-    key: 'winter', label: '冬松绿', months: Object.freeze([12, 1, 2]),
-    themeColor: '#E6ECE4', tagline: '松枝替杯子挡风'
+    key: 'winter', label: '冬', shortLabel: '冬', months: Object.freeze([12, 1, 2]),
+    themeColor: '#F5F4F1',
+    accent: '#2F5D46', accentInk: '#264C39', soft: '#E7F0EA',
+    tagline: ''
   })
 });
 
@@ -32,7 +41,7 @@ export const SEASON_KEYS = Object.freeze(['spring', 'summer', 'autumn', 'winter'
 
 /* 供设置下拉框使用的顺序选项：自动 + 四季。 */
 export const SEASON_OPTIONS = Object.freeze([
-  Object.freeze({ value: 'auto', label: '自动' }),
+  Object.freeze({ value: 'auto', label: '自动（随月份）' }),
   ...SEASON_KEYS.map(key => Object.freeze({ value: key, label: SEASONS[key].label }))
 ]);
 
@@ -168,49 +177,49 @@ export function deriveCupLook(record, now = new Date()) {
 
 /* ---------- 杯底有字 ---------- */
 
-/* 约 40 条原创中文短签：温柔、生活化、和咖啡有关；不写运势、健康或理财建议。
+/* 40 条咖啡馆黑板短句：具体、松弛、带咖啡风味或日常画面，不说教、不灌鸡汤。
    同一天固定取同一条，跨天按日期键稳定变化。 */
 export const DAILY_QUOTES = Object.freeze([
-  Object.freeze({ id: 'q01', text: '今天也辛苦了，先喝一口，再慢慢说。' }),
-  Object.freeze({ id: 'q02', text: '杯子空下来的时候，心里可以装满一点风。' }),
-  Object.freeze({ id: 'q03', text: '苦一点没关系，回甘正在路上。' }),
-  Object.freeze({ id: 'q04', text: '把还没睡醒的那部分，交给这杯热的。' }),
-  Object.freeze({ id: 'q05', text: '日子不用太满，八分满的杯子刚好端稳。' }),
-  Object.freeze({ id: 'q06', text: '冰块会化，愿你今天的眉头也松一松。' }),
-  Object.freeze({ id: 'q07', text: '奶泡轻轻一碰就散，好心情可以留久一点。' }),
-  Object.freeze({ id: 'q08', text: '慢慢喝，时间不会因为你坐下来就走得更快。' }),
-  Object.freeze({ id: 'q09', text: '你认真生活的样子，比任何拉花都好看。' }),
-  Object.freeze({ id: 'q10', text: '先照顾好手里这一杯，再去照顾世界。' }),
-  Object.freeze({ id: 'q11', text: '有些答案不在杯底，在你肯停下来那一刻。' }),
-  Object.freeze({ id: 'q12', text: '咖啡豆走了很远的路，才刚好遇见今天的你。' }),
-  Object.freeze({ id: 'q13', text: '允许自己平凡，像一杯白水，也温温柔柔。' }),
-  Object.freeze({ id: 'q14', text: '忙的时候别忘了，你也是个需要被哄的大人。' }),
-  Object.freeze({ id: 'q15', text: '今天的花开不开都好，杯子先替你暖手。' }),
-  Object.freeze({ id: 'q16', text: '把今天的烦恼搅一搅，让它们沉下去。' }),
-  Object.freeze({ id: 'q17', text: '一口苦，一口甜，日子本来就是拼着喝的。' }),
-  Object.freeze({ id: 'q18', text: '玻璃杯里的冰会响，你的好心情也会。' }),
-  Object.freeze({ id: 'q19', text: '不用每一天都紧绷，偶尔在阳光里发会儿呆。' }),
-  Object.freeze({ id: 'q20', text: '你是自己的常客，别怠慢了自己。' }),
-  Object.freeze({ id: 'q21', text: '杯底没有大道理，只有一句：今天也谢谢你。' }),
-  Object.freeze({ id: 'q22', text: '热饮要趁热，拥抱要趁现在。' }),
-  Object.freeze({ id: 'q23', text: '把步子放慢一点，香气才追得上你。' }),
-  Object.freeze({ id: 'q24', text: '没关系的，杯沿磕了一个小口，也还能装下月亮。' }),
-  Object.freeze({ id: 'q25', text: '今天的你，值得一杯认真冲泡的咖啡。' }),
-  Object.freeze({ id: 'q26', text: '心情潮潮的时候，就去晒一晒午后的太阳。' }),
-  Object.freeze({ id: 'q27', text: '慢慢来，豆子也是熬过了烘焙才这么香的。' }),
-  Object.freeze({ id: 'q28', text: '别急着喝完，中途发呆也是一种正事。' }),
-  Object.freeze({ id: 'q29', text: '你可能不知道，有人路过你的生活，闻到了香气。' }),
-  Object.freeze({ id: 'q30', text: '今天的风很轻，适合把眉头松开一点。' }),
-  Object.freeze({ id: 'q31', text: '生活偶尔酸涩，就当是一杯没加糖的手冲。' }),
-  Object.freeze({ id: 'q32', text: '记得给自己留一口，最后一口最甜。' }),
-  Object.freeze({ id: 'q33', text: '认真听杯子里的声音，那是生活在轻轻回应你。' }),
-  Object.freeze({ id: 'q34', text: '不必成为别人的特调，你做原味就很好。' }),
-  Object.freeze({ id: 'q35', text: '世界很大，你只要握得住眼前这一杯就好。' }),
-  Object.freeze({ id: 'q36', text: '今晚的月亮，替我把晚安放在你的杯垫上。' }),
-  Object.freeze({ id: 'q37', text: '你已经做得很好了，剩下的交给时间。' }),
-  Object.freeze({ id: 'q38', text: '糖不必加太多，甜也不必向谁证明。' }),
-  Object.freeze({ id: 'q39', text: '今天的咖啡签，写的是：你值得被温柔对待。' }),
-  Object.freeze({ id: 'q40', text: '明天的太阳会照常升起，这杯先陪你到今天。' })
+  Object.freeze({ id: 'q01', text: '今天适合慢慢喝完这一杯。' }),
+  Object.freeze({ id: 'q02', text: '冰块的清脆声，比闹钟好听。' }),
+  Object.freeze({ id: 'q03', text: '奶泡还厚，先别急着搅开。' }),
+  Object.freeze({ id: 'q04', text: '窗外有点风，冰美式刚好。' }),
+  Object.freeze({ id: 'q05', text: '周三的下午，交给一杯拿铁。' }),
+  Object.freeze({ id: 'q06', text: '热美式端上来，手心里先暖了。' }),
+  Object.freeze({ id: 'q07', text: '豆子磨开的一瞬间，香气就到了。' }),
+  Object.freeze({ id: 'q08', text: '这一杯少冰，可以走得慢一点。' }),
+  Object.freeze({ id: 'q09', text: '雨天适合坐在店里，听磨豆机响。' }),
+  Object.freeze({ id: 'q10', text: '浓缩刚萃好，油脂还亮着。' }),
+  Object.freeze({ id: 'q11', text: '抹茶拿铁的颜色，像春天的叶子。' }),
+  Object.freeze({ id: 'q12', text: '喝完这杯，再回去看那张表格。' }),
+  Object.freeze({ id: 'q13', text: '咖啡放凉一点，酸香会更明显。' }),
+  Object.freeze({ id: 'q14', text: '杯垫吸了一小圈水，擦掉就好。' }),
+  Object.freeze({ id: 'q15', text: '太阳晒在桌面上，杯沿也是暖的。' }),
+  Object.freeze({ id: 'q16', text: '燕麦奶把苦味磨得柔和了一点。' }),
+  Object.freeze({ id: 'q17', text: '袋里最后两颗咖啡豆，留到明早磨。' }),
+  Object.freeze({ id: 'q18', text: '冰球在杯里慢慢转，不赶时间。' }),
+  Object.freeze({ id: 'q19', text: '早高峰过了，店里终于安静下来。' }),
+  Object.freeze({ id: 'q20', text: '深烘的烟感，像刚熄灭的木炭。' }),
+  Object.freeze({ id: 'q21', text: '吸管插到底，先喝到最下面一层。' }),
+  Object.freeze({ id: 'q22', text: '桂花落在杯边，是秋天的味道。' }),
+  Object.freeze({ id: 'q23', text: '点单不用想太久，常喝的那杯就不错。' }),
+  Object.freeze({ id: 'q24', text: '一杯下肚，窗外的车声也清楚了。' }),
+  Object.freeze({ id: 'q25', text: '柠檬片压一压，酸味就出来了。' }),
+  Object.freeze({ id: 'q26', text: '刚冲好的手冲，闻得到柑橘香。' }),
+  Object.freeze({ id: 'q27', text: '杯壁上的水汽，顺着手指滑下去。' }),
+  Object.freeze({ id: 'q28', text: '下班路上这一杯，把白天收个尾。' }),
+  Object.freeze({ id: 'q29', text: '今天的奶泡打得刚好，不厚不薄。' }),
+  Object.freeze({ id: 'q30', text: '不另外加糖，豆子本身的甜就够了。' }),
+  Object.freeze({ id: 'q31', text: '冷萃在冰箱里躺了一夜，现在刚好。' }),
+  Object.freeze({ id: 'q32', text: '咖啡勺碰到杯沿，叮的一声。' }),
+  Object.freeze({ id: 'q33', text: '午后的光斜进来，照在杯口上。' }),
+  Object.freeze({ id: 'q34', text: '盖上盖子出门，边走边喝。' }),
+  Object.freeze({ id: 'q35', text: '新换的豆子带一点果酸，很清爽。' }),
+  Object.freeze({ id: 'q36', text: '热拿铁晃了一下，还好没洒出来。' }),
+  Object.freeze({ id: 'q37', text: '剩下最后几口，配小块饼干刚好。' }),
+  Object.freeze({ id: 'q38', text: '今天没下雨，坐在外摆位喝一杯。' }),
+  Object.freeze({ id: 'q39', text: '浓缩兑上冰水，香气往上冒。' }),
+  Object.freeze({ id: 'q40', text: '喝完这一杯，杯子留在桌上就好。' })
 ]);
 
 /* FNV-1a 32 位散列：对日期键稳定、跨端一致，不依赖 Math.random 或本地时区。 */

@@ -1,645 +1,552 @@
 /* ==========================================================================
-   一杯志 · 个性化视觉与交互彩蛋（personalization.css）
-   - 四季纸：只覆盖设计变量与少量表面底色，保留奶油纸 + 浓缩咖啡的识别。
-   - 一杯一相：动态手绘杯的舞台光晕、翻面按钮、签文卡与时段/冰饮细节。
-   - 外观设置：.appearance-card 内的季节下拉框与「让杯子随咖啡变化」开关。
-   加载顺序：app.css → 各 feature → personalization.css（最后），本文件不改 app.css。
+   一杯志 · 个性化视觉（personalization.css）——「白页墨字 · 一枚朱印」
+   只包含三部分：
+     1) 四季点缀色变量（只改 --accent / --accent-ink / --accent-soft 与旧 --tomato* 别名，纸底四季不变）；
+     2) 杯子器物插画卡（白底细边 + 线稿杯 + 翻面今日一句）；
+     3) 外观设置卡控件。
+   特异性说明：mobile.css 在本文件之后加载，杯卡相关覆盖统一用 html[data-season] / .hero-visual
+   提升特异性，确保移动端也不会回落到旧的深底/圆角/浅色文字。
    ========================================================================== */
 
-/* ---------- 1. 四季纸：额外 tokens 的默认值（JS 尚未写入 data-season 时等同旧版奶油纸） ---------- */
-:root {
-  --season-glow-a: rgba(213, 153, 95, .20);
-  --season-glow-b: rgba(168, 92, 50, .09);
-  --season-header: rgba(243, 235, 221, .86);
-  --season-surface: rgba(252, 247, 238, .78);
-  --season-surface-soft: rgba(251, 247, 239, .56);
-  --season-card: rgba(251, 247, 239, .90);
-  --season-inset: #F5EFE4;
-  --season-cup-glow: rgba(213, 128, 64, .34);
-}
-
-/* 春樱：暖粉纸 + 莓红/玫瑰棕点缀。正文 13.9:1，番茄色 4.98:1，柔墨 6.55:1。 */
-html[data-season="spring"] {
-  --paper: #F7EAE5;
-  --paper-light: #FDF7F3;
-  --ink: #2E1A1E;
-  --ink-soft: #6B4A52;
-  --ink-faint: #6F535B;
-  --tomato: #B03A55;
-  --tomato-deep: #8C2941;
-  --tomato-soft: rgba(176, 58, 85, .10);
-  --accent-light: #F3A8B6;
-  --espresso: #2B181C;
-  --line: rgba(70, 32, 42, .13);
-  --line-strong: rgba(70, 32, 42, .24);
-  --green: #4F6B48;
-  --green-bg: #E9EFE2;
-  --season-glow-a: rgba(236, 150, 170, .24);
-  --season-glow-b: rgba(196, 110, 130, .10);
-  --season-header: rgba(250, 241, 237, .90);
-  --season-surface: rgba(253, 247, 243, .80);
-  --season-surface-soft: rgba(253, 247, 243, .58);
-  --season-card: rgba(255, 250, 247, .90);
-  --season-inset: #F8ECE8;
-  --season-cup-glow: rgba(224, 128, 150, .26);
-}
-
-/* 夏冰蓝：雾蓝纸 + 海蓝/青色点缀。正文 13.4:1，番茄色 4.82:1，柔墨 6.28:1。 */
-html[data-season="summer"] {
-  --paper: #E4EEF3;
-  --paper-light: #F4FAFC;
-  --ink: #14252F;
-  --ink-soft: #3F5967;
-  --ink-faint: #4D6B7A;
-  --tomato: #1B6F8C;
-  --tomato-deep: #11546D;
-  --tomato-soft: rgba(27, 111, 140, .10);
-  --accent-light: #8FD3E2;
-  --espresso: #132530;
-  --line: rgba(22, 48, 62, .13);
-  --line-strong: rgba(22, 48, 62, .24);
-  --green: #2F6B5A;
-  --green-bg: #E1F0EA;
-  --season-glow-a: rgba(120, 190, 220, .26);
-  --season-glow-b: rgba(80, 150, 190, .10);
-  --season-header: rgba(238, 246, 250, .90);
-  --season-surface: rgba(246, 251, 253, .80);
-  --season-surface-soft: rgba(246, 251, 253, .58);
-  --season-card: rgba(250, 253, 255, .92);
-  --season-inset: #EAF3F7;
-  --season-cup-glow: rgba(108, 178, 210, .24);
-}
-
-/* 秋栗：暖燕麦纸 + 栗棕/南瓜橙点缀。正文 13.5:1，番茄色 4.8:1，柔墨 6.26:1。 */
-html[data-season="autumn"] {
-  --paper: #F4E8D3;
-  --paper-light: #FCF5E6;
-  --ink: #2C1C10;
-  --ink-soft: #6B4E35;
-  --ink-faint: #72583E;
-  --tomato: #A84B17;
-  --tomato-deep: #8D3E12;
-  --tomato-soft: rgba(168, 75, 23, .11);
-  --accent-light: #F0A65F;
-  --espresso: #2D1C10;
-  --line: rgba(58, 36, 16, .14);
-  --line-strong: rgba(58, 36, 16, .26);
-  --green: #5C6B3C;
-  --green-bg: #EDF0DC;
-  --season-glow-a: rgba(225, 160, 80, .26);
-  --season-glow-b: rgba(180, 110, 55, .10);
-  --season-header: rgba(250, 242, 229, .90);
-  --season-surface: rgba(253, 247, 235, .80);
-  --season-surface-soft: rgba(253, 247, 235, .58);
-  --season-card: rgba(255, 250, 240, .92);
-  --season-inset: #F7EEDD;
-  --season-cup-glow: rgba(213, 128, 64, .36);
-}
-
-/* 冬松绿：雾松绿纸 + 松绿深墨 + 暖铜点缀。正文 12.4:1，铜色 5.04:1，柔墨 5.99:1。 */
-html[data-season="winter"] {
-  --paper: #E6EDE6;
-  --paper-light: #F4F8F2;
-  --ink: #1B2B23;
-  --ink-soft: #465D50;
-  --ink-faint: #526B5C;
-  --tomato: #96511F;
-  --tomato-deep: #7E421C;
-  --tomato-soft: rgba(150, 81, 31, .11);
-  --accent-light: #E9B583;
-  --espresso: #182820;
-  --line: rgba(22, 44, 34, .13);
-  --line-strong: rgba(22, 44, 34, .24);
-  --green: #355E4B;
-  --green-bg: #E2EEE8;
-  --season-glow-a: rgba(120, 170, 140, .20);
-  --season-glow-b: rgba(80, 130, 105, .10);
-  --season-header: rgba(240, 246, 240, .90);
-  --season-surface: rgba(247, 251, 246, .80);
-  --season-surface-soft: rgba(247, 251, 246, .58);
-  --season-card: rgba(251, 253, 249, .92);
-  --season-inset: #EAF1EA;
-  --season-cup-glow: rgba(128, 174, 148, .24);
-}
-
-html[data-season] { color-scheme: light; }
-
-/* ---------- 2. 四季纸：需要随季节变化的背景/表面（只换底色，不动布局与尺寸） ---------- */
-html[data-season] body {
-  background:
-    radial-gradient(1100px 600px at 88% -8%, var(--season-glow-a), transparent 60%),
-    radial-gradient(800px 500px at -8% 28%, var(--season-glow-b), transparent 60%),
-    var(--paper);
-}
-
-html[data-season] .site-header { background: var(--season-header); }
-
-html[data-season] .hero-copy::before { border-color: var(--tomato-soft); }
-
-html[data-season] .stats-band { background: var(--season-surface); }
-
-/* 仅改未选中的筛选胶囊；选中态必须保留 app.css 的深色 ink 底 + 奶油字，不能被更高优先级冲成浅底。 */
-html[data-season] .chip:not([aria-pressed="true"]) { background: var(--season-surface-soft); }
-html[data-season] .chip:not([aria-pressed="true"]):hover { background: var(--season-surface); }
-html[data-season] .chip[aria-pressed="true"],
-html[data-season] .chip[aria-pressed="true"]:hover {
-  background: var(--ink);
-  border-color: var(--ink);
-  color: var(--cream);
-}
-
-html[data-season] .entry-card { background: var(--season-card); }
-html[data-season] .entry-card:hover { background: var(--paper-light); }
-
-html[data-season] .empty-state { background: var(--season-surface-soft); }
-/* 只换浅色侧栏卡片；.bill-card 是深烘咖啡底，必须保留原背景与奶油字。 */
-html[data-season] .side-card:not(.bill-card) { background: var(--season-surface); }
-html[data-season] .data-card { background: var(--season-surface-soft); }
-
-html[data-season] .tag-chip { background: rgba(38, 24, 17, .05); }
-html[data-season] .tag-chip-top { background: var(--tomato-soft); }
-
-/* 弹窗内部原本写死的暖米色小面板，改跟季节纸走，避免冷色纸上突然出现暖色补丁。 */
-html[data-season] .receipt-meta div,
-html[data-season] .vision-result-grid div { background: var(--season-inset); }
-html[data-season] .receipt-tag { background: var(--season-surface-soft); }
-html[data-season] .receipt-chip {
-  background: var(--season-inset);
-  color: var(--ink);
-  box-shadow: inset 0 0 0 1px var(--line);
-}
-html[data-season] .receipt-row { color: var(--ink-soft); }
-html[data-season] .receipt-row.is-sub { color: var(--ink); }
-html[data-season] .receipt-row.discount span:last-child { color: var(--tomato-deep); }
-html[data-season] .receipt-privacy span { color: var(--ink-soft); }
-html[data-season] .segmented { background: var(--season-inset); }
-html[data-season] .dropzone { background: var(--season-surface-soft); }
-html[data-season] .vision-preview,
-html[data-season] .vision-result-top { background: var(--season-inset); }
-html[data-season] .vision-preview img { background: var(--season-surface-soft); }
-html[data-season] .vision-config,
-html[data-season] .vision-breakdown { background: var(--season-surface-soft); }
-html[data-season] .btn-outline:hover { background: rgba(38, 24, 17, .04); }
-
-html[data-season] .save-status.is-warn { background: var(--tomato-soft); color: var(--tomato-deep); }
-html[data-season] .btn-danger { border-color: var(--line-strong); }
-html[data-season] .btn-danger:hover { border-color: var(--tomato); }
-
-/* 杯卡仍是深烘咖啡底，只让右上角暖光随季节微微偏色（春莓、夏海盐、秋南瓜、冬松风）。 */
-html[data-season] .cup-card {
-  background:
-    radial-gradient(120% 90% at 84% 4%, var(--season-cup-glow) 0%, rgba(213, 128, 64, 0) 46%),
-    linear-gradient(155deg, #372419 0%, #281811 52%, #1D110C 100%);
-}
-
-@media (hover: none) {
-  html[data-season] .entry-card:hover { background: var(--season-card); }
-}
-
-/* ---------- 3. 外观设置（.appearance-card 内） ---------- */
-.appearance-card .side-head { margin-bottom: 11px; }
-.appearance-card .side-kicker { color: var(--tomato-deep); }
-.appearance-card .side-head h3 { color: var(--ink); }
-
-.appearance-card .appearance-field {
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-  margin-bottom: 12px;
-}
-.appearance-card .appearance-field > span:first-child {
-  font-size: .74rem;
-  font-weight: 600;
-  letter-spacing: .08em;
-  color: var(--ink-soft);
-}
-
-/* 季节下拉：保留原生 select 的可访问性与手机原生选择器，只换一层纸色外观。 */
-#seasonSelect {
-  display: block;
-  width: 100%;
-  min-height: 42px;
-  margin: 0;
-  padding: 9px 38px 9px 13px;
-  border: 1px solid var(--line-strong);
-  border-radius: 12px;
-  background-color: var(--paper-light);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 6l4 4 4-4' fill='none' stroke='%236B4A3A' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: right 13px center;
-  background-size: 15px 15px;
-  color: var(--ink);
-  font-family: var(--font-body);
-  font-size: .84rem;
-  font-weight: 600;
-  line-height: 1.4;
-  letter-spacing: .03em;
-  text-overflow: ellipsis;
-  cursor: pointer;
-  appearance: none;
-  -webkit-appearance: none;
+/* ---------- 1. 四季点缀色（纸底、墨色、印章朱红均不随季节变） ---------- */
+html[data-season] {
   color-scheme: light;
-  transition: border-color .2s ease, box-shadow .2s ease, background-color .2s ease;
+  --tomato: var(--accent);
+  --tomato-deep: var(--accent-ink);
+  --tomato-soft: var(--accent-soft);
 }
-#seasonSelect:hover { border-color: var(--ink-soft); }
-#seasonSelect:focus-visible {
-  outline: none;
-  border-color: var(--ink);
-  box-shadow: 0 0 0 3px var(--tomato-soft), 0 0 0 1px var(--ink);
+html[data-season="spring"] {
+  --accent: #B43B3F;
+  --accent-ink: #A02E35;
+  --accent-soft: #F8E9EA;
 }
-#seasonSelect option {
-  background: var(--paper-light);
-  color: var(--ink);
-  font-weight: 500;
+html[data-season="summer"] {
+  --accent: #246B7C;
+  --accent-ink: #1B5665;
+  --accent-soft: #E5F1F3;
+}
+html[data-season="autumn"] {
+  --accent: #B43B22;
+  --accent-ink: #A3331C;
+  --accent-soft: #F7E8E2;
+}
+html[data-season="winter"] {
+  --accent: #2F5D46;
+  --accent-ink: #264C39;
+  --accent-soft: #E7F0EA;
 }
 
-/* 「让杯子随咖啡变化」：把原生 checkbox 画成一颗咖啡色胶囊开关，仍可键盘操作与读屏。 */
-.appearance-card .config-check {
+/* ---------- 2. 杯子器物插画卡（白底 1px hairline，无网格、无光晕、无贴纸、无胶囊） ---------- */
+html[data-season] .cup-card,
+.hero-visual .cup-card {
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  max-width: 540px;
+  margin: 6px auto 0;
+  padding: 16px 20px 16px;
+  border: 1px solid var(--line, rgba(34, 27, 22, .10));
+  border-radius: 10px;
+  background: var(--paper-light, #FFFFFF);
+  box-shadow: none;
+  color: var(--ink, #221B16);
+  font-family: inherit;
+  letter-spacing: 0;
+}
+html[data-season] .cup-card::before,
+html[data-season] .cup-card::after,
+.hero-visual .cup-card::before,
+.hero-visual .cup-card::after {
+  content: none !important;
+  display: none !important;
+}
+
+html[data-season] .cup-card-top,
+.hero-visual .cup-card-top {
+  display: flex;
   align-items: center;
-  gap: 10px;
-  min-height: 44px;
-  margin: 0 0 2px;
-  padding: 9px 12px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--season-surface-soft);
-  font-size: .78rem;
-  font-weight: 500;
-  line-height: 1.5;
-  letter-spacing: .02em;
-  color: var(--ink-soft);
-  cursor: pointer;
-  transition: border-color .2s ease, background .2s ease, color .2s ease;
+  justify-content: space-between;
+  gap: 12px;
 }
-.appearance-card .config-check:hover { border-color: var(--line-strong); }
-.appearance-card .config-check:has(input:checked) {
-  border-color: var(--line-strong);
-  background: var(--season-card);
-  color: var(--ink);
-}
-.appearance-card .config-check input[type="checkbox"] {
-  position: relative;
-  flex-shrink: 0;
-  width: 34px;
-  height: 22px;
-  margin: 0;
-  padding: 0;
-  border: 1px solid var(--line-strong);
-  border-radius: 999px;
-  background: rgba(38, 24, 17, .16);
-  accent-color: var(--ink);
-  cursor: pointer;
-  appearance: none;
-  -webkit-appearance: none;
-  transition: background .22s ease, border-color .22s ease;
-}
-.appearance-card .config-check input[type="checkbox"]::after {
-  content: "";
-  position: absolute;
-  top: 50%;
-  left: 2px;
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  background: #FFFBF2;
-  box-shadow: 0 1px 3px rgba(38, 24, 17, .3);
-  transform: translateY(-50%);
-  transition: transform .22s cubic-bezier(.2, .8, .2, 1);
-}
-.appearance-card .config-check input[type="checkbox"]:checked {
-  background: var(--ink);
-  border-color: var(--ink);
-}
-.appearance-card .config-check input[type="checkbox"]:checked::after { transform: translate(12px, -50%); }
-.appearance-card .config-check input[type="checkbox"]:focus-visible {
-  outline: 2px solid var(--tomato);
-  outline-offset: 3px;
-}
-
-.appearance-card .appearance-hint {
-  margin: 10px 0 0;
-  padding-top: 10px;
-  border-top: 1px dashed var(--line);
-  font-size: .7rem;
-  line-height: 1.75;
-  letter-spacing: .02em;
-  color: var(--ink-soft);
-  overflow-wrap: anywhere;
-}
-
-/* ---------- 4. 一杯一相：舞台、翻面按钮、签文卡 ---------- */
-/* 时段光晕：只画在 .cup-stage 内部、按钮之后，尺寸克制避免移动端大面积混合。 */
-.cup-stage::before {
-  content: "";
-  position: absolute;
-  z-index: 0;
-  left: 50%;
-  top: 46%;
-  width: min(86%, 336px);
-  aspect-ratio: 1 / 1;
-  border-radius: 50%;
-  transform: translate(-50%, -50%);
-  background: radial-gradient(circle at 50% 46%, var(--cup-aura, rgba(213, 128, 64, .22)) 0%, rgba(213, 128, 64, 0) 66%);
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity .5s ease;
-}
-.cup-stage[data-cup-mode="dynamic"] { --cup-aura: rgba(218, 140, 82, .24); }
-.cup-stage[data-cup-mode="dynamic"]::before { opacity: 1; }
-.cup-stage[data-cup-mode="dynamic"][data-cup-temp="ice"] { --cup-aura: rgba(140, 208, 240, .24); }
-.cup-stage[data-cup-mode="dynamic"][data-cup-time="morning"] { --cup-aura: rgba(255, 190, 120, .27); }
-.cup-stage[data-cup-mode="dynamic"][data-cup-time="day"]:not([data-cup-temp="ice"]) { --cup-aura: rgba(255, 216, 164, .16); }
-.cup-stage[data-cup-mode="dynamic"][data-cup-time="dusk"] { --cup-aura: rgba(255, 148, 88, .25); }
-.cup-stage[data-cup-mode="dynamic"][data-cup-time="night"] { --cup-aura: rgba(178, 170, 230, .16); }
-
-.cup-flip-btn {
-  position: relative;
-  z-index: 2;
-  display: block;
-  width: min(100%, 372px);
-  height: 100%;
+html[data-season] .cup-card .cup-badge,
+.hero-visual .cup-card .cup-badge {
+  display: inline;
   margin: 0;
   padding: 0;
   border: 0;
-  border-radius: 26px;
+  background: none;
+  font-family: inherit;
+  font-size: .75rem;
+  font-weight: 400;
+  line-height: 1.4;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--ink-soft, #4E433B);
+}
+html[data-season] .cup-card .cup-badge i,
+.hero-visual .cup-card .cup-badge i { display: none !important; }
+
+html[data-season] .cup-card .cup-no,
+.hero-visual .cup-card .cup-no {
+  margin: 0;
+  font-family: inherit;
+  font-size: .75rem;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+  letter-spacing: 0;
+  color: var(--ink-faint, #6E6258);
+}
+html[data-season] .cup-card .cup-no b { font-size: inherit; color: inherit; font-weight: 500; }
+
+html[data-season] .cup-stage,
+.hero-visual .cup-stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  isolation: auto;
+  height: 188px;
+  margin: 8px 0 4px;
+}
+html[data-season] .cup-stage::before,
+.hero-visual .cup-stage::before { content: none !important; display: none !important; }
+
+html[data-season] .cup-flip-btn,
+.hero-visual .cup-flip-btn {
+  appearance: none;
+  -webkit-appearance: none;
+  position: relative;
+  display: block;
+  width: 100%;
+  max-width: 360px;
+  height: 100%;
+  margin: 0 auto;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
   background: none;
   color: inherit;
   font: inherit;
   text-align: inherit;
   cursor: pointer;
-  perspective: 1100px;
+  perspective: 1000px;
   -webkit-tap-highlight-color: transparent;
   -webkit-user-select: none;
   user-select: none;
-  appearance: none;
-  -webkit-appearance: none;
 }
-.cup-flip-btn:focus-visible {
-  outline: 2px solid var(--accent-light);
-  outline-offset: 4px;
+html[data-season] .cup-flip-btn:focus-visible,
+.hero-visual .cup-flip-btn:focus-visible {
+  outline: 2px solid var(--accent, #B43B22);
+  outline-offset: 2px;
 }
 
-.cup-flip-inner {
+html[data-season] .cup-flip-inner,
+.hero-visual .cup-flip-inner {
   position: relative;
   display: block;
   width: 100%;
   height: 100%;
   transform-style: preserve-3d;
-  transition: transform .68s cubic-bezier(.2, .72, .22, 1);
-  will-change: transform;
+  transition: transform .42s cubic-bezier(.2, .75, .25, 1);
 }
-.cup-stage.is-flipped .cup-flip-inner { transform: rotateY(180deg); }
+html[data-season] .cup-stage.is-flipped .cup-flip-inner,
+.hero-visual .cup-stage.is-flipped .cup-flip-inner { transform: rotateY(180deg); }
 
-.cup-face {
+html[data-season] .cup-face,
+.hero-visual .cup-face {
   position: absolute;
   inset: 0;
-  display: grid;
-  place-items: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
 }
-.cup-face-front { transform: rotateY(0deg); }
-.cup-face-back { transform: rotateY(180deg); }
+html[data-season] .cup-face-front,
+.hero-visual .cup-face-front { transform: rotateY(0deg); }
+html[data-season] .cup-face-back,
+.hero-visual .cup-face-back { transform: rotateY(180deg); }
 
-/* 杯子本体：沿用 .cup-svg 的尺寸、投影与 .steam 动画，只在 hover 时轻轻抬一下。 */
-.cup-face-front .cup-svg { transition: transform .35s cubic-bezier(.2, .8, .2, 1); }
-@media (hover: hover) {
-  .cup-flip-btn:hover .cup-face-front .cup-svg { transform: translateY(-3px) rotate(-.7deg); }
+html[data-season] .cup-card .cup-svg,
+html[data-season] .cup-face-front .cup-svg,
+.hero-visual .cup-svg {
+  position: static;
+  width: min(100%, 250px);
+  height: auto;
+  max-height: 100%;
+  filter: none;
+  transform: none;
+  transition: none;
 }
-.cup-flip-btn:active .cup-face-front .cup-svg { transform: translateY(0) scale(.985); }
+html[data-season] .cup-svg .steam path,
+.hero-visual .cup-svg .steam path { animation: none !important; }
 
-/* 时段星月/晨光：轻微呼吸，不闪烁；reduced-motion 下完全静止。 */
-.cup-decor-twinkle {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: cupTwinkle 3.8s ease-in-out infinite;
+/* 翻面签文卡：浅暖白 #FAF8F4 细边小卡，无内虚线、无咖啡渍、无缝线 */
+html[data-season] .cup-quote,
+.hero-visual .cup-quote {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: stretch;
+  gap: 10px;
+  width: 100%;
+  max-width: 330px;
+  max-height: 100%;
+  margin: 0 auto;
+  padding: 18px 20px;
+  border: 1px solid var(--line, rgba(34, 27, 22, .10));
+  border-radius: 8px;
+  background: #FAF8F4;
+  box-shadow: none;
+  color: var(--ink, #221B16);
+  text-align: left;
 }
-.cup-decor-morning .cup-decor-twinkle { animation-delay: -1.1s; }
-.cup-decor-day .cup-decor-twinkle { animation-delay: -2.2s; }
-.cup-decor-dusk .cup-decor-twinkle { animation-delay: -1.7s; }
-.cup-decor-night .cup-decor-twinkle { animation-delay: -.6s; }
+html[data-season] .cup-quote::before,
+html[data-season] .cup-quote::after,
+.hero-visual .cup-quote::before,
+.hero-visual .cup-quote::after { content: none !important; display: none !important; }
 
-/* 冰杯：冷凝水珠不额外做动画，保持低功耗；冰块的冷感完全交给 SVG 渐变与高光。 */
-.cup-svg-ice .cup-drops { opacity: .95; }
-
-/* 未看过今日签的小提示：浮在杯碟下方的深色胶囊，避免遮住杯身主体。 */
-.cup-flip-hint {
-  position: absolute;
-  left: 50%;
-  bottom: 2px;
-  z-index: 4;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  max-width: calc(100% - 10px);
-  padding: 4px 11px 4px 9px;
-  border: 1px solid rgba(246, 237, 223, .28);
-  border-radius: 999px;
-  background: rgba(28, 17, 11, .66);
-  color: rgba(252, 246, 236, .95);
-  font-family: var(--font-body);
-  font-size: .68rem;
+.cup-quote-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+html[data-season] .cup-quote .cup-quote-kicker,
+.hero-visual .cup-quote .cup-quote-kicker {
+  display: inline;
+  margin: 0;
+  padding: 0;
+  font-family: inherit;
+  font-size: .75rem;
   font-weight: 600;
-  line-height: 1.5;
-  letter-spacing: .08em;
+  line-height: 1.4;
+  letter-spacing: 0;
+  text-indent: 0;
+  color: var(--stamp, #B43B22);
+}
+html[data-season] .cup-quote .cup-quote-date,
+.hero-visual .cup-quote .cup-quote-date {
+  display: inline;
+  margin: 0;
+  font-family: inherit;
+  font-size: .75rem;
+  font-weight: 400;
+  line-height: 1.4;
+  letter-spacing: 0;
+  color: var(--ink-faint, #6E6258);
+}
+html[data-season] .cup-quote .cup-quote-text,
+.hero-visual .cup-quote .cup-quote-text {
+  display: block;
+  margin: 0;
+  font-family: inherit;
+  font-size: .9375rem;
+  font-weight: 400;
+  line-height: 1.6;
+  letter-spacing: 0;
+  color: var(--ink, #221B16);
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+
+/* 底部信息：品牌·门店 / 咖啡名+杯型 / 规格一行 / 右对齐实付 */
+html[data-season] .cup-card-foot,
+.hero-visual .cup-card-foot {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line, rgba(34, 27, 22, .10));
+}
+.hero-visual .cup-main { flex: 1 1 auto; min-width: 0; }
+
+html[data-season] .cup-card .cup-brand,
+.hero-visual .cup-card .cup-brand {
+  margin: 0 0 4px;
+  font-family: inherit;
+  font-size: .8125rem;
+  font-weight: 400;
+  line-height: 1.4;
+  letter-spacing: 0;
+  color: var(--ink-soft, #4E433B);
   white-space: nowrap;
-  transform: translateX(-50%);
-  pointer-events: none;
-  transition: background .25s ease, border-color .25s ease, color .25s ease;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
-.cup-flip-hint.is-seen {
-  padding-left: 11px;
-  border-color: rgba(246, 237, 223, .18);
-  color: rgba(246, 237, 223, .84);
+html[data-season] .cup-card .cup-title,
+.hero-visual .cup-card .cup-title {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: nowrap;
+  gap: 8px;
+  max-width: 100%;
+  min-width: 0;
+  margin: 0;
+  font-family: inherit;
+  font-size: 1.125rem;
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: 0;
+  color: var(--ink, #221B16);
 }
-.cup-hint-dot {
-  flex-shrink: 0;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--accent-light);
-  box-shadow: 0 0 0 2px rgba(246, 237, 223, .12);
-  animation: cupHintPulse 2.4s ease-in-out infinite;
+.hero-visual .cup-card .cup-title .cup-name {
+  display: block;
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: inherit;
+  color: inherit;
 }
+html[data-season] .cup-card .cup-title .cup-size,
+.hero-visual .cup-card .cup-title .cup-size {
+  display: inline-block;
+  flex: 0 0 auto;
+  max-width: 40%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  font-family: inherit;
+  font-size: .8125rem;
+  font-weight: 400;
+  line-height: 1.4;
+  letter-spacing: 0;
+  color: var(--ink-soft, #4E433B);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+html[data-season] .cup-card .cup-specs,
+.hero-visual .cup-card .cup-specs {
+  display: block;
+  margin: 4px 0 0;
+  font-family: inherit;
+  font-size: .8125rem;
+  font-weight: 400;
+  line-height: 1.45;
+  letter-spacing: 0;
+  color: var(--ink-faint, #6E6258);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+html[data-season] .cup-card .cup-price,
+.hero-visual .cup-card .cup-price {
+  flex: 0 0 auto;
+  margin: 0;
+  text-align: right;
+}
+html[data-season] .cup-card .cup-price span,
+.hero-visual .cup-card .cup-price span {
+  display: block;
+  margin: 0 0 2px;
+  font-family: inherit;
+  font-size: .75rem;
+  font-weight: 400;
+  line-height: 1.4;
+  letter-spacing: 0;
+  color: var(--ink-faint, #6E6258);
+}
+html[data-season] .cup-card .cup-price strong,
+.hero-visual .cup-card .cup-price strong {
+  font-family: inherit;
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink, #221B16);
+  white-space: nowrap;
+}
+.hero-visual .cup-time { display: none; }
 
-/* 杯底有字：签文卡（正面翻到背面后正对读者）。固定奶油纸签 + 浓缩咖啡字，保证四季可读。 */
-.cup-stage.is-flipped .seal {
-  opacity: 0;
-  visibility: hidden;
-  transition: opacity .18s ease, visibility 0s linear .18s;
-}
-.cup-stage .seal { transition: opacity .28s ease, visibility 0s linear 0s; }
-
-.cup-quote {
-  position: relative;
+/* 空账本杯卡：干净白底文字块，无虚线圆图标 */
+html[data-season] .cup-card.cup-card-empty,
+.hero-visual .cup-card.cup-card-empty {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 7px;
-  width: min(100%, 328px);
-  max-height: 100%;
-  padding: 20px 22px 17px;
-  border: 1px solid rgba(43, 26, 18, .18);
-  border-radius: 22px 22px 22px 9px;
-  background:
-    radial-gradient(120% 90% at 14% 0%, rgba(255, 255, 255, .62), transparent 46%),
-    linear-gradient(160deg, #FCF5E8 0%, #F5E7D0 58%, #EFDCC0 100%);
-  color: #2B1A12;
-  text-align: center;
-  box-shadow: 0 20px 36px -18px rgba(0, 0, 0, .55), inset 0 1px 0 rgba(255, 255, 255, .65);
-}
-/* 虚线压边像一张手缝的咖啡滤纸；右下角淡咖啡渍只做氛围，不挡文字。 */
-.cup-quote::before {
-  content: "";
-  position: absolute;
-  inset: 6px;
-  border: 1px dashed rgba(128, 82, 48, .26);
-  border-radius: 16px 16px 16px 5px;
-  pointer-events: none;
-}
-.cup-quote::after {
-  content: "";
-  position: absolute;
-  right: 13px;
-  bottom: 11px;
-  width: 34px;
-  height: 34px;
-  border: 2px solid rgba(150, 100, 62, .13);
-  border-radius: 50%;
-  pointer-events: none;
-}
-.cup-quote > * { position: relative; z-index: 1; }
-
-.cup-quote-kicker {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  font-family: var(--font-body);
-  font-size: .64rem;
-  font-weight: 700;
-  line-height: 1.5;
-  letter-spacing: .22em;
-  text-indent: .22em;
-  color: #8A3F18;
-}
-.cup-quote-bean { width: 14px; height: 14px; flex-shrink: 0; color: #A0562A; }
-.cup-quote-date {
-  display: block;
-  font-family: var(--font-body);
-  font-size: .64rem;
-  line-height: 1.5;
-  letter-spacing: .08em;
-  color: #6B4A34;
-}
-.cup-quote-text {
-  display: block;
-  margin: 3px 0 2px;
-  font-family: var(--font-display);
-  font-size: clamp(1rem, 2.6vw, 1.14rem);
-  font-weight: 600;
-  line-height: 1.72;
-  letter-spacing: .03em;
-  color: #2B1A12;
-  text-wrap: balance;
-  overflow-wrap: anywhere;
-}
-.cup-quote-foot {
-  display: inline-flex;
-  align-items: center;
   gap: 6px;
-  margin-top: 1px;
-  font-family: var(--font-body);
-  font-size: .64rem;
+  min-height: 0;
+  padding: 26px 20px;
+  text-align: center;
+}
+html[data-season] .cup-card.cup-card-empty::before,
+.hero-visual .cup-card.cup-card-empty::before { content: none !important; display: none !important; }
+html[data-season] .cup-card.cup-card-empty h2,
+.hero-visual .cup-card.cup-card-empty h2 {
+  margin: 0;
+  font-family: inherit;
+  font-size: 1rem;
   font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: 0;
+  color: var(--ink, #221B16);
+}
+html[data-season] .cup-card.cup-card-empty p,
+.hero-visual .cup-card.cup-card-empty p {
+  margin: 0;
+  font-size: .8125rem;
   line-height: 1.5;
-  letter-spacing: .1em;
-  color: #7A543C;
-}
-.cup-quote-stitch {
-  display: inline-block;
-  width: 16px;
-  height: 1px;
-  border-top: 1px dashed currentColor;
-  opacity: .8;
+  color: var(--ink-soft, #4E433B);
 }
 
-@keyframes cupTwinkle {
-  0%, 100% { opacity: .5; transform: scale(.88); }
-  50% { opacity: 1; transform: scale(1.08); }
+/* ---------- 3. 外观设置卡控件 ---------- */
+.appearance-card .side-head { margin-bottom: 10px; }
+.appearance-card .side-head h3 {
+  font-family: inherit;
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  color: var(--ink, #221B16);
 }
-@keyframes cupHintPulse {
-  0%, 100% { opacity: .55; transform: scale(.86); }
-  50% { opacity: 1; transform: scale(1.14); }
+.appearance-card .side-kicker { display: none; }
+
+.appearance-card .appearance-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.appearance-card .appearance-field > span:first-child {
+  font-size: .75rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--ink-soft, #4E433B);
 }
 
-/* ---------- 5. 响应式：按钮宽度与 app.css 里 .cup-svg 的 760/560 断点保持一致 ---------- */
+html[data-season] #seasonSelect,
+.appearance-card #seasonSelect {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  margin: 0;
+  padding: 8px 36px 8px 12px;
+  border: 1px solid #B8AEA4;
+  border-radius: 6px;
+  background-color: #FFFFFF;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 6l4 4 4-4' fill='none' stroke='%234E433B' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  background-size: 15px 15px;
+  box-shadow: none;
+  color: var(--ink, #221B16);
+  font-family: inherit;
+  font-size: .875rem;
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: 0;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+  color-scheme: light;
+}
+html[data-season] #seasonSelect:hover { border-color: var(--ink-soft, #4E433B); }
+html[data-season] #seasonSelect:focus-visible,
+.appearance-card #seasonSelect:focus-visible {
+  outline: 2px solid var(--accent, #B43B22);
+  outline-offset: 1px;
+  border-color: var(--ink, #221B16);
+  box-shadow: none;
+}
+#seasonSelect option { background: #FFFFFF; color: var(--ink, #221B16); font-weight: 400; }
+
+/* 开关：左文案、右原生 checkbox（DOM 中 input 在前，用 row-reverse 排布），无卡中卡边框 */
+html[data-season] .appearance-card .config-check,
+.appearance-card .config-check {
+  flex-direction: row-reverse;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  margin: 0;
+  padding: 6px 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  font-size: .8125rem;
+  font-weight: 400;
+  line-height: 1.45;
+  letter-spacing: 0;
+  color: var(--ink, #221B16);
+  cursor: pointer;
+}
+.appearance-card .config-check > span {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: .8125rem;
+  color: var(--ink, #221B16);
+}
+
+.appearance-card .appearance-hint {
+  margin: 6px 0 0;
+  padding-top: 0;
+  border-top: 0;
+  font-size: .75rem;
+  line-height: 1.5;
+  letter-spacing: 0;
+  color: var(--ink-faint, #6E6258);
+}
+
+/* ---------- 响应式 ---------- */
 @media (max-width: 760px) {
-  .cup-flip-btn { width: min(100%, 330px); }
-  .cup-flip-hint { bottom: 1px; font-size: .66rem; padding: 4px 10px 4px 8px; }
-  .cup-quote { width: min(100%, 300px); padding: 18px 18px 15px; gap: 6px; }
-  .appearance-card .config-check { min-height: 46px; }
-  #seasonSelect { min-height: 44px; font-size: 16px; }
-}
-
-@media (max-width: 560px) {
-  .cup-flip-btn { width: min(100%, 292px); }
-  .cup-flip-btn:focus-visible { outline-offset: 2px; border-radius: 20px; }
-  .cup-quote {
-    width: min(100%, 278px);
-    padding: 16px 16px 13px;
-    border-radius: 20px 20px 20px 8px;
-  }
-  .cup-quote::before { border-radius: 14px 14px 14px 4px; }
-  .cup-quote-text { font-size: .99rem; line-height: 1.68; letter-spacing: .02em; }
-  .cup-quote-kicker { font-size: .6rem; letter-spacing: .18em; text-indent: .18em; }
-  .cup-quote-date { font-size: .6rem; }
-  .cup-quote-foot { font-size: .6rem; letter-spacing: .08em; }
-  .cup-flip-hint { font-size: .65rem; letter-spacing: .06em; padding: 3px 10px 3px 8px; }
-  .appearance-card { padding: 18px 16px 18px; }
-  .appearance-card .config-check { padding: 9px 10px; font-size: .76rem; gap: 9px; }
+  html[data-season] #seasonSelect,
+  .appearance-card #seasonSelect { font-size: 16px; min-height: 44px; }
+  html[data-season] .cup-stage,
+  .hero-visual .cup-stage { height: 176px; margin-top: 6px; }
+  html[data-season] .cup-card .cup-svg,
+  html[data-season] .cup-face-front .cup-svg,
+  .hero-visual .cup-svg { width: min(100%, 236px); }
+  html[data-season] .cup-quote,
+  .hero-visual .cup-quote { padding: 15px 16px; gap: 8px; }
 }
 
 @media (max-width: 380px) {
-  .cup-quote { width: min(100%, 246px); padding: 14px 13px 12px; gap: 5px; }
-  .cup-quote-text { font-size: .94rem; line-height: 1.64; letter-spacing: .01em; }
-  .cup-quote-kicker { letter-spacing: .15em; text-indent: .15em; gap: 4px; }
-  .cup-quote-date { font-size: .58rem; letter-spacing: .04em; }
-  .cup-quote-foot { font-size: .58rem; letter-spacing: .05em; }
-  .cup-flip-hint { font-size: .63rem; padding: 3px 9px 3px 7px; gap: 5px; }
-  .cup-quote::after { width: 26px; height: 26px; right: 10px; bottom: 9px; }
+  html[data-season] .cup-card,
+  .hero-visual .cup-card { padding: 14px 14px 14px; }
+  html[data-season] .cup-stage,
+  .hero-visual .cup-stage { height: 164px; }
+  html[data-season] .cup-card-foot,
+  .hero-visual .cup-card-foot { gap: 10px; }
+  html[data-season] .cup-card .cup-price strong,
+  .hero-visual .cup-card .cup-price strong { font-size: 1.1875rem; }
+  html[data-season] .cup-quote,
+  .hero-visual .cup-quote { padding: 14px 14px; gap: 6px; }
 }
 
-/* ---------- 6. 减少动态效果：翻面只淡入不旋转，星月/提示点/印章全部静止 ---------- */
+/* ---------- 减少动态效果：翻面改为纯淡入淡出，无 3D 旋转 ---------- */
 @media (prefers-reduced-motion: reduce) {
-  .cup-flip-inner {
+  html[data-season] .cup-flip-inner,
+  .hero-visual .cup-flip-inner {
     transform: none !important;
     transition: none !important;
-    will-change: auto;
   }
-  .cup-face {
+  html[data-season] .cup-stage.is-flipped .cup-flip-inner,
+  .hero-visual .cup-stage.is-flipped .cup-flip-inner { transform: none !important; }
+  html[data-season] .cup-face,
+  .hero-visual .cup-face {
+    transform: none !important;
     backface-visibility: visible !important;
     -webkit-backface-visibility: visible !important;
-    transition: opacity .18s ease !important;
+    transition: opacity .16s ease !important;
   }
-  .cup-face-front { transform: none !important; opacity: 1; }
-  .cup-face-back { transform: none !important; opacity: 0; }
-  .cup-stage.is-flipped .cup-face-front { opacity: 0; }
-  .cup-stage.is-flipped .cup-face-back { opacity: 1; }
-  .cup-stage.is-flipped .cup-flip-hint { opacity: 0; }
-  .cup-face-front .cup-svg,
-  .cup-flip-btn:hover .cup-face-front .cup-svg,
-  .cup-flip-btn:active .cup-face-front .cup-svg { transform: none !important; transition: none !important; }
-  .cup-decor-twinkle,
-  .cup-hint-dot,
-  .cup-badge i,
-  .seal { animation: none !important; }
-  .cup-hint-dot { opacity: 1; transform: none; }
-  .cup-decor-twinkle { opacity: .9; transform: none; }
-  .cup-stage::before { transition: none !important; }
-  .cup-stage.is-flipped .seal { transition: opacity .18s ease, visibility 0s linear .18s !important; }
-  .cup-stage .seal { transition: opacity .18s ease, visibility 0s linear 0s !important; }
-  .appearance-card .config-check input[type="checkbox"],
-  .appearance-card .config-check input[type="checkbox"]::after,
-  #seasonSelect { transition: none !important; }
+  html[data-season] .cup-face-front,
+  .hero-visual .cup-face-front { opacity: 1; }
+  html[data-season] .cup-face-back,
+  .hero-visual .cup-face-back { opacity: 0; }
+  html[data-season] .cup-stage.is-flipped .cup-face-front,
+  .hero-visual .cup-stage.is-flipped .cup-face-front { opacity: 0; }
+  html[data-season] .cup-stage.is-flipped .cup-face-back,
+  .hero-visual .cup-stage.is-flipped .cup-face-back { opacity: 1; }
 }

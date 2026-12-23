@@ -1,358 +1,234 @@
-/* 碰杯名片 · 一支可以递出去的浓缩咖啡色邀请函
- * 依赖 app.css 的设计变量：--paper-light / --ink / --ink-soft / --ink-faint /
- * --tomato / --tomato-deep / --accent-light / --espresso / --cream / --green /
- * --line / --line-strong / --font-display / --font-body / --font-num。
- * 所有选择器以 .clink- 开头，不影响其它模块。
+/* 碰杯名片 · 白页墨字账本小册风
+ * 依赖全局变量（均带安全回退）：--paper-light / --surface-2 / --ink / --ink-soft /
+ * --ink-faint / --line / --espresso / --cream / --accent / --tomato-deep。
+ * 规则：
+ *  - 全部无衬线（font-family: inherit），标题 600，中文 letter-spacing: 0；
+ *  - 数字 tabular-nums；最小字号 12px（0.75rem），禁止任何 12px 以下文字；
+ *  - 圆角只用 6px（控件 / 标签）与 10px（卡片 / 弹层 / 弹窗外壳），轨道条用 2px；
+ *  - 无点纹 / 斜纹 / 噪点 / 内框 / 条形码 / 邮戳 / 英文微字 / 药丸胶囊 / conic 大圆环。
  */
 
-/* ---------- 弹窗外壳（对齐现有订单/表单 dialog 的观感） ---------- */
+/* ---------- 弹窗外壳 ---------- */
 .clink-dialog {
-  --clink-cream: #F6EDDF;
-  --clink-cream-bright: #FBF3E7;
-  --clink-copper: #F0A66B;
-  --clink-copper-soft: #F8D4B5;
-  --clink-espresso: #2A1A12;
-  width: min(584px, calc(100vw - 24px));
+  width: min(480px, calc(100vw - 24px)) !important;
   max-width: none;
   max-height: none;
   margin: auto;
   padding: 0;
-  overflow: visible;
   border: 0;
   background: transparent;
-  color: var(--ink, #261811);
-  font-family: var(--font-body, "Avenir Next", "PingFang SC", "Microsoft YaHei", sans-serif);
+  color: var(--ink, #221B16);
+  font-family: inherit;
+  font-size: 14px;
+  letter-spacing: 0;
 }
 .clink-dialog:focus,
 .clink-dialog:focus-visible { outline: none; }
+html:not([data-season]) .clink-dialog::backdrop,
 .clink-dialog::backdrop {
-  background: rgba(20, 12, 8, .62);
-  -webkit-backdrop-filter: blur(5px);
-  backdrop-filter: blur(5px);
+  background: rgba(20, 16, 12, .42);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
-.clink-dialog[open] { animation: clink-dialog-in .34s cubic-bezier(.2, .8, .2, 1) both; }
-@keyframes clink-dialog-in {
-  from { opacity: 0; transform: translateY(16px) scale(.975); }
-  to { opacity: 1; transform: none; }
-}
+.clink-dialog[open] { animation: none; }
 
+/* 兼容兜底：本模块不再触发 modal-toast；若外部残留也不让它盖住名片标题。 */
+.clink-dialog .modal-toast { display: none !important; }
+
+/* ---------- 面板（三段式：头 / 滚动主体即面板本身 / 底操作区） ---------- */
 .clink-panel {
   position: relative;
-  max-height: calc(100vh - 24px);
-  max-height: calc(100dvh - 24px);
+  max-height: calc(100vh - 24px) !important;
+  max-height: calc(100dvh - 24px) !important;
+  margin: 0;
+  padding: 0 22px;
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
-  scrollbar-width: thin;
-  scrollbar-color: rgba(38, 24, 17, .24) transparent;
-  padding: 24px 26px 22px;
-  border: 1px solid rgba(38, 24, 17, .1);
-  border-radius: 26px;
-  color: var(--ink, #261811);
-  background-color: var(--paper-light, #FBF7EF);
-  background-image:
-    radial-gradient(rgba(38, 24, 17, .05) .6px, transparent .8px),
-    radial-gradient(120% 70% at 100% 0%, rgba(213, 153, 95, .17), transparent 56%);
-  background-size: 5px 5px, auto;
-  box-shadow: 0 34px 80px -20px rgba(0, 0, 0, .5);
+  border: 1px solid var(--line, rgba(34, 27, 22, .10)) !important;
+  border-radius: 10px !important;
+  background: var(--paper-light, #FFFFFF);
+  background-image: none;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, .14);
+  color: var(--ink, #221B16);
+  font-family: inherit;
+  letter-spacing: 0;
 }
 .clink-panel:focus,
 .clink-panel:focus-visible { outline: none; }
-.clink-panel::-webkit-scrollbar { width: 6px; }
-.clink-panel::-webkit-scrollbar-thumb { border-radius: 999px; background: rgba(38, 24, 17, .2); }
 
 /* ---------- 头部 ---------- */
 .clink-head {
+  position: sticky;
+  top: 0;
+  z-index: 2;
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 14px;
-  margin-bottom: 16px;
+  gap: 12px;
+  margin: 0 -22px 18px;
+  padding: 18px 22px 14px;
+  background: var(--paper-light, #FFFFFF);
+  border-bottom: 1px solid var(--line, rgba(34, 27, 22, .10));
 }
-.clink-head-copy { min-width: 0; }
-.clink-kicker {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  margin: 0 0 7px;
-  font-family: var(--font-body, sans-serif);
-  font-size: .62rem;
-  font-weight: 700;
-  line-height: 1.35;
-  letter-spacing: .19em;
-  text-transform: uppercase;
-  color: var(--tomato-deep, #A33E1C);
-}
-.clink-kicker-dot {
-  flex-shrink: 0;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--tomato, #C24F26);
-  box-shadow: 0 0 0 3px rgba(194, 79, 38, .12);
-}
+.clink-head-copy { flex: 1 1 auto; min-width: 0; }
 .clink-title {
   margin: 0;
-  font-family: var(--font-display, "Iowan Old Style", "Songti SC", serif);
-  font-size: 1.95rem;
-  font-weight: 700;
-  line-height: 1.12;
-  letter-spacing: -.01em;
-  color: var(--ink, #261811);
+  font-family: inherit;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: 0;
+  color: var(--ink, #221B16);
   overflow-wrap: anywhere;
 }
 .clink-sub {
-  margin: 8px 0 0;
-  max-width: 34em;
-  font-size: .8rem;
-  line-height: 1.65;
-  color: var(--ink-soft, #6D594B);
+  margin: 5px 0 0;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.55;
+  letter-spacing: 0;
+  color: var(--ink-soft, #4E433B);
+  overflow-wrap: anywhere;
 }
-.clink-close {
-  flex-shrink: 0;
-  width: 42px;
-  height: 42px;
-  margin-top: -2px;
-  background: rgba(251, 247, 239, .74);
+.clink-dialog .clink-close {
+  display: grid;
+  place-items: center;
+  flex: 0 0 40px;
+  width: 40px;
+  height: 40px;
+  margin: -6px -6px 0 0;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink-soft, #4E433B);
+  transition: background-color 150ms ease, color 150ms ease;
+}
+.clink-dialog .clink-close svg { width: 18px; height: 18px; }
+.clink-dialog .clink-close:hover {
+  background: var(--surface-2, #ECEAE4);
+  border-color: var(--line, rgba(34, 27, 22, .10));
+  color: var(--ink, #221B16);
+  transform: none;
 }
 
-/* ---------- 邀请函名片 ---------- */
+/* ---------- 浅色白底名片小卡 ---------- */
 .clink-card {
   position: relative;
-  isolation: isolate;
+  margin: 0 0 16px;
+  padding: 20px;
   overflow: hidden;
-  margin: 0 0 18px;
-  padding: 20px 22px 18px;
-  border: 1px solid rgba(246, 237, 223, .17);
-  border-radius: 22px;
-  color: var(--clink-cream);
-  background:
-    radial-gradient(90% 80% at 100% 0%, rgba(232, 147, 82, .30) 0%, rgba(232, 147, 82, 0) 52%),
-    radial-gradient(72% 66% at 0% 100%, rgba(112, 60, 32, .38) 0%, rgba(112, 60, 32, 0) 62%),
-    linear-gradient(152deg, #39261B 0%, #2A1912 56%, #1C100C 100%);
-  box-shadow: 0 26px 44px -30px rgba(38, 24, 17, .78), inset 0 1px 0 rgba(246, 237, 223, .08);
+  border: 1px solid var(--line, rgba(34, 27, 22, .10));
+  border-radius: 10px;
+  background: #FFFFFF;
+  background-image: none;
+  box-shadow: none;
+  color: var(--ink, #221B16);
+  font-family: inherit;
 }
-.clink-card::before {
-  content: "";
-  position: absolute;
-  inset: 8px;
-  z-index: -1;
-  border: 1px solid rgba(246, 237, 223, .13);
-  border-radius: 15px;
-  pointer-events: none;
-}
-.clink-card::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  opacity: .5;
-  pointer-events: none;
-  background-image:
-    radial-gradient(rgba(246, 237, 223, .14) .55px, transparent .8px),
-    repeating-linear-gradient(115deg, rgba(255, 255, 255, .025) 0 1px, transparent 1px 7px);
-  background-size: 6px 6px, auto;
-}
+.clink-card::before,
+.clink-card::after { content: none; display: none; }
+
 .clink-card-top {
-  position: relative;
   display: flex;
-  align-items: flex-start;
+  align-items: baseline;
   justify-content: space-between;
-  gap: 10px;
-  margin-bottom: 13px;
-}
-.clink-card-brand {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  min-width: 0;
+  gap: 12px;
 }
 .clink-card-brandmark {
-  font-family: var(--font-display, serif);
-  font-size: .88rem;
-  font-weight: 700;
-  line-height: 1.2;
-  letter-spacing: .15em;
-  color: var(--clink-cream-bright);
-  white-space: nowrap;
-}
-.clink-card-edition {
-  font-size: .48rem;
+  font-size: 13px;
   font-weight: 600;
-  line-height: 1.5;
-  letter-spacing: .13em;
-  color: rgba(246, 237, 223, .48);
-  overflow-wrap: anywhere;
+  line-height: 1.45;
+  letter-spacing: 0;
+  color: var(--ink, #221B16);
 }
 .clink-card-role {
   flex-shrink: 0;
-  padding: 4px 10px;
-  border: 1px solid rgba(240, 166, 107, .48);
-  border-radius: 999px;
-  background: rgba(240, 166, 107, .09);
-  color: var(--clink-copper);
-  font-size: .59rem;
-  font-weight: 700;
-  line-height: 1.5;
-  letter-spacing: .13em;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.45;
+  letter-spacing: 0;
+  color: var(--ink-faint, #6E6258);
   white-space: nowrap;
-}
-.clink-card-hero {
-  position: relative;
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 6px;
-  padding: 2px 0 4px;
-}
-.clink-card-copy { flex: 1 1 auto; min-width: 0; padding-top: 2px; }
-.clink-card-overline {
-  margin: 0 0 8px;
-  font-size: .52rem;
-  font-weight: 700;
-  line-height: 1.55;
-  letter-spacing: .17em;
-  color: rgba(246, 237, 223, .5);
-  overflow-wrap: anywhere;
-}
-.clink-card-title {
-  margin: 0 0 10px;
-  font-family: var(--font-display, "Iowan Old Style", "Songti SC", serif);
-  font-size: clamp(1.42rem, calc(4.9vw + .6rem), 2.05rem);
-  font-weight: 700;
-  line-height: 1.18;
-  letter-spacing: .01em;
-  color: var(--clink-cream-bright);
-}
-.clink-card-title em {
-  position: relative;
-  font-style: normal;
-  color: var(--clink-copper);
-  white-space: nowrap;
-}
-.clink-card-line {
-  margin: 0;
-  max-width: 15.5em;
-  font-size: .76rem;
-  line-height: 1.68;
-  color: rgba(246, 237, 223, .66);
-}
-.clink-stamp {
-  flex: 0 0 auto;
-  width: 90px;
-  height: 90px;
-  margin: -3px -6px 0 -8px;
-  color: var(--clink-copper);
-  opacity: .9;
-  transform: rotate(-9deg);
-  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, .28));
-}
-.clink-stamp-text {
-  font-family: var(--font-body, sans-serif);
-  font-size: 9.4px;
-  font-weight: 700;
-  letter-spacing: 1.35px;
-  fill: currentColor;
-}
-.clink-stamp-caption {
-  font-family: var(--font-display, serif);
-  font-size: 10.5px;
-  font-weight: 700;
-  letter-spacing: 2px;
-  fill: currentColor;
 }
 
-/* 两个大数字 */
+.clink-card-summary {
+  margin: 14px 0 0;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.45;
+  letter-spacing: 0;
+  color: var(--ink, #221B16);
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+/* 两个数字：上方一条 hairline，无外框 */
 .clink-card-numbers {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  margin: 6px 0 0;
-  padding: 10px 0 2px;
+  gap: 12px;
+  margin: 16px 0 0;
+  padding: 14px 0 0;
+  border-top: 1px solid var(--line, rgba(34, 27, 22, .10));
 }
 .clink-card-numbers > div {
   min-width: 0;
-  padding: 2px 0 2px 16px;
-  border-left: 1px solid rgba(246, 237, 223, .16);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }
-.clink-card-numbers > div:first-child { padding-left: 0; border-left: 0; }
 .clink-card-numbers dt {
-  margin-bottom: 4px;
-  font-size: .62rem;
-  font-weight: 600;
-  line-height: 1.5;
-  letter-spacing: .13em;
-  color: rgba(246, 237, 223, .54);
+  order: 2;
+  margin: 0;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.4;
+  letter-spacing: 0;
+  color: var(--ink-faint, #6E6258);
 }
 .clink-card-numbers dd {
+  order: 1;
   display: flex;
-  flex-wrap: wrap;
   align-items: baseline;
-  gap: 4px 5px;
+  gap: 4px;
   min-width: 0;
   margin: 0;
-  color: var(--clink-cream-bright);
+  color: var(--ink, #221B16);
+  font-variant-numeric: tabular-nums;
 }
 .clink-card-numbers strong {
   min-width: 0;
-  font-family: var(--font-num, "Bodoni 72", "Iowan Old Style", Georgia, serif);
-  font-size: clamp(2rem, calc(7.4vw), 2.6rem);
-  font-weight: 500;
-  line-height: .98;
-  letter-spacing: -.02em;
-  font-variant-numeric: lining-nums tabular-nums;
+  font-family: inherit;
+  font-size: 26px;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
-/* 杯数/天数位数较多（真实的重度用户或极端合法 token）时收一点字号，避免数字被折行。 */
-.clink-card-numbers.is-long strong { font-size: clamp(1.55rem, 6vw, 2.2rem); }
-.clink-card-numbers.is-wide strong { font-size: clamp(1.2rem, 5.2vw, 1.9rem); letter-spacing: -.03em; }
-.clink-card-numbers small {
-  font-family: var(--font-body, sans-serif);
-  font-size: .66rem;
-  letter-spacing: .08em;
-  color: rgba(246, 237, 223, .62);
+.clink-card-numbers.is-long strong { font-size: 21px; }
+.clink-card-numbers.is-wide strong { font-size: 17px; }
+.clink-card-unit {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--ink-soft, #4E433B);
 }
 
-.clink-card-divider {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  margin: 11px 0 13px;
-  color: rgba(240, 166, 107, .74);
-}
-.clink-card-divider span {
-  flex: 1 1 auto;
-  height: 0;
-  border-top: 1px dashed rgba(246, 237, 223, .22);
-}
-.clink-card-divider i {
-  flex-shrink: 0;
-  font-size: .5rem;
-  font-style: normal;
-  line-height: 1;
-}
-
-/* 品牌 / 口味 / 温度印章 */
-.clink-card-block { margin: 0 0 12px; }
-.clink-card-block:last-of-type { margin-bottom: 0; }
+/* 品牌 / 口味 / 冷热区块 */
+.clink-card-block { margin: 16px 0 0; }
 .clink-card-label {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 4px 8px;
-  margin: 0 0 7px;
-  font-family: var(--font-body, sans-serif);
-  font-size: .66rem;
-  font-weight: 700;
-  line-height: 1.4;
-  letter-spacing: .14em;
-  color: rgba(246, 237, 223, .82);
-}
-.clink-card-label small {
-  font-size: .47rem;
-  font-weight: 600;
-  letter-spacing: .16em;
-  color: rgba(240, 166, 107, .66);
+  margin: 0 0 8px;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.45;
+  letter-spacing: 0;
+  color: var(--ink-soft, #4E433B);
 }
 .clink-card-chips {
   display: flex;
@@ -362,572 +238,417 @@
   padding: 0;
   list-style: none;
 }
-.clink-card-chip {
+.clink-card-chip,
+.clink-shared-chip {
   display: inline-flex;
   align-items: center;
   max-width: 100%;
   min-width: 0;
-  padding: 4px 10px;
-  border-radius: 999px;
-  font-size: .76rem;
-  line-height: 1.45;
-  letter-spacing: .03em;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--surface-2, #ECEAE4);
+  color: var(--ink, #221B16);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.4;
+  letter-spacing: 0;
   overflow-wrap: anywhere;
-}
-.clink-card-chip-brand {
-  border: 1px solid rgba(246, 237, 223, .24);
-  background: rgba(246, 237, 223, .06);
-  color: #F3E6D4;
-}
-.clink-card-chip-tag {
-  border: 1px solid rgba(240, 166, 107, .34);
-  background: rgba(240, 166, 107, .13);
-  color: var(--clink-copper-soft);
+  word-break: break-word;
 }
 .clink-card-empty {
-  padding: 2px 0;
-  font-size: .72rem;
+  font-size: 12px;
   line-height: 1.5;
-  color: rgba(246, 237, 223, .6);
+  color: var(--ink-faint, #6E6258);
 }
 
+/* 冷热偏好：三行 4px 细条，单色统一填充 */
 .clink-temp-bars {
   display: grid;
-  gap: 6px;
+  gap: 8px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 .clink-temp-row {
   display: grid;
-  grid-template-columns: 2.7em minmax(0, 1fr) 3.4em;
+  grid-template-columns: 34px minmax(0, 1fr) 46px;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
 }
 .clink-temp-label {
-  font-size: .68rem;
+  font-size: 13px;
   line-height: 1.4;
-  letter-spacing: .08em;
-  color: rgba(246, 237, 223, .68);
+  color: var(--ink-soft, #4E433B);
   white-space: nowrap;
 }
 .clink-temp-track {
   display: block;
-  height: 6px;
+  height: 4px;
   overflow: hidden;
-  border-radius: 999px;
-  background: rgba(246, 237, 223, .11);
+  border-radius: 2px;
+  background: var(--surface-2, #ECEAE4);
 }
 .clink-temp-fill {
   display: block;
   height: 100%;
-  border-radius: inherit;
-  transition: width .55s cubic-bezier(.2, .8, .2, 1);
+  border-radius: 2px;
+  background: var(--accent, var(--tomato-deep, #B43B22));
+  transition: none;
 }
-.clink-temp-fill.is-hot { background: linear-gradient(90deg, #E58A4E, #F6B77E); }
-.clink-temp-fill.is-ice { background: linear-gradient(90deg, #86ACB7, #C7DDE0); }
-.clink-temp-fill.is-room { background: linear-gradient(90deg, #C2A783, #E8D8BF); }
+.clink-temp-fill.is-hot { opacity: 1; }
+.clink-temp-fill.is-ice { opacity: .72; }
+.clink-temp-fill.is-room { opacity: .48; }
 .clink-temp-count {
   justify-self: end;
-  font-family: var(--font-num, Georgia, serif);
-  font-size: .86rem;
-  line-height: 1;
-  color: var(--clink-cream-bright);
+  font-family: inherit;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--ink, #221B16);
   white-space: nowrap;
-  font-variant-numeric: lining-nums tabular-nums;
-}
-.clink-temp-count small {
-  margin-left: 2px;
-  font-family: var(--font-body, sans-serif);
-  font-size: .56rem;
-  color: rgba(246, 237, 223, .5);
-}
-.clink-temp-note {
-  margin: 8px 0 0;
-  font-size: .66rem;
-  line-height: 1.6;
-  color: rgba(246, 237, 223, .62);
+  font-variant-numeric: tabular-nums;
 }
 
 .clink-card-foot {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 12px;
-  margin-top: 14px;
-  padding-top: 10px;
-  border-top: 1px dashed rgba(246, 237, 223, .16);
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line, rgba(34, 27, 22, .10));
 }
 .clink-card-fineprint {
-  min-width: 0;
-  font-size: .58rem;
-  line-height: 1.65;
-  letter-spacing: .06em;
-  color: rgba(246, 237, 223, .6);
-}
-.clink-card-bars {
-  flex: 0 0 auto;
-  width: 58px;
-  height: 18px;
-  opacity: .5;
-  background: repeating-linear-gradient(90deg, rgba(246, 237, 223, .9) 0 1px, transparent 1px 3px, rgba(246, 237, 223, .9) 3px 5px, transparent 5px 6px, rgba(246, 237, 223, .9) 6px 7px, transparent 7px 10px);
+  font-size: 12px;
+  line-height: 1.5;
+  letter-spacing: 0;
+  color: var(--ink-faint, #6E6258);
 }
 
-/* ---------- 合拍度 ---------- */
+/* ---------- 合拍度（简洁区块，无嵌套卡片框、无 conic 圆环） ---------- */
 .clink-match {
   position: relative;
-  margin: 2px 0 16px;
-  padding: 16px 16px 14px;
-  overflow: hidden;
-  border: 1px solid var(--line, rgba(38, 24, 17, .13));
-  border-radius: 20px;
-  background: linear-gradient(160deg, rgba(255, 252, 246, .92), rgba(246, 240, 229, .72));
-  box-shadow: 0 12px 26px -24px rgba(38, 24, 17, .45);
+  margin: 0 0 8px;
+  padding: 16px 18px;
+  border: 1px solid var(--line, rgba(34, 27, 22, .10));
+  border-radius: 10px;
+  background: var(--surface-2, #ECEAE4);
+  box-shadow: none;
 }
-.clink-match::after {
-  content: "";
-  position: absolute;
-  top: -30px;
-  right: -30px;
-  width: 112px;
-  height: 112px;
-  border: 14px solid rgba(194, 79, 38, .045);
-  border-radius: 50%;
-  pointer-events: none;
+.clink-match::after { content: none; display: none; }
+.clink-match-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 10px;
 }
-.clink-match-head { position: relative; }
-.clink-match .clink-kicker { margin-bottom: 4px; }
 .clink-match-title {
-  position: relative;
-  margin: 0 0 12px;
-  font-family: var(--font-display, "Iowan Old Style", "Songti SC", serif);
-  font-size: 1.42rem;
-  font-weight: 700;
-  line-height: 1.22;
-  letter-spacing: .005em;
-  color: var(--ink, #261811);
-}
-.clink-match-top {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 16px;
-}
-.clink-score-ring {
-  --clink-score-deg: 0deg;
-  position: relative;
-  display: grid;
-  flex: 0 0 auto;
-  place-items: center;
-  width: 96px;
-  height: 96px;
-  border-radius: 50%;
-  background: conic-gradient(from -90deg, var(--tomato, #C24F26) 0deg var(--clink-score-deg), rgba(38, 24, 17, .1) var(--clink-score-deg) 360deg);
-}
-.clink-score-ring::before {
-  content: "";
-  position: absolute;
-  inset: 7px;
-  border-radius: 50%;
-  background: var(--paper-light, #FBF7EF);
-  box-shadow: inset 0 0 0 1px rgba(38, 24, 17, .07);
-}
-.clink-score-ring-inner {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
-  line-height: 1;
-}
-.clink-score-ring-inner strong {
-  font-family: var(--font-num, "Bodoni 72", "Iowan Old Style", Georgia, serif);
-  font-size: 2.35rem;
-  font-weight: 500;
-  letter-spacing: -.03em;
-  color: var(--espresso, #2A1A12);
-  font-variant-numeric: lining-nums tabular-nums;
-}
-.clink-score-ring-inner span {
-  font-family: var(--font-body, sans-serif);
-  font-size: .56rem;
-  font-weight: 700;
-  letter-spacing: .1em;
-  color: var(--ink-faint, #948071);
-}
-.clink-match-verdict { flex: 1 1 auto; min-width: 0; }
-.clink-match-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 12px;
-  border-radius: 999px;
-  background: var(--espresso, #2A1A12);
-  color: var(--cream, #F6EDDF);
-  font-family: var(--font-display, serif);
-  font-size: .92rem;
-  font-weight: 700;
-  line-height: 1.5;
-  letter-spacing: .08em;
-}
-.clink-match-badge::before {
-  content: "";
-  flex-shrink: 0;
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: var(--accent-light, #F0A66B);
-}
-.clink-match-quote {
-  margin: 8px 0 6px;
-  font-size: .8rem;
-  line-height: 1.65;
-  color: var(--ink-soft, #6D594B);
-  overflow-wrap: anywhere;
+  margin: 0;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: 0;
+  color: var(--ink, #221B16);
 }
 .clink-match-cups {
   margin: 0;
-  font-size: .68rem;
+  font-size: 12px;
   line-height: 1.5;
-  letter-spacing: .05em;
-  color: var(--ink-soft, #6D594B);
+  color: var(--ink-soft, #4E433B);
+  font-variant-numeric: tabular-nums;
 }
-.clink-match-cups i {
-  margin: 0 3px;
-  font-style: normal;
-  color: var(--tomato, #C24F26);
+.clink-match-score {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 8px;
 }
+.clink-score-num {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  margin: 0;
+  color: var(--ink, #221B16);
+  font-variant-numeric: tabular-nums;
+}
+.clink-score-num strong {
+  font-family: inherit;
+  font-size: 36px;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+.clink-score-max {
+  font-size: 13px;
+  color: var(--ink-faint, #6E6258);
+}
+.clink-match-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: var(--paper-light, #FFFFFF);
+  border: 1px solid var(--line, rgba(34, 27, 22, .10));
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: 0;
+  color: var(--ink, #221B16);
+}
+.clink-match-badge::before { content: none; }
+
 .clink-match-bars {
   display: grid;
   gap: 8px;
   margin: 14px 0 0;
-  padding: 13px 0 0;
-  border-top: 1px dashed rgba(38, 24, 17, .16);
+  padding: 12px 0 0;
+  border-top: 1px solid var(--line, rgba(34, 27, 22, .10));
   list-style: none;
 }
 .clink-match-bar {
   display: grid;
-  grid-template-columns: 4.4em minmax(0, 1fr) 4.5em;
+  grid-template-columns: 60px minmax(0, 1fr) 62px;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
 }
 .clink-match-bar-label {
-  font-size: .72rem;
-  font-weight: 600;
+  font-size: 13px;
   line-height: 1.4;
-  letter-spacing: .04em;
-  color: var(--ink-soft, #6D594B);
+  color: var(--ink-soft, #4E433B);
   white-space: nowrap;
 }
 .clink-match-bar-track {
   display: block;
-  height: 5px;
+  height: 4px;
   overflow: hidden;
-  border-radius: 999px;
-  background: rgba(38, 24, 17, .09);
+  border-radius: 2px;
+  background: rgba(34, 27, 22, .08);
 }
 .clink-match-bar-fill {
   display: block;
   height: 100%;
-  border-radius: inherit;
-  background: linear-gradient(90deg, var(--tomato-deep, #A33E1C), var(--accent-light, #F0A66B));
+  border-radius: 2px;
+  background: var(--accent, var(--tomato-deep, #B43B22));
+  transition: none;
 }
 .clink-match-bar-value {
   justify-self: end;
-  font-family: var(--font-num, Georgia, serif);
-  font-size: .84rem;
-  font-weight: 500;
-  line-height: 1.3;
-  color: var(--ink, #261811);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.4;
+  color: var(--ink, #221B16);
   white-space: nowrap;
-  font-variant-numeric: lining-nums tabular-nums;
+  font-variant-numeric: tabular-nums;
 }
-.clink-match-bar-value small {
-  font-family: var(--font-body, sans-serif);
-  font-size: .6rem;
-  font-weight: 500;
-  letter-spacing: .02em;
-  color: var(--ink-faint, #948071);
+.clink-match-bar-max {
+  font-size: 12px;
+  color: var(--ink-faint, #6E6258);
 }
-.clink-shared {
-  display: grid;
-  gap: 10px;
-  margin-top: 12px;
-}
+
+/* 共同品牌 / 共同口味：直接上下排列 + hairline 分隔，无内嵌卡片背景框 */
+.clink-shared { margin-top: 12px; }
 .clink-shared-block {
-  padding: 10px 11px;
-  border: 1px solid rgba(38, 24, 17, .06);
-  border-radius: 14px;
-  background: rgba(38, 24, 17, .035);
+  padding: 10px 0 0;
+  margin-top: 10px;
+  border: 0;
+  border-top: 1px solid var(--line, rgba(34, 27, 22, .10));
+  background: transparent;
 }
 .clink-shared-label {
   margin: 0 0 6px;
-  font-size: .64rem;
-  font-weight: 700;
-  line-height: 1.4;
-  letter-spacing: .13em;
-  color: var(--ink-soft, #6D594B);
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--ink-soft, #4E433B);
 }
 .clink-shared-chips {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
 }
-.clink-shared-chip {
-  display: inline-flex;
-  align-items: center;
-  max-width: 100%;
-  min-width: 0;
-  padding: 3px 10px;
-  border-radius: 999px;
-  font-size: .74rem;
-  line-height: 1.5;
-  letter-spacing: .02em;
-  overflow-wrap: anywhere;
-}
-.clink-shared-chip-brand { background: var(--espresso, #2A1A12); color: var(--cream, #F6EDDF); }
-.clink-shared-chip-tag {
-  border: 1px solid rgba(194, 79, 38, .18);
-  background: rgba(194, 79, 38, .1);
-  color: var(--tomato-deep, #A33E1C);
-}
+.clink-shared-chip { background: var(--paper-light, #FFFFFF); }
 .clink-shared-empty {
-  font-size: .72rem;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--ink-faint, #6E6258);
+}
+.clink-match-note {
+  margin: 12px 0 0;
+  padding-top: 10px;
+  border-top: 1px solid var(--line, rgba(34, 27, 22, .10));
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--ink-faint, #6E6258);
+}
+.clink-match-empty .clink-match-empty-copy {
+  margin: 6px 0 0;
+  font-size: 13px;
   line-height: 1.6;
-  color: var(--ink-soft, #6D594B);
-}
-.clink-algo {
-  position: relative;
-  margin: 11px 0 0;
-  font-size: .7rem;
-  line-height: 1.7;
-  color: var(--ink-soft, #6D594B);
-}
-.clink-match-empty { padding: 16px 16px 15px; }
-.clink-match-empty .clink-match-title { margin-bottom: 6px; }
-.clink-match-empty-copy {
-  position: relative;
-  margin: 0;
-  font-size: .78rem;
-  line-height: 1.75;
-  color: var(--ink-soft, #6D594B);
+  color: var(--ink-soft, #4E433B);
 }
 
 /* ---------- 空状态 / 读取失败 ---------- */
-.clink-state {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 2px 4px 4px;
-  text-align: center;
-}
-.clink-state-art {
-  width: 148px;
-  max-width: 70%;
-  height: auto;
-  margin: 0 auto 8px;
-  color: var(--tomato-deep, #A33E1C);
-}
-.clink-empty .clink-state-art { color: var(--ink-soft, #6D594B); }
+.clink-state { margin: 4px 0 16px; }
 .clink-state-copy {
-  max-width: 30em;
-  margin: 0 auto;
-  font-size: .82rem;
-  line-height: 1.8;
-  color: var(--ink-soft, #6D594B);
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.65;
+  color: var(--ink-soft, #4E433B);
 }
 .clink-error-detail {
   margin: 8px 0 0;
-  font-size: .68rem;
-  line-height: 1.6;
-  letter-spacing: .02em;
-  color: var(--ink-soft, #6D594B);
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--ink-faint, #6E6258);
   overflow-wrap: anywhere;
 }
-.clink-state .clink-actions {
-  width: 100%;
-  max-width: 280px;
-  margin-left: auto;
-  margin-right: auto;
-}
 
-/* ---------- 操作区 ---------- */
+/* ---------- 操作区（吸底固定，保证「回敬 / 记一杯 / 关闭」随时可点） ---------- */
 .clink-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
   display: flex;
   flex-direction: column;
   gap: 8px;
-  margin-top: 4px;
+  margin: 4px -22px 0;
+  padding: 12px 22px calc(14px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--line, rgba(34, 27, 22, .10));
+  background: var(--paper-light, #FFFFFF);
 }
-.clink-btn {
+.clink-actions-single { margin-top: 12px; }
+.clink-panel .clink-btn {
   width: 100%;
   min-height: 46px;
-  padding: 12px 18px;
-  border-radius: 999px;
-  font-size: .84rem;
-  letter-spacing: .06em;
+  padding: 11px 16px;
+  border-radius: 6px;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: 0;
   white-space: normal;
   text-align: center;
+  box-shadow: none;
+  transform: none;
+  transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease, opacity 150ms ease;
 }
-.clink-btn .clink-btn-icon {
+.clink-panel .clink-btn:hover { transform: none; box-shadow: none; }
+.clink-panel .clink-btn .clink-btn-icon {
   flex-shrink: 0;
-  width: 18px;
-  height: 18px;
+  width: 16px;
+  height: 16px;
 }
-.clink-primary { box-shadow: 0 14px 24px -18px rgba(42, 26, 18, .78); }
-.clink-primary[aria-busy="true"] { opacity: .72; }
-.clink-primary.is-copied,
-.clink-primary.is-copied:hover {
-  background: var(--green, #526B44);
-  border-color: var(--green, #526B44);
-  color: #FFF9EF;
+.clink-panel .clink-primary,
+.clink-panel .clink-btn.clink-primary {
+  background: var(--espresso, #2B1D14);
+  border: 1px solid var(--espresso, #2B1D14);
+  color: var(--cream, #FAF8F4);
 }
-.clink-secondary {
-  border-color: var(--line, rgba(38, 24, 17, .13));
-  background: rgba(251, 247, 239, .55);
-  color: var(--ink-soft, #6D594B);
+.clink-panel .clink-btn.clink-primary:hover {
+  background: var(--ink, #221B16);
+  border-color: var(--ink, #221B16);
 }
-.clink-secondary:hover {
-  border-color: var(--line-strong, rgba(38, 24, 17, .24));
-  background: rgba(38, 24, 17, .04);
-  color: var(--ink, #261811);
+.clink-panel .clink-primary[aria-busy="true"] { opacity: .7; }
+.clink-panel .clink-primary.is-copied,
+.clink-panel .clink-primary.is-copied:hover {
+  background: var(--stamp, var(--tomato-deep, #B43B22));
+  border-color: var(--stamp, var(--tomato-deep, #B43B22));
+  color: #FFFFFF;
 }
-.clink-actions-single { margin-top: 14px; }
-
-.clink-disclaimer {
-  margin: -4px 2px 12px;
-  font-size: .68rem;
-  line-height: 1.7;
-  text-align: center;
-  color: var(--ink-soft, #6D594B);
-  overflow-wrap: anywhere;
+.clink-panel .clink-secondary,
+.clink-panel .clink-btn.clink-secondary {
+  background: transparent;
+  border: 1px solid var(--line, rgba(34, 27, 22, .16));
+  color: var(--ink-soft, #4E433B);
 }
-
-.clink-privacy {
-  margin: 12px 2px 0;
-  font-size: .7rem;
-  line-height: 1.75;
-  text-align: center;
-  color: var(--ink-soft, #6D594B);
-  overflow-wrap: anywhere;
-}
-.clink-privacy strong {
-  font-weight: 600;
-  color: var(--ink-soft, #6D594B);
+.clink-panel .clink-btn.clink-secondary:hover {
+  background: var(--surface-2, #ECEAE4);
+  border-color: var(--line, rgba(34, 27, 22, .24));
+  color: var(--ink, #221B16);
 }
 
+/* ---------- 手动复制回退框 ---------- */
 .clink-fallback {
   margin-top: 12px;
-  padding: 11px 12px;
-  border: 1px dashed rgba(194, 79, 38, .36);
-  border-radius: 14px;
-  background: rgba(194, 79, 38, .055);
+  padding: 12px;
+  border: 1px solid var(--line, rgba(34, 27, 22, .14));
+  border-radius: 6px;
+  background: var(--surface-2, #ECEAE4);
 }
 .clink-fallback-label {
   display: block;
-  margin-bottom: 7px;
-  font-size: .72rem;
+  margin-bottom: 8px;
+  font-size: 12px;
   font-weight: 600;
-  line-height: 1.65;
-  color: var(--tomato-deep, #A33E1C);
+  line-height: 1.5;
+  color: var(--ink, #221B16);
 }
 .clink-link-text {
   display: block;
   width: 100%;
   min-height: 58px;
   margin: 0;
-  padding: 9px 10px;
+  padding: 8px 10px;
   resize: none;
-  border: 1px solid rgba(38, 24, 17, .16);
-  border-radius: 10px;
-  background: #FFFDF8;
-  color: var(--ink, #261811);
-  font-family: ui-monospace, "SFMono-Regular", "Cascadia Mono", Consolas, "Liberation Mono", monospace;
-  font-size: .7rem;
-  line-height: 1.55;
+  border: 1px solid var(--line, rgba(34, 27, 22, .16));
+  border-radius: 6px;
+  background: #FFFFFF;
+  color: var(--ink, #221B16);
+  font-family: ui-monospace, "SFMono-Regular", Consolas, monospace;
+  font-size: 12px;
+  line-height: 1.5;
   overflow-wrap: anywhere;
   word-break: break-all;
 }
-.clink-link-text:focus { outline: 2px solid var(--tomato, #C24F26); outline-offset: 1px; }
+.clink-link-text:focus { outline: 2px solid var(--stamp, var(--tomato-deep, #B43B22)); outline-offset: 1px; }
 
-/* ---------- 手机底部弹层（与 app.css 的其它 dialog 对齐） ---------- */
+/* ---------- 手机贴底弹层 ---------- */
 @media (max-width: 760px) {
   .clink-dialog {
-    width: 100%;
-    max-width: 100%;
+    width: 100% !important;
+    max-width: 100% !important;
+    height: fit-content;
     margin: auto 0 0;
   }
   .clink-panel {
-    max-height: 92vh;
-    max-height: 92dvh;
-    padding-bottom: calc(20px + env(safe-area-inset-bottom));
-    border-right: 0;
-    border-bottom: 0;
-    border-left: 0;
-    border-radius: 24px 24px 0 0;
+    max-height: 92vh !important;
+    max-height: 92dvh !important;
+    margin: 0;
+    padding: 0 16px;
+    border: 0 !important;
+    border-radius: 10px 10px 0 0 !important;
+  }
+  .clink-actions {
+    margin: 4px -16px 0;
+    padding: 10px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+  }
+  .clink-head {
+    margin: 0 -16px 14px;
+    padding: 14px 16px 12px;
+  }
+  .clink-dialog .clink-close {
+    flex-basis: 44px;
+    width: 44px;
+    height: 44px;
+    margin: -6px -8px 0 0;
   }
 }
-@media (max-width: 560px) {
-  .clink-panel {
-    padding: 20px 16px calc(16px + env(safe-area-inset-bottom));
-    border-radius: 22px 22px 0 0;
-  }
-  .clink-head { gap: 10px; margin-bottom: 13px; }
-  .clink-title { font-size: 1.7rem; }
-  .clink-sub { margin-top: 6px; font-size: .77rem; }
-  .clink-card { margin-bottom: 14px; padding: 17px 17px 15px; border-radius: 20px; }
-  .clink-card::before { inset: 6px; border-radius: 15px; }
-  .clink-card-edition { font-size: .46rem; letter-spacing: .1em; }
-  .clink-card-role { padding: 3px 9px; font-size: .57rem; }
-  .clink-stamp { width: 78px; height: 78px; margin: -2px -4px 0 -4px; }
-  .clink-card-numbers > div { padding-left: 13px; }
-  .clink-match { margin-bottom: 14px; padding: 14px 13px 13px; border-radius: 18px; }
-  .clink-match-title { font-size: 1.3rem; }
-  .clink-match-top { gap: 13px; }
-  .clink-score-ring { width: 88px; height: 88px; }
-  .clink-score-ring-inner strong { font-size: 2.12rem; }
-  .clink-match-quote { font-size: .78rem; }
-  .clink-match-bar { grid-template-columns: 4.1em minmax(0, 1fr) 4.3em; gap: 7px; }
-  .clink-btn { min-height: 48px; padding: 13px 16px; }
-  .clink-privacy { margin-top: 11px; font-size: .68rem; }
-  .clink-match-empty { padding: 14px 13px 13px; }
-}
+
 @media (max-width: 380px) {
-  .clink-card { padding: 15px 14px 13px; }
-  .clink-card::before { inset: 5px; }
-  .clink-card-hero { gap: 2px; }
-  .clink-stamp { width: 68px; height: 68px; margin: -1px -3px 0 -5px; }
-  .clink-card-overline { font-size: .47rem; letter-spacing: .12em; }
-  .clink-card-line { font-size: .72rem; }
-  .clink-card-numbers > div { padding-left: 11px; }
-  .clink-card-numbers > div + div { padding-left: 12px; }
-  .clink-card-numbers strong { font-size: 1.95rem; }
-  .clink-card-label { gap: 3px 6px; font-size: .63rem; }
-  .clink-card-label small { font-size: .43rem; letter-spacing: .1em; }
-  .clink-card-chip { padding: 3px 9px; font-size: .73rem; }
-  .clink-card-fineprint { font-size: .55rem; letter-spacing: .03em; }
-  .clink-card-bars { width: 46px; }
-  .clink-match { padding: 13px 11px 12px; }
-  .clink-match-top { gap: 11px; }
-  .clink-score-ring { width: 80px; height: 80px; }
-  .clink-score-ring-inner strong { font-size: 1.95rem; }
-  .clink-match-title { font-size: 1.22rem; }
-  .clink-match-quote { font-size: .75rem; }
-  .clink-match-bar { grid-template-columns: 3.9em minmax(0, 1fr) 4.2em; gap: 6px; }
-  .clink-match-bar-label { font-size: .68rem; }
-  .clink-match-bar-value { font-size: .78rem; }
-  .clink-shared-block { padding: 9px 10px; }
-  .clink-privacy { font-size: .66rem; }
+  .clink-card { padding: 16px 14px; }
+  .clink-card-summary { font-size: 15px; }
+  .clink-match { padding: 14px 12px; }
+  .clink-temp-row { grid-template-columns: 30px minmax(0, 1fr) 44px; gap: 8px; }
+  .clink-match-bar { grid-template-columns: 54px minmax(0, 1fr) 54px; gap: 8px; }
+  .clink-match-bar-label, .clink-match-bar-value { font-size: 12px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .clink-dialog[open] { animation: none; }
   .clink-panel *,
   .clink-panel *::before,
   .clink-panel *::after {
     animation: none !important;
     transition: none !important;
-    scroll-behavior: auto !important;
   }
 }

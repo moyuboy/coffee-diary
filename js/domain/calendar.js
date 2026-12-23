@@ -13,9 +13,10 @@
  * - paidCents 为实付分之和；paid 为实付元（paidCents / 100）。
  */
 import { getDateParts, getDateKey, toCents } from './format.js';
+import { TZ } from '../config.js';
 
-/** 月历使用的时区（与 format.js 的 TZ 一致，仅作说明与断言用）。 */
-export const CALENDAR_TZ = 'Asia/Shanghai';
+/** 月历使用的时区（直接引用 config.TZ，与 format.js 保持单一来源）。 */
+export const CALENDAR_TZ = TZ;
 
 /** 表头：周一起始，一…日。 */
 export const WEEKDAY_HEADERS = Object.freeze(['一', '二', '三', '四', '五', '六', '日']);

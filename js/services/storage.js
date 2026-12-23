@@ -77,13 +77,15 @@ export class LedgerStorage {
     this._syncStateKey = typeof opts.syncStateKey === 'string' && opts.syncStateKey ? opts.syncStateKey : SYNC_STATE_KEY;
     this._storage = null;
     this._storageOK = false;
+    this._storageWritable = false;
+    this._lastPersistedRaw = '';
     this._state = emptyLocalState();
     this._loadIssue = null;
     this._schemaUpgradePending = false;
     this._loadedAt = '';
     this._savedAt = '';
     this.probe();
-    this._storageOK = !!this._storage;
+    this._storageOK = !!this._storage && this._storageWritable !== false;
     if (opts.autoLoad !== false) this.load();
   }
 
@@ -97,10 +99,35 @@ export class LedgerStorage {
     else candidate = detectLocalStorage();
     if (!candidate) {
       this._storage = null;
+      this._storageWritable = false;
+      this._storageOK = false;
       return false;
     }
-    if (opts.probe === false) this._storage = hasStorageShape(candidate) ? candidate : null;
-    else this._storage = probeStorage(candidate) ? candidate : null;
+    if (opts.probe === false) {
+      this._storage = hasStorageShape(candidate) ? candidate : null;
+      this._storageWritable = !!this._storage;
+    } else if (probeStorage(candidate)) {
+      this._storage = candidate;
+      this._storageWritable = true;
+    } else {
+      /* 写探针失败（如配额满/无痕只读）但 getItem 可读：保留引用以加载原账本、导出原文与 removeItem 清凭据，
+         标记不可写，使 storageOK=false（界面提示“仅本次有效”），写入失败时回滚内存。 */
+      let readable = false;
+      try {
+        if (hasStorageShape(candidate)) {
+          candidate.getItem(STORAGE_PROBE_KEY);
+          readable = true;
+        }
+      } catch (error) { readable = false; }
+      if (readable) {
+        this._storage = candidate;
+        this._storageWritable = false;
+      } else {
+        this._storage = null;
+        this._storageWritable = false;
+      }
+    }
+    this._storageOK = !!this._storage && this._storageWritable;
     return !!this._storage;
   }
 
@@ -124,7 +151,7 @@ export class LedgerStorage {
       hasStorage: !!this._storage,
       storageOK: this._storageOK,
       readOnly: !!this._loadIssue,
-      canPersist: !!this._storage && !this._loadIssue,
+      canPersist: !!this._storage && this._storageWritable !== false && !this._loadIssue,
       schemaVersion: SCHEMA_VERSION,
       schemaUpgradePending: this._schemaUpgradePending,
       recordCount: this._state.manualRecords.length,
@@ -265,6 +292,10 @@ export class LedgerStorage {
     this._loadIssue = result.issue || null;
     this._schemaUpgradePending = !!(result.needsUpgrade && !result.issue);
     this._loadedAt = this._timestamp();
+    this._lastPersistedRaw = typeof result.issue?.raw === 'string' && result.issue.raw
+      ? result.issue.raw
+      : this.readRaw();
+    if (!this._storage) this._storageOK = false;
     if (!this._loadIssue) this.migrateLegacySeedRecords();
     return this.getRecords();
   }
@@ -338,10 +369,26 @@ export class LedgerStorage {
       if (event.key !== STORAGE_KEY && event.key !== null) return { handled: false };
     }
     const result = this.readLocalState();
+    const diskRaw = typeof result.issue?.raw === 'string' && result.issue.raw ? result.issue.raw : this.readRaw();
+    const sameRecords = !result.issue && !this._loadIssue
+      && JSON.stringify(result.state.manualRecords) === JSON.stringify(this._state.manualRecords);
+    if (sameRecords) {
+      this._lastPersistedRaw = diskRaw;
+      this._schemaUpgradePending = !!(result.needsUpgrade && !result.issue);
+      return {
+        handled: true,
+        changed: false,
+        issue: this.getLoadIssue(),
+        records: this.getRecords(),
+        storageOK: this._storageOK
+      };
+    }
     this._state = result.state;
     this._loadIssue = result.issue || null;
     this._schemaUpgradePending = !!(result.needsUpgrade && !result.issue);
     this._loadedAt = this._timestamp();
+    this._lastPersistedRaw = diskRaw;
+    if (!this._storage) this._storageOK = false;
     if (!this._loadIssue) this.migrateLegacySeedRecords();
     return {
       handled: true,
@@ -361,13 +408,16 @@ export class LedgerStorage {
       this._storageOK = false;
       return false;
     }
+    const raw = JSON.stringify({ ...this._state, schemaVersion: SCHEMA_VERSION });
     try {
-      this._storage.setItem(STORAGE_KEY, JSON.stringify({ ...this._state, schemaVersion: SCHEMA_VERSION }));
+      this._storage.setItem(STORAGE_KEY, raw);
     } catch (error) {
       this._storageOK = false;
       return false;
     }
+    this._storageWritable = true;
     this._storageOK = true;
+    this._lastPersistedRaw = raw;
     this._schemaUpgradePending = false;
     this._savedAt = this._timestamp();
     return true;
@@ -380,6 +430,58 @@ export class LedgerStorage {
   _prepareRecord(record, methodName) {
     if (!isValidRecord(record)) throw new Error(`${methodName} 被拒绝：记录无效（字段、金额或数量不符合校验）。`);
     return normalizeRecord(record, record.source === 'ai' ? 'ai' : 'manual');
+  }
+
+  _snapshotState() {
+    const snapshot = { ...this._state, manualRecords: this._state.manualRecords.slice() };
+    if (this._state.seedOverrides) snapshot.seedOverrides = { ...this._state.seedOverrides };
+    return snapshot;
+  }
+
+  _storageWriteErrorResult(extra = {}) {
+    return {
+      ok: false, saved: false, readOnly: false,
+      error: '浏览器存储空间不足或拒绝写入，本次修改未保存。',
+      ...extra
+    };
+  }
+
+  /* 单条增量写入前同步其他标签页的最新落盘记录：
+     - 若磁盘已被写坏（readLocalState 有 issue），同步 _loadIssue 并拒绝写入（只读保护）；
+     - 若磁盘与内存不一致（_lastPersistedRaw 变化），以磁盘最新记录为基础执行本次增量，避免整份覆盖抹掉其他标签新增。
+     返回 true 表示可以继续变更内存；false 表示已因只读保护拒绝。 */
+  _syncFromDiskBeforeMutation() {
+    if (!this._storage) return true;
+    const result = this.readLocalState();
+    if (result.issue) {
+      this._state = result.state;
+      this._loadIssue = result.issue;
+      this._lastPersistedRaw = typeof result.issue.raw === 'string' ? result.issue.raw : this.readRaw();
+      return false;
+    }
+    const diskRaw = this.readRaw();
+    if (diskRaw !== this._lastPersistedRaw
+      || JSON.stringify(result.state.manualRecords) !== JSON.stringify(this._state.manualRecords)) {
+      const nextState = { ...result.state };
+      if (this._state.seedMigrated !== false) nextState.seedMigrated = true;
+      this._state = nextState;
+      this._lastPersistedRaw = diskRaw;
+      this._schemaUpgradePending = false;
+    }
+    return true;
+  }
+
+  _finishMutation(prevState, prevRaw, options, extra = {}) {
+    const shouldPersist = !(options && options.persist === false);
+    if (!shouldPersist) return { ok: true, saved: false, readOnly: false, ...extra };
+    const saved = this.persist();
+    if (!saved && this._storage) {
+      /* 写盘失败（如 QuotaExceededError）：回滚内存到 prevState，绝不谎报 ok:true。 */
+      this._state = prevState;
+      this._lastPersistedRaw = prevRaw;
+      return this._storageWriteErrorResult(extra && 'created' in extra ? { created: false } : {});
+    }
+    return { ok: true, saved, readOnly: false, ...extra };
   }
 
   /* 整体替换记录（同步拉回 / 导入写入 / 重置后的统一入口）：
@@ -397,10 +499,10 @@ export class LedgerStorage {
       seen.add(record.id);
       normalized.push(record);
     }
+    const prevState = this._snapshotState();
+    const prevRaw = this._lastPersistedRaw;
     this._state = { schemaVersion: SCHEMA_VERSION, manualRecords: normalized, seedMigrated: true };
-    const shouldPersist = !(options && options.persist === false);
-    const saved = shouldPersist ? this.persist() : false;
-    return { ok: true, saved, readOnly: false, recordCount: normalized.length };
+    return this._finishMutation(prevState, prevRaw, options, { recordCount: normalized.length });
   }
 
   replaceRecords(records, options = {}) {
@@ -411,48 +513,56 @@ export class LedgerStorage {
   addRecord(record, options = {}) {
     if (this._loadIssue) return this._readOnlyResult();
     const normalized = this._prepareRecord(record, 'addRecord');
+    if (!this._syncFromDiskBeforeMutation()) return this._readOnlyResult();
     if (this._state.manualRecords.some(item => item.id === normalized.id)) {
       return { ok: false, saved: false, readOnly: false, reason: 'duplicate-id', error: '记录编号已存在。' };
     }
+    const prevState = this._snapshotState();
+    const prevRaw = this._lastPersistedRaw;
     this._state.manualRecords.push(normalized);
-    const saved = options && options.persist === false ? false : this.persist();
-    return { ok: true, saved, readOnly: false, record: normalized };
+    return this._finishMutation(prevState, prevRaw, options, { record: normalized });
   }
 
   /* 按编号替换已存在的记录（找不到时返回 reason: 'not-found'）。 */
   updateRecord(record, options = {}) {
     if (this._loadIssue) return this._readOnlyResult();
     const normalized = this._prepareRecord(record, 'updateRecord');
+    if (!this._syncFromDiskBeforeMutation()) return this._readOnlyResult();
     const index = this._state.manualRecords.findIndex(item => item.id === normalized.id);
     if (index < 0) {
       return { ok: false, saved: false, readOnly: false, reason: 'not-found', error: '没有找到要更新的记录。' };
     }
+    const prevState = this._snapshotState();
+    const prevRaw = this._lastPersistedRaw;
     this._state.manualRecords[index] = normalized;
-    const saved = options && options.persist === false ? false : this.persist();
-    return { ok: true, saved, readOnly: false, record: normalized };
+    return this._finishMutation(prevState, prevRaw, options, { record: normalized });
   }
 
   /* 按编号新增或替换（编辑表单保存入口）。 */
   upsertRecord(record, options = {}) {
     if (this._loadIssue) return this._readOnlyResult();
     const normalized = this._prepareRecord(record, 'upsertRecord');
+    if (!this._syncFromDiskBeforeMutation()) return this._readOnlyResult();
     const index = this._state.manualRecords.findIndex(item => item.id === normalized.id);
     const created = index < 0;
+    const prevState = this._snapshotState();
+    const prevRaw = this._lastPersistedRaw;
     if (created) this._state.manualRecords.push(normalized);
     else this._state.manualRecords[index] = normalized;
-    const saved = options && options.persist === false ? false : this.persist();
-    return { ok: true, saved, readOnly: false, created, record: normalized };
+    return this._finishMutation(prevState, prevRaw, options, { created, record: normalized });
   }
 
   /* 按编号删除（找不到时返回 reason: 'not-found'）；删除最后一条也会写回空账本。 */
   removeRecord(id, options = {}) {
     if (this._loadIssue) return this._readOnlyResult();
     const key = typeof id === 'string' ? id : String(id == null ? '' : id);
+    if (!this._syncFromDiskBeforeMutation()) return this._readOnlyResult();
     const index = this._state.manualRecords.findIndex(item => item.id === key);
     if (index < 0) return { ok: false, saved: false, readOnly: false, reason: 'not-found', error: '没有找到要删除的记录。' };
+    const prevState = this._snapshotState();
+    const prevRaw = this._lastPersistedRaw;
     this._state.manualRecords.splice(index, 1);
-    const saved = options && options.persist === false ? false : this.persist();
-    return { ok: true, saved, readOnly: false };
+    return this._finishMutation(prevState, prevRaw, options);
   }
 
   deleteRecord(id, options = {}) {

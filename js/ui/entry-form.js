@@ -35,14 +35,14 @@ export const DRAFT_OPEN_DELAY_MS = 80;
 
 export const ENTRY_COPY = Object.freeze({
   newTitle: '记一杯咖啡',
-  newSub: '没有订单截图时，也可以把这一杯手写记下来。',
-  newSave: '保存这一杯',
+  newSub: '手动记录一杯咖啡，带 * 为必填。',
+  newSave: '保存',
   editTitle: '编辑这一杯',
-  editSub: '改好后保存，会更新本机保存的这条记录。',
-  editSave: '保存修改',
+  editSub: '修改带 * 的必填项后保存。',
+  editSave: '保存',
   draftTitle: '补充识别结果',
   draftSub: '模型返回的信息不完整，请核对并补充后保存。',
-  draftSave: '保存这一杯'
+  draftSave: '保存'
 });
 
 /* 保存成功 / 本地存储不可用时的 toast 文案（保持旧版逐字一致）。 */
@@ -91,7 +91,7 @@ export function createEntryForm(options = {}) {
 
   const byId = id => doc.getElementById(id) || null;
   const listeners = [];
-  let editState = null; // { existingId }，与旧版 entryEditState 一致：只记录正在编辑哪条记录
+  let editState = null; // { existingId, originalTemperature, initialFormTemp }
   let draftTimer = null;
   let focusTimer = null;
 
@@ -136,6 +136,38 @@ export function createEntryForm(options = {}) {
   function setText(id, value) {
     const el = byId(id);
     if (el) el.textContent = String(value);
+  }
+
+  /* fSize 是 select 下拉框：若旧记录自定义杯型不在现有 option 里，动态补一个 option 再选中，避免变空。 */
+  function setSizeFieldValue(value) {
+    const sizeSelect = byId('fSize');
+    if (!sizeSelect) return;
+    const text = value == null ? '' : String(value);
+    let options = [];
+    if (typeof sizeSelect.querySelectorAll === 'function') {
+      options = Array.from(sizeSelect.querySelectorAll('option'));
+    } else if (sizeSelect.options && typeof sizeSelect.options.length === 'number') {
+      options = Array.from(sizeSelect.options);
+    }
+    const exists = options.some(option => String(option.value == null ? '' : option.value) === text);
+    if (!exists && text) {
+      let option = null;
+      if (typeof doc.createElement === 'function') {
+        option = doc.createElement('option');
+      } else {
+        option = { value: text, textContent: text, selected: false };
+      }
+      option.value = text;
+      if ('textContent' in option) option.textContent = text;
+      if (typeof sizeSelect.appendChild === 'function') sizeSelect.appendChild(option);
+      else if (typeof sizeSelect.append === 'function') sizeSelect.append(option);
+      else if (typeof sizeSelect.add === 'function') sizeSelect.add(option);
+    }
+    sizeSelect.value = text;
+    for (const option of options) {
+      option.selected = String(option.value == null ? '' : option.value) === text;
+    }
+    if (text && String(sizeSelect.value) !== text) sizeSelect.value = text;
   }
 
   function getTemperatureRadios() {
@@ -197,7 +229,8 @@ export function createEntryForm(options = {}) {
       const paidText = getFieldValue('fPaid').trim();
       const originalText = getFieldValue('fOriginal').trim();
       const paid = paidText === '' ? NaN : Number(paidText);
-      const original = originalText === '' ? paid : Number(originalText);
+      /* 原价留空按未改原价理解（用原 totals.original 比较），不误导用户会清零明细。 */
+      const original = originalText === '' ? (existing.totals ? existing.totals.original : paid) : Number(originalText);
       if (Number.isFinite(paid) && Number.isFinite(original)) {
         message = getEntryAmountHint(existing, paid, original) || '';
       }
@@ -240,7 +273,9 @@ export function createEntryForm(options = {}) {
     clearFormErrors();
 
     const editingId = mode !== 'draft' && source && source.id ? String(source.id) : '';
-    editState = editingId ? { existingId: editingId } : null;
+    editState = editingId
+      ? { existingId: editingId, originalTemperature: '', initialFormTemp: '' }
+      : null;
     setFieldValue('formRecordId', editingId);
 
     const copy = mode === 'draft'
@@ -259,7 +294,7 @@ export function createEntryForm(options = {}) {
       setFieldValue('fBrand', source.brand === '自记咖啡' ? '' : (source.brand == null ? '' : source.brand));
       setFieldValue('fShop', source.shop == null ? '' : source.shop);
       setFieldValue('fTime', toDateTimeInputValue(source.orderedAt));
-      setFieldValue('fSize', item.size == null ? '' : item.size);
+      setSizeFieldValue(item.size == null ? '' : item.size);
       setFieldValue('fSpecs', specs.join('、'));
       const amountPrefill = getEntryAmountPrefill(source);
       setFieldValue('fPaid', amountPrefill.paid);
@@ -267,14 +302,21 @@ export function createEntryForm(options = {}) {
       setFieldValue('fNote', source.remark == null ? '' : source.remark);
       const radios = getTemperatureRadios();
       const currentTemperature = normalizeTemperature(item.temperature);
+      const knownTemperature = ['热', '冰', '常温'].includes(currentTemperature) ? currentTemperature : '';
+      const targetTemp = mode === 'draft' && !knownTemperature ? '热' : knownTemperature;
       let matched = false;
       radios.forEach(radio => {
-        radio.checked = radio.value === currentTemperature;
+        radio.checked = radio.value === targetTemp;
         if (radio.checked) matched = true;
       });
       if (!matched && radios.length) radios[0].checked = true;
+      if (editState) {
+        editState.originalTemperature = item.temperature == null ? '' : item.temperature;
+        const checked = radios.find(radio => radio.checked);
+        editState.initialFormTemp = checked && checked.value != null ? String(checked.value) : '';
+      }
     } else {
-      setFieldValue('fSize', '大杯');
+      setSizeFieldValue('大杯');
       setFieldValue('fTime', nowDateTimeInputValue());
       const radios = getTemperatureRadios();
       let matchedHot = false;
@@ -296,6 +338,10 @@ export function createEntryForm(options = {}) {
     focusTimer = setTimeout(() => {
       focusTimer = null;
       if (!entryDialog.open) return;
+      /* 手机/平板等粗指针设备不自动弹软键盘遮住表单；桌面鼠标设备保留自动聚焦。 */
+      const coarse = typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+        && window.matchMedia('(pointer: coarse)').matches;
+      if (coarse) return;
       const nameInput = byId('fName');
       if (nameInput && typeof nameInput.focus === 'function') nameInput.focus({ preventScroll: true });
     }, 40);
@@ -366,7 +412,9 @@ export function createEntryForm(options = {}) {
     const editingId = editState && editState.existingId ? editState.existingId : '';
     const existing = editingId ? findRecord(editingId) : null;
     const paid = roundMoney(Number(values.paid));
-    const original = values.original.trim() === '' ? paid : roundMoney(Number(values.original));
+    const original = values.original.trim() === ''
+      ? (existing && existing.totals && existing.totals.original != null ? existing.totals.original : paid)
+      : roundMoney(Number(values.original));
     const amountChangeKind = existing ? entryAmountChangeKind(existing, paid, original) : '';
 
     let record;

@@ -232,8 +232,13 @@ function localSaveFailed(value) {
    所有改配置的方法都返回当前配置的内存快照（副本）；setBaseline 返回是否成功写入 localStorage；
    sync 返回 syncRemote 的结果并附带 configCommitted / baselineSaved（以及使用 saveLocal 钩子时的
    localSaved）。本机账本重置后请调用 clearBaseline()（或 setBaseline(null)）清掉内存缓存基线。 */
-export function createSyncService({ storage } = {}) {
-  const store = storage === undefined ? defaultStorage() : storage;
+export function createSyncService(options = {}) {
+  const opts = options && typeof options === 'object' ? options : {};
+  /* 构造未显式传入 storage（或传了 undefined）时，每次动态解析 window.localStorage，
+     避免账本 storage 探针失败/后续被禁用后 Token 配置永久写不进、删不掉。 */
+  const hasExplicitStorage = Object.prototype.hasOwnProperty.call(opts, 'storage') && opts.storage !== undefined;
+  const explicitStorage = hasExplicitStorage ? (opts.storage || null) : null;
+  const getStore = () => (hasExplicitStorage ? explicitStorage : defaultStorage());
   const config = { repo: '', token: '', remember: false, legacyTokenLoaded: false };
   let baseline = null;
 
@@ -242,9 +247,10 @@ export function createSyncService({ storage } = {}) {
   }
 
   function readStored() {
-    if (!store) return null;
+    const target = getStore();
+    if (!target) return null;
     try {
-      const saved = JSON.parse(store.getItem(SYNC_CONFIG_KEY));
+      const saved = JSON.parse(target.getItem(SYNC_CONFIG_KEY));
       return saved && typeof saved === 'object' && !Array.isArray(saved) ? saved : null;
     } catch (error) {
       return null;
@@ -252,25 +258,68 @@ export function createSyncService({ storage } = {}) {
   }
 
   function writeStored(value) {
-    if (!store) return false;
+    const target = getStore();
+    if (!target) return false;
     try {
-      if (value) store.setItem(SYNC_CONFIG_KEY, JSON.stringify(value));
-      else store.removeItem(SYNC_CONFIG_KEY);
+      if (value) target.setItem(SYNC_CONFIG_KEY, JSON.stringify(value));
+      else target.removeItem(SYNC_CONFIG_KEY);
       return true;
     } catch (error) {
       return false;
     }
   }
 
+  /* 删除持久化凭据：先直接 removeItem（配额满 setItem 失败时 removeItem 通常仍可执行），
+     再 best-effort 只写回 { repo }（写失败忽略，仓库名不存无妨，Token 必须删干净）。
+     返回是否成功清除了持久化 Token / remember 标记。 */
+  function removeStoredTokenBestEffort(repo) {
+    const target = getStore();
+    if (!target) return true;
+    let removed = true;
+    try {
+      target.removeItem(SYNC_CONFIG_KEY);
+    } catch (error) {
+      removed = false;
+    }
+    if (repo) {
+      try {
+        target.setItem(SYNC_CONFIG_KEY, JSON.stringify({ repo }));
+      } catch (error) { /* 仓库名保存失败可忽略 */ }
+    }
+    if (removed) {
+      try {
+        const still = target.getItem(SYNC_CONFIG_KEY);
+        if (still) {
+          const parsed = JSON.parse(still);
+          if (parsed && typeof parsed === 'object' && (parsed.token || parsed.remember === true)) removed = false;
+        }
+      } catch (error) { /* 无法复核时不推翻 removeItem 成功结果 */ }
+    }
+    return removed;
+  }
+
   /* 从 localStorage 立即删除 Token（保留仓库名）。不触碰本次会话内存中的 Token。
      返回是否成功清除了存储中的 Token/记住标记。 */
   function clearStoredToken() {
     const saved = readStored();
-    if (!saved) return false;
-    const hasSecret = Object.prototype.hasOwnProperty.call(saved, 'token') || saved.remember === true;
-    if (!hasSecret) return false;
-    const repo = typeof saved.repo === 'string' ? saved.repo : '';
-    return writeStored(repo ? { repo } : null);
+    const repo = saved && typeof saved.repo === 'string' ? saved.repo : '';
+    /* 即便 readStored 解析失败（如损坏字符串残留），也直接 removeItem 清掉；返回是否成功清干净。 */
+    return removeStoredTokenBestEffort(repo);
+  }
+
+  /* 是否存在持久化凭据残留（供断开同步后 UI 复核提示）。 */
+  function hasStoredCredentials() {
+    const target = getStore();
+    if (!target) return false;
+    try {
+      const raw = target.getItem(SYNC_CONFIG_KEY);
+      if (!raw) return false;
+      const parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== 'object') return true;
+      return Boolean(parsed.token || parsed.remember === true);
+    } catch (error) {
+      return true;
+    }
   }
 
   /* 启动时读取存储的同步配置：
@@ -297,9 +346,9 @@ export function createSyncService({ storage } = {}) {
     if (token) {
       config.token = token;
       config.legacyTokenLoaded = true;
-      writeStored(repo ? { repo } : null);
+      clearStoredToken();
     } else if (remember) {
-      writeStored(repo ? { repo } : null);
+      clearStoredToken();
     }
     return snapshot();
   }
@@ -318,7 +367,13 @@ export function createSyncService({ storage } = {}) {
     config.token = nextToken;
     config.remember = nextRemember;
     config.legacyTokenLoaded = false;
-    writeStored(nextRemember && nextToken ? { repo: nextRepo, token: nextToken, remember: true } : (nextRepo ? { repo: nextRepo } : null));
+    if (nextRemember && nextToken) {
+      /* 若新 Token 写入失败（配额满），补做 removeItem 清掉可能残留的旧 Token，避免下次恢复旧凭据。 */
+      if (!writeStored({ repo: nextRepo, token: nextToken, remember: true })) removeStoredTokenBestEffort(nextRepo);
+    } else {
+      /* 未勾选记住：先 removeItem 抹掉任何已存 Token，再 best-effort 写仓库名。 */
+      removeStoredTokenBestEffort(nextRepo);
+    }
     return snapshot();
   }
 
@@ -329,7 +384,7 @@ export function createSyncService({ storage } = {}) {
     config.token = '';
     config.legacyTokenLoaded = false;
     config.repo = nextRepo;
-    writeStored(nextRepo ? { repo: nextRepo } : null);
+    removeStoredTokenBestEffort(nextRepo);
     return snapshot();
   }
 
@@ -338,7 +393,11 @@ export function createSyncService({ storage } = {}) {
   function setToken(token) {
     const nextToken = normalizeToken(token);
     const saved = readStored();
-    if (saved && typeof saved.token === 'string' && saved.token !== nextToken) clearStoredToken();
+    const repo = normalizeRepo(saved && typeof saved.repo === 'string' ? saved.repo : config.repo);
+    if (saved && ((typeof saved.token === 'string' && saved.token !== nextToken)
+      || (saved.remember === true && saved.token !== nextToken))) {
+      removeStoredTokenBestEffort(repo || (saved.repo || ''));
+    }
     if (config.legacyTokenLoaded && nextToken !== config.token) config.legacyTokenLoaded = false;
     config.token = nextToken;
     return snapshot();
@@ -359,20 +418,24 @@ export function createSyncService({ storage } = {}) {
     return setRemember(false);
   }
 
-  /* 断开同步：清空内存配置、删除 SYNC_CONFIG_KEY 与 SYNC_STATE_KEY（Token、仓库名、基线），
-     本机账本记录不受影响。UI 的 conflict / localClearConfirmed 等界面状态由调用方复位。 */
-  function disconnect() {
+  /* 断开同步：清空内存配置并删除 SYNC_CONFIG_KEY（Token、仓库名）。
+     默认 { keepBaseline: true } 保留同步基线（避免下次重连把本机已删记录从远端复活）；
+     显式传 { keepBaseline: false } 才连同 SYNC_STATE_KEY 与内存基线一起清除。
+     每个 removeItem 独立 try/catch，本机账本记录不受影响。 */
+  function disconnect(options = {}) {
+    const keepBaseline = !options || options.keepBaseline !== false;
     config.repo = '';
     config.token = '';
     config.remember = false;
     config.legacyTokenLoaded = false;
-    if (store) {
-      try {
-        store.removeItem(SYNC_CONFIG_KEY);
-        store.removeItem(SYNC_STATE_KEY);
-      } catch (error) { /* 清除失败不阻塞界面复位 */ }
+    const target = getStore();
+    if (target) {
+      try { target.removeItem(SYNC_CONFIG_KEY); } catch (error) { /* 独立吞错，不阻塞后续清理 */ }
+      if (!keepBaseline) {
+        try { target.removeItem(SYNC_STATE_KEY); } catch (error) { /* 独立吞错 */ }
+      }
     }
-    baseline = null;
+    if (!keepBaseline) baseline = null;
     return snapshot();
   }
 
@@ -381,7 +444,8 @@ export function createSyncService({ storage } = {}) {
   function getBaseline() {
     if (baseline) return { repo: baseline.repo, records: baseline.records };
     try {
-      const saved = store && JSON.parse(store.getItem(SYNC_STATE_KEY));
+      const target = getStore();
+      const saved = target && JSON.parse(target.getItem(SYNC_STATE_KEY));
       if (saved && typeof saved.repo === 'string') {
         baseline = { repo: saved.repo, records: normalizeSyncRecords(saved.records) };
       }
@@ -393,20 +457,21 @@ export function createSyncService({ storage } = {}) {
 
   /* 保存基线到内存与 SYNC_STATE_KEY。传 null 或无效结构会清除基线。返回是否成功持久化。 */
   function setBaseline(value) {
+    const target = getStore();
     if (!value || typeof value.repo !== 'string' || !value.repo || !Array.isArray(value.records)) {
       baseline = null;
-      if (!store) return false;
+      if (!target) return false;
       try {
-        store.removeItem(SYNC_STATE_KEY);
+        target.removeItem(SYNC_STATE_KEY);
         return true;
       } catch (error) {
         return false;
       }
     }
     baseline = { repo: value.repo, records: value.records };
-    if (!store) return false;
+    if (!target) return false;
     try {
-      store.setItem(SYNC_STATE_KEY, JSON.stringify(baseline));
+      target.setItem(SYNC_STATE_KEY, JSON.stringify(baseline));
       return true;
     } catch (error) {
       return false;
@@ -427,8 +492,9 @@ export function createSyncService({ storage } = {}) {
        思考）前暂停计时器，确认返回后重新开始完整超时，再执行 PUT；syncRemote 返回后停止计时；
      - 成功后自动 commitConfig；若提供 saveLocal(records) 钩子，先等它把合并结果写进本机账本，
        只有它没有显式失败（返回 false / { saved:false } / { ok:false }，或抛错）时才
-       setBaseline({ repo, records })。这样本机落盘失败时不会单独把新基线写入 localStorage，
-       避免刷新后拿“未落盘的基线”误把远端新记录当成本机删除。未提供钩子时直接保存基线；
+        setBaseline({ repo, records })。若本机落盘失败（localSaved=false），除了不写新基线，还必须同时
+        clearBaseline() 清除持久化旧基线：否则“远端已写入新值 + 本机旧盘 + 旧基线”会在刷新后的三方合并中
+        把远端新增误判为本机删除而抹掉。未提供钩子时直接保存基线；
      - 返回冲突时自动 commitConfig（凭据已验证，与旧版一致），但不改基线；
      - 空删除被护栏取消（cancelled）或抛错时不改配置与基线。
      返回 syncRemote 的结果，并附带 { configCommitted, baselineSaved, localSaved? }。错误原样抛出，由 UI 展示。 */
@@ -506,6 +572,7 @@ export function createSyncService({ storage } = {}) {
           localSaved = false;
         }
         if (!localSaved) {
+          clearBaseline();
           return { ...result, configCommitted: true, baselineSaved: false, localSaved: false };
         }
       }
@@ -520,6 +587,7 @@ export function createSyncService({ storage } = {}) {
   return Object.freeze({
     initConfig,
     getConfig,
+    hasStoredCredentials,
     commitConfig,
     changeRepo,
     setToken,

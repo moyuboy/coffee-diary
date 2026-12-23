@@ -1,8 +1,19 @@
 import { MAX_AMOUNT, MAX_QUANTITY, TEXT_LIMITS } from '../config.js';
 import {
-  toCents, roundMoney, pad2, getDateParts, sanitizeText, sanitizeOrderId,
+  toCents, roundMoney, pad2, getDateParts, parseIsoTimestamp, sanitizeText, sanitizeOrderId,
   parseMoneyLoose, normalizeTemperature
 } from './format.js';
+
+/* id 禁止 C0/C1 控制字符、DEL 与 Unicode 双向控制符（避免 HTML 属性解析后 NUL→FFFD、CR→LF 造成串号）。 */
+const FORBIDDEN_ID_CHARS_RE = /[\u0000-\u001F\u007F-\u009F\u202A-\u202E\u2066-\u2069]/;
+
+export function isValidRecordId(value) {
+  return typeof value === 'string'
+    && value.length > 0
+    && value === value.trim()
+    && value.length <= TEXT_LIMITS.id
+    && !FORBIDDEN_ID_CHARS_RE.test(value);
+}
 
 export function validateRecord(record) {
   const errors = [];
@@ -49,9 +60,9 @@ function isOptionalText(value, maxLength) {
 
 export function isValidRecord(record) {
   if (!record || typeof record !== 'object' || Array.isArray(record)) return false;
-  if (typeof record.id !== 'string' || !record.id.trim() || record.id.length > TEXT_LIMITS.id) return false;
+  if (!isValidRecordId(record.id)) return false;
   if (typeof record.orderedAt !== 'string' || record.orderedAt.length > TEXT_LIMITS.orderedAt
-    || Number.isNaN(new Date(record.orderedAt).getTime())) return false;
+    || !parseIsoTimestamp(record.orderedAt)) return false;
   if (typeof record.brand !== 'string' || record.brand.length > TEXT_LIMITS.brand) return false;
   if (!['shop', 'platform', 'fulfillment', 'status', 'deliveryNote', 'remark']
     .every(key => isOptionalText(record[key], TEXT_LIMITS[key]))) return false;
@@ -69,6 +80,8 @@ export function isValidRecord(record) {
     t.original, t.discount, t.paid
   ];
   if (!numeric.every(n => typeof n === 'number' && Number.isFinite(n) && n >= 0 && n <= MAX_AMOUNT)) return false;
+  /* 金额必须落在整数“分”网格上，拦截 1.005 之类在 toCents 与 formatMoney 间口径不一致的亚分值。 */
+  if (!numeric.every(n => Math.abs(n * 100 - Math.round(n * 100)) < 1e-6)) return false;
   if (!Number.isInteger(i.quantity) || i.quantity < 1 || i.quantity > MAX_QUANTITY) return false;
   return validateRecord(record).length === 0;
 }
@@ -132,12 +145,27 @@ export function parseSpecs(text) {
 }
 
 export function normalizeOrderedAt(value) {
+  if (value instanceof Date) {
+    const parsedDate = parseIsoTimestamp(value);
+    return parsedDate ? parsedDate.toISOString() : '';
+  }
   let text = String(value == null ? '' : value).trim();
-  if (/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}(:\d{2}(\.\d{1,3})?)?$/.test(text)) text = text.replace(' ', 'T');
-  if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(text)) return `${text}:00+08:00`;
-  if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,3})?$/.test(text)) return `${text}+08:00`;
-  const date = new Date(text);
-  return Number.isNaN(date.getTime()) ? '' : date.toISOString();
+  if (!text) return '';
+  text = text.replace(/^(\d{4}-\d{2}-\d{2})[t ]/, '$1T');
+  const match = /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2})(?::(\d{2})(\.\d{1,3})?)?(Z|z|[+-]\d{2}:?\d{2})?$/.exec(text);
+  if (!match) return '';
+  const base = `${match[1]}:${match[2] || '00'}${match[3] || ''}`;
+  const zoneRaw = match[4] || '';
+  if (!zoneRaw) {
+    const candidate = `${base}+08:00`;
+    return parseIsoTimestamp(candidate) ? candidate : '';
+  }
+  const zone = zoneRaw.toUpperCase() === 'Z'
+    ? 'Z'
+    : (zoneRaw.includes(':') ? zoneRaw : `${zoneRaw.slice(0, 3)}:${zoneRaw.slice(3, 5)}`);
+  const candidate = `${base}${zone}`;
+  const parsed = parseIsoTimestamp(candidate);
+  return parsed ? parsed.toISOString() : '';
 }
 
 export function normalizeVisionOrderedAt(value) {
@@ -149,10 +177,13 @@ export function normalizeVisionOrderedAt(value) {
   const [, year, month, day, hour, minute, second = '00', fraction = '', zone = '+08:00'] = parts;
   if (Number(hour) > 23) return '';
   const dayText = `${year}-${pad2(month)}-${pad2(day)}`;
-  const calendarDay = new Date(`${dayText}T00:00:00Z`);
-  if (Number.isNaN(calendarDay.getTime()) || calendarDay.toISOString().slice(0, 10) !== dayText) return '';
-  const date = new Date(`${dayText}T${pad2(hour)}:${minute}:${second}${fraction}${zone}`);
-  return Number.isNaN(date.getTime()) ? '' : date.toISOString();
+  let normalizedZone = String(zone).toUpperCase();
+  if (/^[+-]\d{4}$/.test(normalizedZone)) {
+    normalizedZone = `${normalizedZone.slice(0, 3)}:${normalizedZone.slice(3)}`;
+  }
+  /* 纯 UTC 算术 + 公历回读校验，不调用 new Date(string)，保证 V8 与 WebKit 结果一致。 */
+  const date = parseIsoTimestamp(`${dayText}T${pad2(hour)}:${minute}:${second}${fraction}${normalizedZone}`);
+  return date ? date.toISOString() : '';
 }
 
 export function toDateTimeInputValue(iso) {
@@ -166,11 +197,13 @@ export function nowDateTimeInputValue() {
 }
 
 export function validateEntryValues(values) {
+  values = values && typeof values === 'object' ? values : {};
   const errors = {};
   if (!String(values.name || '').trim()) errors.name = '请填写咖啡名称';
   const orderedAt = normalizeOrderedAt(values.orderedAt);
-  if (!orderedAt || Number.isNaN(new Date(orderedAt).getTime())) errors.orderedAt = '请选择下单时间';
-  if (!['热', '冰', '常温'].includes(values.temperature)) errors.temperature = '请选择温度';
+  if (!orderedAt || !parseIsoTimestamp(orderedAt)) errors.orderedAt = '请选择下单时间';
+  const temperature = values.temperature == null ? '' : values.temperature;
+  if (!['热', '冰', '常温', ''].includes(temperature)) errors.temperature = '请选择温度';
   const paidText = String(values.paid == null ? '' : values.paid).trim();
   const paid = Number(paidText);
   if (paidText === '' || !Number.isFinite(paid) || paid < 0) errors.paid = '请输入正确的实付金额';
@@ -221,23 +254,25 @@ export function generateManualId() {
 
 export function createManualRecord(values, id = null) {
   const paid = roundMoney(Number(values.paid));
-  const original = values.original.trim() === '' ? paid : roundMoney(Number(values.original));
+  const original = String(values.original == null ? '' : values.original).trim() === ''
+    ? paid
+    : roundMoney(Number(values.original));
   const discount = roundMoney(Math.max(0, original - paid));
-  const temperature = values.temperature;
+  const temperature = values.temperature || '';
   const specs = parseSpecs(values.specs).filter(spec => spec !== temperature);
   return {
     id: id == null || id === '' ? generateManualId() : id,
     source: 'manual',
     orderedAt: normalizeOrderedAt(values.orderedAt),
-    brand: values.brand.trim() || '自记咖啡',
-    shop: values.shop.trim(),
+    brand: String(values.brand == null ? '' : values.brand).trim() || '自记咖啡',
+    shop: String(values.shop == null ? '' : values.shop).trim(),
     platform: '',
     fulfillment: '',
     status: '',
     deliveryNote: '',
     item: {
-      name: values.name.trim(),
-      size: values.size.trim(),
+      name: String(values.name == null ? '' : values.name).trim(),
+      size: String(values.size == null ? '' : values.size).trim(),
       temperature,
       specs,
       quantity: 1,
@@ -247,17 +282,19 @@ export function createManualRecord(values, id = null) {
     fees: { packaging: 0, deliveryOriginal: 0, deliveryPaid: 0 },
     discounts: { item: 0, delivery: 0, coupon: discount },
     totals: { original, discount, paid },
-    remark: values.remark.trim()
+    remark: String(values.remark == null ? '' : values.remark).trim()
   };
 }
 
 export function buildEditedRecord(existing, values) {
   const paid = roundMoney(Number(values.paid));
-  const original = String(values.original == null ? '' : values.original).trim() === ''
-    ? paid
-    : roundMoney(Number(values.original));
-  const temperature = values.temperature;
-  const specs = parseSpecs(values.specs).filter(spec => spec !== temperature);
+  const originalInputEmpty = String(values.original == null ? '' : values.original).trim() === '';
+  const existingOriginal = existing && existing.totals && existing.totals.original != null
+    ? roundMoney(Number(existing.totals.original))
+    : paid;
+  /* 编辑态清空原价输入框视为“未改原价”：实付未变时完整保留原费用/优惠明细，不触发 simplify。 */
+  const original = originalInputEmpty ? existingOriginal : roundMoney(Number(values.original));
+  const temperature = values.temperature == null ? '' : values.temperature;
   const name = values.name.trim();
   const brand = values.brand.trim() || '自记咖啡';
   const shop = values.shop.trim();
@@ -265,12 +302,17 @@ export function buildEditedRecord(existing, values) {
   const remark = values.remark.trim();
   const orderedAt = normalizeOrderedAt(values.orderedAt);
   const item = existing.item || {};
+  const keepTemperature = temperature === ''
+    || temperature === item.temperature
+    || normalizeTemperature(item.temperature) === temperature;
+  const nextTemperature = keepTemperature
+    ? (item.temperature == null ? '' : item.temperature)
+    : temperature;
+  const specs = parseSpecs(values.specs).filter(spec => spec !== nextTemperature);
   const sameSpecs = (() => {
     const current = parseSpecs((item.specs || []).join('、'));
     return specs.length === current.length && specs.every((spec, index) => spec === current[index]);
   })();
-  const keepTemperature = temperature === item.temperature
-    || (temperature && normalizeTemperature(item.temperature) === temperature);
   const keepOrderedAt = orderedAt === normalizeOrderedAt(existing.orderedAt)
     || String(values.orderedAt == null ? '' : values.orderedAt).trim() === toDateTimeInputValue(existing.orderedAt);
   const edited = {
@@ -285,7 +327,7 @@ export function buildEditedRecord(existing, values) {
       ...item,
       name: name === String(item.name == null ? '' : item.name).trim() ? item.name : name,
       size: size === String(item.size == null ? '' : item.size).trim() ? item.size : size,
-      temperature: keepTemperature ? item.temperature : temperature,
+      temperature: nextTemperature,
       specs: sameSpecs ? item.specs : specs
     }
   };
@@ -371,7 +413,8 @@ function normalizeFingerprintShop(value) {
 
 export function getOrderFingerprint(record) {
   if (!record || typeof record !== 'object' || !record.item) return null;
-  const timestamp = new Date(record.orderedAt).getTime();
+  const parsedDate = parseIsoTimestamp(record.orderedAt);
+  const timestamp = parsedDate ? parsedDate.getTime() : NaN;
   const itemName = normalizeFingerprintText(record.item.name);
   const rawPaid = record.totals && record.totals.paid != null
     ? record.totals.paid

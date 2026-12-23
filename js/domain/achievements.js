@@ -33,66 +33,66 @@ const PLACEHOLDER_BRANDS = new Set([
 /* 12 枚印章的静态元数据（顺序即展示顺序）；冻结防止调用方误改规则。 */
 const ACHIEVEMENT_DEFS = [
   {
-    id: 'first-cup', name: '首杯开张', icon: '杯', mark: '首杯',
+    id: 'first-cup', name: '首杯开张', icon: '首', mark: '首杯',
     tier: 'bronze', category: 'milestone', hidden: false, target: 1, unit: '杯',
-    description: '记下第一杯咖啡，收藏册正式开张。'
+    description: '记录第 1 杯咖啡'
   },
   {
-    id: 'streak-3', name: '连记三日', icon: '三', mark: '连记',
+    id: 'streak-3', name: '连记 3 天', icon: '三', mark: '连记',
     tier: 'bronze', category: 'streak', hidden: false, target: 3, unit: '天',
-    description: '连续 3 天，每天都有咖啡落账。'
+    description: '连续 3 天有记录'
   },
   {
-    id: 'streak-7', name: '连记七日', icon: '七', mark: '连记',
+    id: 'streak-7', name: '连记 7 天', icon: '七', mark: '连记',
     tier: 'silver', category: 'streak', hidden: false, target: 7, unit: '天',
-    description: '连续 7 天，一周咖啡不断档。'
+    description: '连续 7 天有记录'
   },
   {
-    id: 'streak-14', name: '连记十四日', icon: '十四', mark: '连记',
+    id: 'streak-14', name: '连记 14 天', icon: '恒', mark: '连记',
     tier: 'gold', category: 'streak', hidden: false, target: 14, unit: '天',
-    description: '连续 14 天，把习惯喝成日常。'
+    description: '连续 14 天有记录'
   },
   {
-    id: 'streak-30', name: '连记三十日', icon: '卅', mark: '连记',
+    id: 'streak-30', name: '连记 30 天', icon: '卅', mark: '连记',
     tier: 'gold', category: 'streak', hidden: false, target: 30, unit: '天',
-    description: '连续 30 天，整整一个月全勤。'
+    description: '连续 30 天有记录'
   },
   {
-    id: 'ice-fire', name: '同日冰火', icon: '冰火', mark: '同日',
+    id: 'ice-fire', name: '同日冰火', icon: '冰', mark: '同日',
     tier: 'silver', category: 'moment', hidden: false, target: 2, unit: '种',
-    description: '同一天里，热饮和冰饮都喝了。'
+    description: '同一天既有热饮也有冰饮'
   },
   {
     id: 'monthly-ten', name: '单月十杯', icon: '拾', mark: '单月',
     tier: 'silver', category: 'monthly', hidden: false, target: 10, unit: '杯',
-    description: '一个自然月里累计喝满 10 杯。'
+    description: '单个自然月累计 10 杯'
   },
   {
     id: 'saved-50', name: '省下 ¥50', icon: '省', mark: '¥50',
     tier: 'silver', category: 'savings', hidden: false, target: 50, unit: '元',
-    description: '累计优惠省下 ¥50，都是咖啡钱。'
+    description: '累计优惠满 ¥50'
   },
   {
-    id: 'saved-100', name: '省下 ¥100', icon: '省', mark: '¥100',
+    id: 'saved-100', name: '省下 ¥100', icon: '惠', mark: '¥100',
     tier: 'gold', category: 'savings', hidden: false, target: 100, unit: '元',
-    description: '累计优惠省下 ¥100，省出一顿大餐。'
+    description: '累计优惠满 ¥100'
   },
   {
     id: 'five-brands', name: '集齐五牌', icon: '集', mark: '品牌',
     tier: 'bronze', category: 'brands', hidden: false, target: 5, unit: '个',
-    description: '去重后集齐 5 个不同的咖啡品牌。'
+    description: '累计记录 5 个不同品牌'
   },
   {
     id: 'night-owl', name: '深夜续命', icon: '夜', mark: '深夜',
     tier: 'secret', category: 'secret', hidden: true, target: 1, unit: '次',
-    description: '在 22:00–04:59 之间下过单，为深夜续过一杯。',
-    hint: '月亮值班时，悄悄续过一杯才盖得到。'
+    description: '在北京时间 22:00–05:00 下过单',
+    hint: '线索：夜深之后的一杯'
   },
   {
     id: 'same-flavor-3', name: '同口味三连', icon: '专', mark: '三连',
     tier: 'secret', category: 'secret', hidden: true, target: 3, unit: '天',
-    description: '连续 3 个自然日，都喝了同一款咖啡。',
-    hint: '同一款咖啡，连续三天都点了名。'
+    description: '连续 3 天点同一款咖啡',
+    hint: '线索：连续三天相同的选择'
   }
 ];
 

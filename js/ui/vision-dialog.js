@@ -31,7 +31,8 @@
  *
  * 与旧版保持一致的关键行为：
  *   - 首次开始识图前 window.confirm 隐私提示，确认后本实例（页面会话）不再重复询问，取消则不发请求；
- *   - 切换服务商、修改接口地址、取消“记住 API Key”时立即 forgetSavedAiKey + 清空表单里的 Key；
+ *   - 切换服务商、修改接口地址、取消“记住 API Key”时立即 forgetSavedAiKey 清掉持久化 Key；
+ *     前两者保留当前输入框里未保存的会话 Key（取消记住同时清空输入框勾选状态）；
  *   - requestToken / prepareToken 防过期响应；abort 后旧的 finally 不会关掉新请求的 loading；
  *   - 结果入账前用 store.getRecords()/store.getRecord() 复查订单号与辅助指纹，可能重复需二次点击；
  *   - 补全缺失的咖啡名称 / 下单时间后动态重置二次确认；确认时重新 normalizeRecord(..., 'ai') + isValidRecord；
@@ -139,6 +140,8 @@ export function createVisionDialog(options = {}) {
     if (!node) missing.push('#' + id);
     else el[key] = node;
   }
+  /* lead 新增的可选按钮：不存在时不报错。 */
+  el.switchFreeModel = typeof $ === 'function' ? $('aiSwitchFreeModelBtn') : null;
   if (missing.length) {
     throw new TypeError('createVisionDialog：找不到必需的 DOM 元素 ' + missing.join('、'));
   }
@@ -232,8 +235,8 @@ export function createVisionDialog(options = {}) {
     };
   }
 
-  function clearAiKeyForEndpointChange() {
-    el.key.value = '';
+  /* 切 provider / 改 endpoint：仅清除本机持久化 Key 并取消“记住”，保留用户当前输入框里的会话 Key。 */
+  function clearPersistedAiKeyForEndpointChange() {
     el.key.type = 'password';
     el.keyToggle.textContent = '显示';
     el.remember.checked = false;
@@ -286,7 +289,7 @@ export function createVisionDialog(options = {}) {
     const provider = el.provider.value;
     const preset = VISION_PRESETS[provider];
     api.forgetSavedAiKey(aiStorage);
-    clearAiKeyForEndpointChange();
+    clearPersistedAiKeyForEndpointChange();
     if (preset) {
       el.endpoint.value = preset.endpoint;
       el.model.value = preset.model;
@@ -297,16 +300,30 @@ export function createVisionDialog(options = {}) {
 
   function handleEndpointInput() {
     api.forgetSavedAiKey(aiStorage);
-    clearAiKeyForEndpointChange();
+    clearPersistedAiKeyForEndpointChange();
     updateAiConfigState();
   }
 
   function handleRememberChange() {
     if (!el.remember.checked) {
       const removed = api.forgetSavedAiKey(aiStorage);
-      clearAiKeyForEndpointChange();
+      /* 取消记住只清存储里的 Key 与勾选，输入框里正在用的会话 Key 保留供本次识图。 */
+      el.remember.checked = false;
       if (removed) toast('已取消记住，并清除本机保存的 API Key');
     }
+    updateAiConfigState();
+  }
+
+  /* 修改 API Key 输入框时，若与已持久化的 Key 不同则先清掉存储里的旧 Key（新 Key 仅在识图且勾选记住时保存）。 */
+  function handleKeyInput() {
+    try {
+      const saved = api.loadAiConfig(aiStorage);
+      const current = String(el.key.value || '').trim();
+      if (saved && saved.apiKey && saved.apiKey !== current) {
+        api.forgetSavedAiKey(aiStorage);
+        el.remember.checked = false;
+      }
+    } catch (error) { /* 清理失败不阻塞输入 */ }
     updateAiConfigState();
   }
 
@@ -376,14 +393,34 @@ export function createVisionDialog(options = {}) {
     el.error.hidden = true;
     el.errorText.textContent = '';
     el.errorActions.hidden = true;
+    if (el.switchFreeModel) el.switchFreeModel.hidden = true;
     state.parsedDraft = null;
   }
 
   function showVisionError(message, draft = null) {
-    el.errorText.textContent = message;
+    const text = message == null ? '' : String(message);
+    el.errorText.textContent = text;
     state.parsedDraft = draft || null;
     el.errorActions.hidden = !draft;
     el.error.hidden = false;
+    if (el.switchFreeModel) {
+      el.switchFreeModel.hidden = !(el.provider.value === 'openrouter' && /模型|model|429|404|免费|额度/i.test(text));
+    }
+  }
+
+  function handleSwitchFreeModelClick() {
+    const currentModel = String(el.model.value || '').trim();
+    el.model.value = currentModel === 'openrouter/free' ? 'google/gemma-4-26b-a4b-it:free' : 'openrouter/free';
+    if (el.advanced) el.advanced.open = true;
+    updateAiConfigState();
+    el.error.hidden = true;
+    el.errorText.textContent = '';
+    el.errorActions.hidden = true;
+    state.parsedDraft = null;
+    if (el.switchFreeModel) el.switchFreeModel.hidden = true;
+    toast('已切换模型为 ' + el.model.value + '，可点击「开始识图」重试');
+    const panel = el.dialog.querySelector('.vision-panel');
+    if (panel) panel.scrollTop = 0;
   }
 
   function setVisionStep(step) {
@@ -464,8 +501,17 @@ export function createVisionDialog(options = {}) {
     if (configError) {
       showVisionError(configError);
       el.configDetails.open = true;
-      if (/地址|模型/.test(configError)) el.advanced.open = true;
-      if (/API Key/.test(configError) && !config.apiKey) el.key.focus();
+      const isAddressOrModelError = /API 地址|地址格式|https|模型名称|推理接入点/.test(configError);
+      if (isAddressOrModelError) el.advanced.open = true;
+      const focusTarget = isAddressOrModelError
+        ? (/地址|https/.test(configError) ? el.endpoint : el.model)
+        : (/API Key/.test(configError) ? el.key : (el.configDetails.querySelector('summary') || el.key));
+      if (typeof el.error.scrollIntoView === 'function') {
+        try { el.error.scrollIntoView({ block: 'nearest' }); } catch (error) { /* 极简 DOM 忽略 */ }
+      }
+      if (focusTarget && typeof focusTarget.focus === 'function') {
+        try { focusTarget.focus({ preventScroll: true }); } catch (error) { /* 极简 DOM 忽略 */ }
+      }
       return;
     }
     if (!privacyNoticeAccepted) {
@@ -523,8 +569,27 @@ export function createVisionDialog(options = {}) {
         showVisionError(message, state.parsedDraft);
         /* 超时属于网络/模型速度问题，不自动展开接口设置（旧版会因文案含“模型”而展开）。 */
         if (!isVisionTimeout(error)) {
-          if (/API Key|API 地址|模型|CORS|跨域|接口返回/.test(message)) el.configDetails.open = true;
-          if (/模型名称|API 地址|CORS|跨域|模型不可用|模型名称\/接入点/.test(message)) el.advanced.open = true;
+          let openedDetails = false;
+          if (/API Key|API 地址|模型|CORS|跨域|接口返回/.test(message)) {
+            el.configDetails.open = true;
+            openedDetails = true;
+          }
+          if (/模型名称|API 地址|CORS|跨域|模型不可用|模型名称\/接入点/.test(message)) {
+            el.advanced.open = true;
+            openedDetails = true;
+          }
+          if (openedDetails) {
+            if (typeof el.error.scrollIntoView === 'function') {
+              try { el.error.scrollIntoView({ block: 'nearest' }); } catch (err) { /* 忽略 */ }
+            }
+            let focusInput = null;
+            if (/API Key/.test(message)) focusInput = el.key;
+            else if (/API 地址|CORS|跨域/.test(message)) focusInput = el.endpoint;
+            else if (/模型|接口返回/.test(message)) focusInput = el.model;
+            if (focusInput && typeof focusInput.focus === 'function') {
+              try { focusInput.focus({ preventScroll: true }); } catch (err) { /* 忽略 */ }
+            }
+          }
         }
       }
     } finally {
@@ -587,7 +652,8 @@ export function createVisionDialog(options = {}) {
   function renderVisionResult(result) {
     const record = result.record;
     const parts = getDateParts(record.orderedAt);
-    const specs = [...new Set([record.item.size, record.item.temperature, ...record.item.specs].filter(Boolean))];
+    /* 标题已含杯型、温度不重复作为规格胶囊，规格 chips 只展示 item.specs 中的口味/配料。 */
+    const specs = [...new Set((Array.isArray(record.item.specs) ? record.item.specs : []).filter(Boolean))];
     const hasFees = toCents(record.fees.packaging) > 0 || toCents(record.fees.deliveryOriginal) > 0;
     const discountParts = [
       { label: '商品优惠', value: record.discounts.item },
@@ -624,10 +690,7 @@ export function createVisionDialog(options = {}) {
     el.resultContent.innerHTML = `
       <div class="vision-result-top">
         <div class="vision-result-main">
-          <span class="vision-ai-tag">
-            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3l1.9 5.6L20 10l-6.1 1.4L12 17l-1.9-5.6L4 10l6.1-1.4L12 3Z" fill="currentColor"/><path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8L19 16Z" fill="currentColor" opacity=".65"/></svg>
-            模型识图结果
-          </span>
+          <span class="vision-ai-tag">核对订单信息</span>
           <h3>${esc(record.item.name || '待补充咖啡名称')}${record.item.size ? `<span>${esc(record.item.size)}</span>` : ''}</h3>
           <p>${esc(record.brand)}${record.shop ? ' · ' + esc(record.shop) : ''}</p>
         </div>
@@ -759,9 +822,9 @@ export function createVisionDialog(options = {}) {
     abortVisionRequest();
     resetVisionUpload();
     updateAiConfigState();
-    const config = readAiConfigForm();
-    el.configDetails.open = Boolean(api.validateVisionConfig(config));
-    el.advanced.open = !config.endpoint || !config.model;
+    /* 默认收起接口设置与高级设置，打开即看到大图上传框；仅报错时再展开。 */
+    el.configDetails.open = false;
+    el.advanced.open = false;
     openModal(el.dialog);
     if (focusTimer !== null) {
       window.clearTimeout(focusTimer);
@@ -888,6 +951,7 @@ export function createVisionDialog(options = {}) {
     bindEvent(el.confirmBtn, 'click', confirmVisionRecord);
     bindEvent(el.backBtn, 'click', handleBack);
     bindEvent(el.manualFallback, 'click', handleDraftFallback);
+    if (el.switchFreeModel) bindEvent(el.switchFreeModel, 'click', handleSwitchFreeModelClick);
     bindEvent(el.resultContent, 'input', handleResultInput);
 
     bindEvent(el.dropzone, 'click', () => el.fileInput.click());
@@ -906,7 +970,7 @@ export function createVisionDialog(options = {}) {
     bindEvent(el.provider, 'change', handleProviderChange);
     bindEvent(el.endpoint, 'input', handleEndpointInput);
     bindEvent(el.model, 'input', updateAiConfigState);
-    bindEvent(el.key, 'input', updateAiConfigState);
+    bindEvent(el.key, 'input', handleKeyInput);
     bindEvent(el.remember, 'change', handleRememberChange);
     bindEvent(el.keyToggle, 'click', handleKeyToggle);
   }
