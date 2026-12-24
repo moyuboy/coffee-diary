@@ -1,0 +1,791 @@
+/* ==========================================================================
+   节令限定彩蛋 · 「夹在手账里的节令小笺」与「节令限定册」
+   加载顺序在主题皮肤之后；只写好 .festival-* 与 #festivalMount。
+   颜色全部取自主题变量并带回退（warm / pixel / lab / night / book / custom 跟着走）：
+     --paper-light 纸面   --ink 主文字   --ink-soft 次文字   --accent / --stamp 点缀与装饰
+   不写死浅底或深字；night 下由主题重新配对的变量自动适配。
+   ========================================================================== */
+
+#festivalMount {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+  margin-top: 12px;
+}
+#festivalMount[hidden] {
+  display: none !important;
+}
+
+/* ---------- 节令小笺：一张带书脊色边的轻纸条 ---------- */
+
+.festival-strip {
+  --festival-paper: var(--paper-light, #FFFDF8);
+  --festival-ink: var(--ink, #2F2117);
+  --festival-soft: var(--ink-soft, #5B493C);
+  --festival-accent: var(--accent, #C05A24);
+  --festival-line: var(--line-strong, rgba(91, 65, 42, .24));
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    "motif copy actions"
+    "motif copy album";
+  align-items: center;
+  column-gap: 8px;
+  row-gap: 0;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+  padding: 8px 10px 8px 9px;
+  border: 1px solid var(--festival-line);
+  border-left: 3px solid var(--festival-accent);
+  border-radius: 12px;
+  background-color: var(--festival-paper);
+  background-image: linear-gradient(135deg, color-mix(in srgb, var(--festival-accent) 8%, transparent) 0%, transparent 58%);
+  color: var(--festival-ink);
+  box-shadow: 0 1px 2px rgba(60, 35, 18, .05), 0 6px 14px -10px rgba(60, 35, 18, .2);
+  font-family: inherit;
+  font-size: 13px;
+  line-height: 1.45;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.festival-motif {
+  grid-area: motif;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  color: var(--festival-accent);
+}
+.festival-motif .festival-motif-svg {
+  display: block;
+  width: 28px;
+  height: 28px;
+}
+
+.festival-copy {
+  grid-area: copy;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.festival-eyebrow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 4px;
+  row-gap: 0;
+  margin: 0;
+  padding: 0;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: .02em;
+  color: var(--festival-soft);
+}
+.festival-eyebrow-label {
+  white-space: nowrap;
+}
+.festival-eyebrow-sep {
+  color: var(--festival-soft);
+}
+.festival-name {
+  font-family: "Songti SC", "STSong", "Noto Serif SC", "Source Han Serif SC", "SimSun", serif;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.35;
+  letter-spacing: .03em;
+  color: var(--festival-ink);
+}
+.festival-tagline {
+  margin: 0;
+  padding: 0;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.48;
+  letter-spacing: .01em;
+  color: var(--festival-ink);
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+/* ---------- 收下 / 静音 / 限定册入口 ---------- */
+
+.festival-actions {
+  grid-area: actions;
+  justify-self: end;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+
+.festival-collect-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-width: 46px;
+  min-height: 36px;
+  margin: 0;
+  padding: 0 10px;
+  border: 1px solid var(--festival-ink);
+  border-radius: 8px;
+  background-color: var(--festival-ink);
+  color: var(--festival-paper);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: .04em;
+  white-space: nowrap;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: box-shadow .15s ease, transform .15s ease;
+  appearance: none;
+}
+.festival-collect-btn:hover {
+  box-shadow: 0 2px 7px rgba(30, 18, 10, .2);
+}
+.festival-collect-btn:active {
+  transform: translateY(1px);
+}
+.festival-collect-btn:focus-visible {
+  outline: 2px solid var(--festival-ink);
+  outline-offset: 2px;
+}
+.festival-collect-btn.is-collected {
+  min-width: 0;
+  padding: 0 7px;
+  border-color: var(--festival-line);
+  background-color: transparent;
+  color: var(--festival-soft);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: .02em;
+  cursor: default;
+  box-shadow: none;
+  transform: none;
+  transition: none;
+}
+.festival-collect-btn.is-collected:hover {
+  box-shadow: none;
+}
+
+.festival-mute-btn {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 36px;
+  box-sizing: border-box;
+  width: 36px;
+  height: 36px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background-color: transparent;
+  color: var(--festival-soft);
+  font-family: inherit;
+  font-size: 18px;
+  font-weight: 400;
+  line-height: 1;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color .15s ease, color .15s ease;
+  appearance: none;
+}
+.festival-mute-btn:hover {
+  background-color: color-mix(in srgb, var(--festival-ink) 8%, transparent);
+  color: var(--festival-ink);
+}
+.festival-mute-btn:focus-visible {
+  outline: 2px solid var(--festival-ink);
+  outline-offset: 0;
+}
+
+.festival-open-album {
+  grid-area: album;
+  justify-self: end;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  box-sizing: border-box;
+  min-height: 36px;
+  margin: 0 -2px 0 0;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 6px;
+  background-color: transparent;
+  color: var(--festival-soft);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: .02em;
+  white-space: nowrap;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  appearance: none;
+}
+.festival-open-album-text {
+  text-decoration: underline;
+  text-decoration-style: dotted;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+.festival-open-album::after {
+  content: "›";
+  font-size: 14px;
+  line-height: 1;
+}
+.festival-open-album:hover {
+  color: var(--festival-ink);
+}
+.festival-open-album:hover .festival-open-album-text {
+  text-decoration-style: solid;
+}
+.festival-open-album:focus-visible {
+  outline: 2px solid var(--festival-ink);
+  outline-offset: -2px;
+}
+
+/* 平日（无当前节令）但有已收小笺：只有一枚不抢眼的小书签入口，靠右。 */
+.festival-archive-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  box-sizing: border-box;
+  max-width: 100%;
+  min-height: 38px;
+  margin: 0;
+  padding: 0 11px;
+  border: 1px dashed var(--line-strong, rgba(91, 65, 42, .24));
+  border-radius: 8px;
+  background-color: transparent;
+  color: var(--ink-soft, #5B493C);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.35;
+  letter-spacing: .02em;
+  white-space: nowrap;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color .15s ease, border-color .15s ease, color .15s ease;
+  appearance: none;
+}
+.festival-archive-tab:hover {
+  border-color: var(--ink-soft, #5B493C);
+  background-color: color-mix(in srgb, var(--ink, #2F2117) 5%, transparent);
+  color: var(--ink, #2F2117);
+}
+.festival-archive-tab:focus-visible {
+  outline: 2px solid var(--ink, #2F2117);
+  outline-offset: 2px;
+}
+.festival-archive-glyph {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  color: var(--accent, #C05A24);
+}
+.festival-archive-svg {
+  display: block;
+  width: 14px;
+  height: 14px;
+}
+.festival-archive-text {
+  white-space: nowrap;
+}
+.festival-count {
+  color: var(--ink, #2F2117);
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
+}
+.festival-archive-tab::after {
+  content: "›";
+  font-size: 14px;
+  line-height: 1;
+}
+
+/* warm 里圣诞与新岁换用印章朱红作 motif 点缀（只动小图形，不动文字与底色；其他主题仍取 --accent）。 */
+html:not([data-theme]) .festival-strip[data-festival-id="shengdan"] .festival-motif,
+html[data-theme="warm"] .festival-strip[data-festival-id="shengdan"] .festival-motif,
+html:not([data-theme]) .festival-strip[data-festival-id="xinnian"] .festival-motif,
+html[data-theme="warm"] .festival-strip[data-festival-id="xinnian"] .festival-motif,
+html:not([data-theme]) .festival-album-card.is-collected[data-festival-id="shengdan"] .festival-album-motif,
+html[data-theme="warm"] .festival-album-card.is-collected[data-festival-id="shengdan"] .festival-album-motif,
+html:not([data-theme]) .festival-album-card.is-collected[data-festival-id="xinnian"] .festival-album-motif,
+html[data-theme="warm"] .festival-album-card.is-collected[data-festival-id="xinnian"] .festival-album-motif {
+  color: var(--stamp, #B63A21);
+}
+
+/* ---------- 节令限定册弹窗 ---------- */
+
+.festival-album-dialog {
+  box-sizing: border-box;
+  width: min(560px, calc(100vw - 20px));
+  max-width: none;
+  max-height: none;
+  margin: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background-color: transparent;
+  color: var(--ink, #2F2117);
+  overflow: visible;
+}
+.festival-album-dialog:focus,
+.festival-album-dialog:focus-visible {
+  outline: none;
+}
+.festival-album-dialog::backdrop {
+  background-color: rgba(20, 16, 12, .5);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.festival-album-dialog[open] {
+  animation: festival-album-in .2s ease-out both;
+}
+@keyframes festival-album-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+
+.festival-album-panel {
+  --festival-paper: var(--paper-light, #FFFDF8);
+  --festival-ink: var(--ink, #2F2117);
+  --festival-soft: var(--ink-soft, #5B493C);
+  --festival-accent: var(--accent, #C05A24);
+  --festival-line: var(--line-strong, rgba(91, 65, 42, .24));
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: 100%;
+  max-height: min(86vh, 740px);
+  max-height: min(86dvh, 740px);
+  overflow: hidden;
+  border: 1px solid var(--festival-line);
+  border-radius: 16px;
+  background-color: var(--festival-paper);
+  background-image: linear-gradient(180deg, color-mix(in srgb, var(--festival-accent) 8%, transparent) 0%, transparent 140px);
+  box-shadow: 0 20px 50px rgba(30, 18, 10, .3), 0 2px 6px rgba(30, 18, 10, .1);
+  color: var(--festival-ink);
+  font-family: inherit;
+  font-size: 13px;
+  line-height: 1.5;
+  text-align: left;
+}
+
+.festival-album-head {
+  flex: 0 0 auto;
+  padding: 17px 18px 12px;
+  border-bottom: 1px dashed var(--festival-line);
+}
+.festival-album-titlebar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.festival-album-title {
+  margin: 0;
+  font-family: "Songti SC", "STSong", "Noto Serif SC", "Source Han Serif SC", "SimSun", serif;
+  font-size: 21px;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: .1em;
+  color: var(--festival-ink);
+}
+.festival-album-seal {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  box-sizing: border-box;
+  width: 28px;
+  height: 28px;
+  border: 1.5px solid var(--festival-accent);
+  border-radius: 6px;
+  background-color: color-mix(in srgb, var(--festival-accent) 10%, transparent);
+  color: var(--festival-ink);
+  font-family: "Kaiti SC", "STKaiti", "KaiTi", "Songti SC", "SimSun", serif;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
+  transform: rotate(-4deg);
+}
+.festival-album-sub {
+  margin: 5px 0 0;
+  padding: 0;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.55;
+  color: var(--festival-soft);
+  overflow-wrap: anywhere;
+}
+
+.festival-album-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  box-sizing: border-box;
+  padding: 12px 16px 14px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+.festival-album-body:focus {
+  outline: none;
+}
+.festival-album-body:focus-visible {
+  outline: 2px solid var(--festival-ink);
+  outline-offset: -3px;
+  border-radius: 6px;
+}
+
+.festival-album-tally {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 10px;
+  padding: 0;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.5;
+  letter-spacing: .04em;
+  color: var(--festival-soft);
+}
+.festival-album-tally::before {
+  content: "";
+  display: inline-block;
+  flex: none;
+  width: 14px;
+  height: 2px;
+  border-radius: 1px;
+  background-color: var(--festival-accent);
+}
+.festival-album-tally strong {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--festival-ink);
+}
+
+.festival-album-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.festival-album-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  box-sizing: border-box;
+  min-width: 0;
+  margin: 0;
+  padding: 10px 11px 12px;
+  border: 1px solid var(--festival-line);
+  border-radius: 10px;
+  background-color: var(--festival-paper);
+  color: var(--festival-ink);
+  overflow-wrap: anywhere;
+}
+.festival-album-card.is-collected {
+  border-color: var(--festival-line);
+  border-color: color-mix(in srgb, var(--festival-accent) 52%, var(--festival-line));
+  background-color: var(--festival-paper);
+  background-color: color-mix(in srgb, var(--festival-accent) 7%, var(--festival-paper));
+  box-shadow: 0 5px 12px -9px rgba(60, 35, 18, .35);
+}
+.festival-album-card.is-locked {
+  border-style: dashed;
+  border-color: var(--festival-line);
+  background-color: transparent;
+  box-shadow: none;
+}
+
+.festival-album-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-height: 30px;
+  margin-bottom: 4px;
+}
+.festival-album-motif {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  color: var(--festival-accent);
+}
+.festival-album-motif .festival-motif-svg {
+  display: block;
+  width: 30px;
+  height: 30px;
+}
+.festival-album-card.is-locked .festival-album-motif {
+  color: var(--festival-soft);
+  opacity: .55;
+}
+
+.festival-album-state {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  box-sizing: border-box;
+  padding: 2px 7px;
+  border-radius: 5px;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: .02em;
+  white-space: nowrap;
+}
+.festival-album-card.is-collected .festival-album-state {
+  border: 1px solid var(--festival-accent);
+  border-color: color-mix(in srgb, var(--festival-accent) 45%, transparent);
+  background-color: transparent;
+  background-color: color-mix(in srgb, var(--festival-accent) 13%, transparent);
+  color: var(--festival-ink);
+}
+.festival-album-card.is-locked .festival-album-state {
+  border: 1px dashed var(--festival-line);
+  background-color: transparent;
+  color: var(--festival-soft);
+}
+
+.festival-album-name {
+  margin: 0;
+  padding: 0;
+  font-family: "Songti SC", "STSong", "Noto Serif SC", "Source Han Serif SC", "SimSun", serif;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.35;
+  letter-spacing: .03em;
+  color: var(--festival-ink);
+  overflow-wrap: anywhere;
+}
+.festival-album-date {
+  margin: 1px 0 0;
+  padding: 0;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.5;
+  color: var(--festival-soft);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.festival-album-tagline {
+  margin: 6px 0 0;
+  padding: 0;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--festival-ink);
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+.festival-album-note {
+  margin: 2px 0 0;
+  padding: 0;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.55;
+  color: var(--festival-soft);
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+.festival-album-hint {
+  margin: 6px 0 0;
+  padding: 0;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.55;
+  color: var(--festival-soft);
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.festival-album-foot {
+  flex: 0 0 auto;
+  padding: 10px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--festival-line);
+  background-color: var(--festival-paper);
+}
+.festival-album-close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  margin: 0;
+  padding: 8px 16px;
+  border: 1px solid var(--festival-ink);
+  border-radius: var(--r-control, 8px);
+  background-color: var(--festival-ink);
+  color: var(--festival-paper);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: .08em;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: box-shadow .15s ease;
+  appearance: none;
+}
+.festival-album-close:hover {
+  box-shadow: 0 3px 10px rgba(30, 18, 10, .22);
+}
+.festival-album-close:focus-visible {
+  outline: 2px solid var(--festival-ink);
+  outline-offset: 2px;
+}
+
+/* ---------- 窄屏：320px 仍不溢出，限定册改单列更好读 ---------- */
+
+@media (max-width: 350px) {
+  .festival-strip {
+    grid-template-areas:
+      "motif eyebrow actions"
+      "tagline tagline tagline";
+    column-gap: 6px;
+    row-gap: 2px;
+    padding: 7px 8px 7px 8px;
+  }
+  /* 窄屏把眉标与 tagline 直接排进两行网格：上行「图形 + 眉标 + 收下/×」，下行整行写 tagline；
+     已收藏时下行让出右侧给「限定册」入口。 */
+  .festival-strip:has(.festival-open-album) {
+    grid-template-areas:
+      "motif eyebrow actions"
+      "tagline tagline album";
+  }
+  .festival-copy {
+    display: contents;
+  }
+  .festival-eyebrow {
+    grid-area: eyebrow;
+    align-self: center;
+    column-gap: 3px;
+    letter-spacing: 0;
+  }
+  .festival-name {
+    font-size: 12px;
+    letter-spacing: 0;
+  }
+  .festival-tagline {
+    grid-area: tagline;
+    align-self: center;
+  }
+  .festival-motif {
+    grid-area: motif;
+    width: 26px;
+    height: 26px;
+  }
+  .festival-motif .festival-motif-svg {
+    width: 25px;
+    height: 25px;
+  }
+  .festival-actions {
+    gap: 0;
+  }
+  .festival-collect-btn {
+    min-width: 42px;
+    padding: 0 8px;
+  }
+  .festival-collect-btn.is-collected {
+    padding: 0 6px;
+  }
+  .festival-album-head {
+    padding: 15px 14px 11px;
+  }
+  .festival-album-body {
+    padding: 10px 12px 12px;
+  }
+  .festival-album-foot {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+}
+
+@media (max-width: 359px) {
+  .festival-album-grid {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+}
+
+/* ---------- 主题皮肤的小让步：像素主题方角硬影，夜读主题收掉浅影与浮高 ---------- */
+
+html[data-theme="pixel"] .festival-strip,
+html[data-theme="pixel"] .festival-archive-tab,
+html[data-theme="pixel"] .festival-open-album,
+html[data-theme="pixel"] .festival-mute-btn,
+html[data-theme="pixel"] .festival-collect-btn,
+html[data-theme="pixel"] .festival-album-panel,
+html[data-theme="pixel"] .festival-album-card,
+html[data-theme="pixel"] .festival-album-state,
+html[data-theme="pixel"] .festival-album-seal,
+html[data-theme="pixel"] .festival-album-close {
+  border-radius: 0;
+}
+html[data-theme="pixel"] .festival-strip {
+  box-shadow: 3px 3px 0 var(--line-strong, rgba(91, 65, 42, .24));
+}
+html[data-theme="pixel"] .festival-album-seal {
+  transform: none;
+}
+
+html[data-theme="night"] .festival-strip {
+  box-shadow: 0 1px 0 rgba(255, 255, 255, .04);
+}
+html[data-theme="night"] .festival-album-panel {
+  box-shadow: 0 24px 60px rgba(0, 0, 0, .55);
+}
+html[data-theme="night"] .festival-album-dialog::backdrop {
+  background-color: rgba(4, 3, 2, .7);
+}
+
+/* ---------- 减少动态偏好：关掉入场动画与所有过渡 ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .festival-album-dialog[open] {
+    animation: none;
+  }
+  .festival-collect-btn,
+  .festival-mute-btn,
+  .festival-open-album,
+  .festival-archive-tab,
+  .festival-album-close {
+    transition: none;
+  }
+  .festival-collect-btn:active {
+    transform: none;
+  }
+  .festival-album-seal {
+    transform: none;
+  }
+}

@@ -19,6 +19,11 @@ import { createAchievementsView } from './ui/achievements-view.js';
 import { createClinkView } from './ui/clink-view.js';
 import { createPalateView } from './ui/palette-view.js';
 import { createRecallView } from './ui/recall-view.js';
+import { createThemeView } from './ui/theme-view.js';
+import { createFestivalView } from './ui/festival-view.js';
+import { createTemplateShare } from './ui/template-share.js';
+import { createShareStudio } from './ui/share-studio.js';
+import { resolveThemeAppearance } from './domain/themes.js';
 import { loadPreferences, updatePreferences } from './services/preferences.js';
 
 const store = createStorageService();
@@ -44,6 +49,8 @@ let unlockToastTimer = null;
 /* 入账回声：保存成功时由 domain/echo.js 生成的一句事实短句，拼接在成功提示末尾。 */
 let pendingEcho = '';
 let cupView = null;
+let themeView = null;
+let festivalView = null;
 
 function prefersReducedMotion() {
   return typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -99,6 +106,7 @@ const appearanceView = createAppearanceView({
   selectEl: $('seasonSelect'),
   toggleEl: $('cupVisualToggle'),
   onChange: (change) => {
+    if (themeView && (!change || change.source === 'season')) themeView.apply();
     if (cupView && (!change || change.source !== 'season')) cupView.refresh();
   }
 });
@@ -188,6 +196,23 @@ const achievementsView = createAchievementsView({
   onUnlocked: handleUnlocked
 });
 
+/* 主题切换后：首页杯子的像素/彩杯渲染、印章（像素方章）随主题重绘。 */
+function refreshThemeDependentViews() {
+  if (cupView) cupView.refresh();
+  achievementsView.render(store.getRecords(), { announce: false });
+}
+
+themeView = createThemeView({
+  mount: $('themePickerMount'),
+  onChange: () => {
+    refreshThemeDependentViews();
+  }
+});
+
+festivalView = createFestivalView({
+  mount: $('festivalMount')
+});
+
 const clinkView = createClinkView({
   dialog: $('clinkDialog'),
   panel: $('clinkPanel'),
@@ -244,6 +269,26 @@ const dataPanel = createDataPanel({
   onRecordsChanged: () => {
     renderAllViews({ announce: true });
   }
+});
+
+const starterTemplate = createTemplateShare({
+  trigger: $('starterTemplateBtn'),
+  onApplied: () => {
+    themeView.refresh();
+    refreshThemeDependentViews();
+  },
+  onRequestRecord: () => {
+    entryForm.open();
+  },
+  getRecordCount: () => store.getRecords().length
+});
+
+const shareStudio = createShareStudio({
+  trigger: $('shareStudioBtn'),
+  getRecords: () => store.getRecords(),
+  getPreferences: loadPreferences,
+  getAppearance: () => resolveThemeAppearance(loadPreferences()),
+  openRecordForm: () => entryForm.open()
 });
 
 function cancelPendingSearch() {
@@ -656,6 +701,7 @@ window.addEventListener('storage', (event) => {
 
 /* ---------- 初始化 ---------- */
 renderAllViews({ announce: false });
+starterTemplate.checkIncoming();
 
 /* 暴露扩展入口供自动化测试与维护使用；getRecords 返回深拷贝快照避免外部直接改脏内存。 */
 window.CoffeeDiary = Object.freeze({
@@ -667,6 +713,10 @@ window.CoffeeDiary = Object.freeze({
   calendarView,
   achievementsView,
   appearanceView,
+  themeView,
+  festivalView,
+  starterTemplate,
+  shareStudio,
   clinkView,
   entryForm,
   visionDialog,

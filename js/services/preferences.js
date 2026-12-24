@@ -19,13 +19,32 @@ export const DEFAULT_PREFERENCES = Object.freeze({
   /* 只记账开关：关闭后不再渲染印章墙、不弹解锁提示、不显示今日轻提示。默认开启。 */
   gamification: true,
   /* 今日轻提示：打开页面且今天还没有记录时，在首页显示一行可永久关闭的提示。 */
-  dailyNudge: true
+  dailyNudge: true,
+  /* 主题皮肤包：warm(暖纸原版) / pixel(像素咖啡屋) / lab(手冲实验室) / night(夜读咖啡) / book(旧书店) / custom(我的配色) */
+  theme: 'warm',
+  /* 我的配色：四组从精选色板里挑的色号 id（见 domain/themes.js 的 THEME_PALETTES）。 */
+  customPalette: Object.freeze({ paper: 'cream', accent: 'ember', cup: 'cinnabar', stamp: 'cinnabar' }),
+  /* 我的配色名称（最多 16 字）。 */
+  customPaletteName: '我的配色',
+  /* 节令限定彩蛋：最近遇到过的节令 id（用于限定收藏回看）；是否关闭节令小笺。 */
+  festivalSeen: Object.freeze([]),
+  festivalMuted: false
 });
 
 const MAX_SEEN_ACHIEVEMENTS = 500;
 const MAX_ACHIEVEMENT_ID_LENGTH = 64;
 const MAX_SEASON_LENGTH = 24;
 const DATE_KEY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+const THEME_IDS = Object.freeze(['warm', 'pixel', 'lab', 'night', 'book', 'custom']);
+const PALETTE_OPTION_IDS = Object.freeze({
+  paper: Object.freeze(['cream', 'ivory', 'blush', 'mint', 'sky', 'sand']),
+  accent: Object.freeze(['ember', 'camellia', 'moss', 'teal', 'plum', 'amber']),
+  cup: Object.freeze(['cinnabar', 'teal', 'mustard', 'espresso', 'sage', 'slate']),
+  stamp: Object.freeze(['cinnabar', 'pine', 'indigo', 'ochre', 'plum'])
+});
+const MAX_CUSTOM_PALETTE_NAME = 16;
+const MAX_FESTIVALS_SEEN = 24;
+const FESTIVAL_ID_PATTERN = /^[a-z0-9-]{1,32}$/;
 
 export function createDefaultPreferences() {
   return {
@@ -34,7 +53,12 @@ export function createDefaultPreferences() {
     seenAchievements: [],
     lastQuoteDate: '',
     gamification: true,
-    dailyNudge: true
+    dailyNudge: true,
+    theme: 'warm',
+    customPalette: { paper: 'cream', accent: 'ember', cup: 'cinnabar', stamp: 'cinnabar' },
+    customPaletteName: '我的配色',
+    festivalSeen: [],
+    festivalMuted: false
   };
 }
 
@@ -68,6 +92,51 @@ function sanitizeLastQuoteDate(value) {
   return DATE_KEY_PATTERN.test(text) ? text : undefined;
 }
 
+function sanitizeTheme(value) {
+  return typeof value === 'string' && THEME_IDS.includes(value) ? value : undefined;
+}
+
+function sanitizeCustomPalette(value, base) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return undefined;
+  const next = { ...base };
+  let hasValid = false;
+  for (const slot of ['paper', 'accent', 'cup', 'stamp']) {
+    if (typeof value[slot] === 'string' && PALETTE_OPTION_IDS[slot].includes(value[slot])) {
+      next[slot] = value[slot];
+      hasValid = true;
+    }
+  }
+  return hasValid ? next : undefined;
+}
+
+function sanitizeCustomPaletteName(value) {
+  if (typeof value !== 'string') return undefined;
+  let normalized = value;
+  try { normalized = value.normalize('NFC'); } catch (error) { /* 保留原文 */ }
+  const cleaned = normalized
+    .replace(/[\u0000-\u001F\u007F-\u009F\u115F\u1160\u17B4\u17B5\u180B-\u180F\u3164\uFFA0\uFE00-\uFE0F\uFFF9-\uFFFB]/g, '')
+    .replace(/[\p{Cf}\p{M}]/gu, '')
+    .replace(/\s+/gu, ' ')
+    .trim();
+  const text = Array.from(cleaned).slice(0, MAX_CUSTOM_PALETTE_NAME).join('').trim();
+  return text || undefined;
+}
+
+function sanitizeFestivalSeen(value) {
+  if (!Array.isArray(value)) return undefined;
+  const out = [];
+  const seen = new Set();
+  for (const raw of value) {
+    if (typeof raw !== 'string') continue;
+    const id = raw.trim();
+    if (!FESTIVAL_ID_PATTERN.test(id) || seen.has(id)) continue;
+    seen.add(id);
+    out.push(id);
+    if (out.length >= MAX_FESTIVALS_SEEN) break;
+  }
+  return out;
+}
+
 /* 把任意对象限制成偏好结构；非法字段使用默认值。 */
 export function normalizePreferences(input) {
   const result = createDefaultPreferences();
@@ -81,6 +150,15 @@ export function normalizePreferences(input) {
   if (lastQuoteDate !== undefined) result.lastQuoteDate = lastQuoteDate;
   if (typeof input.gamification === 'boolean') result.gamification = input.gamification;
   if (typeof input.dailyNudge === 'boolean') result.dailyNudge = input.dailyNudge;
+  const theme = sanitizeTheme(input.theme);
+  if (theme !== undefined) result.theme = theme;
+  const palette = sanitizeCustomPalette(input.customPalette, result.customPalette);
+  if (palette !== undefined) result.customPalette = palette;
+  const paletteName = sanitizeCustomPaletteName(input.customPaletteName);
+  if (paletteName !== undefined) result.customPaletteName = paletteName;
+  const festivalSeen = sanitizeFestivalSeen(input.festivalSeen);
+  if (festivalSeen !== undefined) result.festivalSeen = festivalSeen;
+  if (typeof input.festivalMuted === 'boolean') result.festivalMuted = input.festivalMuted;
   return result;
 }
 
@@ -97,6 +175,15 @@ function mergePreferences(base, patch) {
   if (lastQuoteDate !== undefined) result.lastQuoteDate = lastQuoteDate;
   if (typeof patch.gamification === 'boolean') result.gamification = patch.gamification;
   if (typeof patch.dailyNudge === 'boolean') result.dailyNudge = patch.dailyNudge;
+  const theme = sanitizeTheme(patch.theme);
+  if (theme !== undefined) result.theme = theme;
+  const palette = sanitizeCustomPalette(patch.customPalette, result.customPalette);
+  if (palette !== undefined) result.customPalette = palette;
+  const paletteName = sanitizeCustomPaletteName(patch.customPaletteName);
+  if (paletteName !== undefined) result.customPaletteName = paletteName;
+  const festivalSeen = sanitizeFestivalSeen(patch.festivalSeen);
+  if (festivalSeen !== undefined) result.festivalSeen = festivalSeen;
+  if (typeof patch.festivalMuted === 'boolean') result.festivalMuted = patch.festivalMuted;
   return result;
 }
 

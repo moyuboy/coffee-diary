@@ -1,0 +1,868 @@
+/* ==========================================================================
+   一杯志 · 分享工坊（成图模板）弹窗
+   - 只作用于 #shareStudioDialog / .share-studio-dialog 与 .share-* 后代。
+   - 主题色由 share-studio.js 依据 getAppearance() 的 hex 色板写到 --share-* 内联变量；
+     这里的 fallback 只是首帧与无 JS 时的暖纸兜底，不写死任何浅底深字假设。
+   - 暗色主题由 .is-dark-theme + 内联色板适配；像素主题由 .is-pixel-theme 加方角/硬边。
+   - 移动端 ≤760px 贴底：width 100%、max-height 92dvh、overflow-y auto、上圆角 16px。
+   ========================================================================== */
+
+/* 自托管像素字体（OFL 字体资产，theme-pixel.css 里也加载同一份）；仅用于分享工坊像素皮肤与成图标题。
+   放在 features/ 下的本文件自带一份正确相对路径，避免工坊依赖主题样式表的加载顺序。 */
+@font-face {
+  font-family: "ShareStudioPixel";
+  src: url("../../assets/fonts/fusion-pixel/fusion-pixel-12px-zh_hans.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+#shareStudioDialog,
+.share-studio-dialog {
+  --share-radius: 18px;
+  --share-control-radius: 10px;
+  --share-font-title: var(--font-serif, "Songti SC", "STZhongsong", "STSong", "SimSun", serif);
+  box-sizing: border-box;
+  width: min(520px, calc(100vw - 24px));
+  max-width: none;
+  max-height: min(92dvh, 920px);
+  margin: auto;
+  padding: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  border: 1px solid var(--share-line-strong, rgba(91, 65, 42, .26));
+  border-radius: var(--share-radius);
+  background: var(--share-paper-light, #FFFBF4);
+  color: var(--share-ink, #2F2117);
+  box-shadow: 0 22px 64px rgba(24, 12, 4, .3), 0 4px 14px rgba(24, 12, 4, .12);
+  font-family: var(--font-body, var(--font-sans, "Microsoft YaHei", "PingFang SC", sans-serif));
+  font-size: 14px;
+  line-height: 1.5;
+  text-align: left;
+  letter-spacing: 0;
+}
+
+#shareStudioDialog:focus,
+#shareStudioDialog:focus-visible,
+.share-studio-dialog:focus,
+.share-studio-dialog:focus-visible {
+  outline: none;
+}
+
+#shareStudioDialog::backdrop,
+.share-studio-dialog::backdrop {
+  background: var(--share-backdrop, rgba(32, 20, 10, .5));
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+#shareStudioDialog[open],
+.share-studio-dialog[open] {
+  animation: share-studio-in .2s ease-out both;
+}
+
+.share-studio-dialog *,
+.share-studio-dialog *::before,
+.share-studio-dialog *::after {
+  box-sizing: border-box;
+}
+
+.share-studio-dialog [hidden] {
+  display: none !important;
+}
+
+@keyframes share-studio-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes share-studio-pulse {
+  0%, 100% { transform: scale(.68); opacity: .45; }
+  50% { transform: scale(1); opacity: 1; }
+}
+
+/* ---------- 面板骨架 ---------- */
+
+.share-studio-dialog .share-panel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+}
+
+.share-studio-dialog .share-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0;
+  padding: 18px 20px 11px;
+  border: 0;
+  background: transparent;
+}
+
+.share-studio-dialog .share-head-copy {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.share-studio-dialog .share-title {
+  margin: 0;
+  padding: 0;
+  font-family: var(--share-font-title);
+  font-size: 23px;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: 0;
+  color: var(--share-ink, #2F2117);
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.share-studio-dialog .share-sub {
+  margin: 5px 0 0;
+  padding: 0;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.55;
+  color: var(--share-ink-soft, #5B493C);
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+
+.share-studio-dialog .share-close,
+.share-studio-dialog .dialog-close.share-close {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  margin: -6px -6px 0 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--share-control-radius);
+  background: transparent;
+  color: var(--share-ink-soft, #5B493C);
+  font-family: inherit;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+  transition: background-color .15s ease, color .15s ease;
+}
+
+.share-studio-dialog .share-close:hover {
+  background: var(--share-soft, rgba(192, 90, 36, .1));
+  color: var(--share-ink, #2F2117);
+}
+
+.share-studio-dialog .share-close:focus-visible {
+  outline: 2px solid var(--share-accent, #C05A24);
+  outline-offset: 2px;
+}
+
+.share-studio-dialog .share-close svg {
+  display: block;
+  width: 19px;
+  height: 19px;
+}
+
+.share-studio-dialog .share-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  margin: 0;
+  padding: 2px 20px 8px;
+}
+
+/* ---------- 模板切换（4 个按钮；窄屏 2×2） ---------- */
+
+.share-studio-dialog .share-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  margin: 0;
+  padding: 5px;
+  border: 1px solid var(--share-line, rgba(91, 65, 42, .12));
+  border-radius: 12px;
+  background: var(--share-soft, rgba(192, 90, 36, .1));
+}
+
+.share-studio-dialog .share-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 0;
+  min-height: 44px;
+  margin: 0;
+  padding: 6px 4px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--share-ink-soft, #5B493C);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 0;
+  white-space: nowrap;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+  transition: background-color .15s ease, color .15s ease, border-color .15s ease, box-shadow .15s ease;
+}
+
+.share-studio-dialog .share-tab:hover {
+  background: var(--share-paper-light, #FFFDF8);
+  color: var(--share-ink, #2F2117);
+}
+
+.share-studio-dialog .share-tab:focus-visible {
+  outline: 2px solid var(--share-accent, #C05A24);
+  outline-offset: 2px;
+}
+
+.share-studio-dialog .share-tab-mark {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 20px;
+  width: 20px;
+  height: 20px;
+  border: 1px solid currentColor;
+  border-radius: 5px;
+  font-family: var(--share-font-title);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  opacity: .82;
+}
+
+.share-studio-dialog .share-tab[aria-pressed="true"] {
+  background: var(--share-ink, #2F2117);
+  color: var(--share-paper-light, #FFFDF8);
+  border-color: var(--share-ink, #2F2117);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, .14);
+}
+
+.share-studio-dialog .share-tab[aria-pressed="true"] .share-tab-mark {
+  background: var(--share-stamp, #B63A21);
+  border-color: var(--share-stamp, #B63A21);
+  color: var(--share-paper-light, #FFFDF8);
+  opacity: 1;
+}
+
+/* ---------- 月份切换（仅月度小报） ---------- */
+
+.share-studio-dialog .share-monthbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+.share-studio-dialog .share-month-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  flex: 0 0 auto;
+  min-width: 72px;
+  min-height: 44px;
+  margin: 0;
+  padding: 6px 12px;
+  border: 1px solid var(--share-line-strong, rgba(91, 65, 42, .26));
+  border-radius: var(--share-control-radius);
+  background: var(--share-paper-light, #FFFDF8);
+  color: var(--share-ink, #2F2117);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+  transition: background-color .15s ease, border-color .15s ease, color .15s ease;
+}
+
+.share-studio-dialog .share-month-btn:hover:not(:disabled) {
+  background: var(--share-soft, rgba(192, 90, 36, .1));
+  border-color: var(--share-ink, #2F2117);
+}
+
+.share-studio-dialog .share-month-btn:focus-visible {
+  outline: 2px solid var(--share-accent, #C05A24);
+  outline-offset: 2px;
+}
+
+.share-studio-dialog .share-month-btn:disabled {
+  opacity: .42;
+  cursor: not-allowed;
+}
+
+.share-studio-dialog .share-month-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0 4px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--share-ink, #2F2117);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ---------- 预览区：固定 3:4 容器，图/空态/加载共用 ---------- */
+
+.share-studio-dialog .share-preview {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: min(100%, 310px);
+  aspect-ratio: 3 / 4;
+  margin: 2px auto 0;
+  padding: 0;
+  border-radius: 14px;
+  background: transparent;
+}
+
+.share-studio-dialog .share-preview.is-loading {
+  background: var(--share-soft, rgba(192, 90, 36, .1));
+}
+
+.share-studio-dialog .share-preview-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: 100%;
+  max-height: 100%;
+  margin: 0;
+  padding: 0;
+  object-fit: contain;
+  border: 0;
+  border-radius: 12px;
+  background: var(--share-paper, #FBF6ED);
+  box-shadow: var(--share-preview-shadow, 0 14px 34px rgba(46, 25, 10, .2));
+}
+
+.share-studio-dialog .share-loading {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  margin: 0;
+  padding: 0;
+  color: var(--share-ink-soft, #5B493C);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.4;
+  text-align: center;
+  pointer-events: none;
+}
+
+.share-studio-dialog .share-loading-dot {
+  display: block;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: var(--share-accent, #C05A24);
+  animation: share-studio-pulse 1.05s ease-in-out infinite;
+}
+
+.share-studio-dialog .share-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 13px;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 24px 22px;
+  border: 1px dashed var(--share-line-strong, rgba(91, 65, 42, .26));
+  border-radius: 12px;
+  background: var(--share-soft, rgba(192, 90, 36, .1));
+  text-align: center;
+}
+
+.share-studio-dialog .share-empty-mark {
+  display: grid;
+  place-items: center;
+  width: 62px;
+  height: 62px;
+  border: 2px solid var(--share-stamp, #B63A21);
+  border-radius: 50%;
+  background: var(--share-paper-light, #FFFDF8);
+  color: var(--share-stamp-deep, #9C2F18);
+  font-family: var(--share-font-title);
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.share-studio-dialog .share-empty-text {
+  margin: 0;
+  padding: 0;
+  max-width: 17em;
+  color: var(--share-ink-soft, #5B493C);
+  font-size: 13px;
+  line-height: 1.6;
+  text-wrap: pretty;
+}
+
+/* ---------- 提示与「去记一杯」 ---------- */
+
+.share-studio-dialog .share-hint {
+  margin: 0;
+  padding: 0 2px;
+  min-height: 20px;
+  color: var(--share-ink-soft, #5B493C);
+  font-size: 12.5px;
+  line-height: 1.65;
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+
+.share-studio-dialog .share-hint:empty {
+  display: none;
+}
+
+.share-studio-dialog .share-record-wrap {
+  display: flex;
+  justify-content: center;
+  margin: -2px 0 0;
+  padding: 0;
+}
+
+.share-studio-dialog .share-record-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  margin: 0;
+  padding: 8px 20px;
+  border: 1px solid var(--share-line-strong, rgba(91, 65, 42, .26));
+  border-radius: var(--share-control-radius);
+  background: var(--share-paper-light, #FFFDF8);
+  color: var(--share-accent-ink, #9E4719);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+  transition: background-color .15s ease, border-color .15s ease;
+}
+
+.share-studio-dialog .share-record-btn:hover {
+  background: var(--share-soft, rgba(192, 90, 36, .1));
+  border-color: var(--share-accent-ink, #9E4719);
+}
+
+.share-studio-dialog .share-record-btn:focus-visible {
+  outline: 2px solid var(--share-accent, #C05A24);
+  outline-offset: 2px;
+}
+
+/* ---------- 底部操作区（保存 / 复制 / 关闭一行三键） ---------- */
+
+.share-studio-dialog .share-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 11px 20px 15px;
+  border-top: 1px solid var(--share-line, rgba(91, 65, 42, .12));
+  background: transparent;
+}
+
+.share-studio-dialog .share-actions .share-download,
+.share-studio-dialog .share-actions .share-copy,
+.share-studio-dialog .share-actions .share-close-text {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 46px;
+  margin: 0;
+  padding: 9px 12px;
+  border-radius: var(--share-control-radius);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 0;
+  text-align: center;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+  transition: background-color .15s ease, color .15s ease, border-color .15s ease, filter .15s ease;
+}
+
+.share-studio-dialog .share-actions .share-download {
+  border: 1px solid var(--share-ink, #2F2117);
+  background: var(--share-ink, #2F2117);
+  color: var(--share-paper-light, #FFFDF8);
+}
+
+.share-studio-dialog .share-actions .share-download:hover {
+  filter: brightness(1.14);
+}
+
+.share-studio-dialog .share-actions .share-download:focus-visible,
+.share-studio-dialog .share-actions .share-copy:focus-visible,
+.share-studio-dialog .share-actions .share-close-text:focus-visible {
+  outline: 2px solid var(--share-accent, #C05A24);
+  outline-offset: 2px;
+}
+
+.share-studio-dialog .share-actions .share-copy {
+  border: 1px solid var(--share-line-strong, rgba(91, 65, 42, .26));
+  background: var(--share-paper-light, #FFFDF8);
+  color: var(--share-ink, #2F2117);
+}
+
+.share-studio-dialog .share-actions .share-copy:hover:not(:disabled) {
+  border-color: var(--share-ink, #2F2117);
+  background: var(--share-soft, rgba(192, 90, 36, .1));
+}
+
+.share-studio-dialog .share-actions .share-copy:disabled {
+  opacity: .48;
+  cursor: not-allowed;
+}
+
+.share-studio-dialog .share-actions .share-copy.is-copied {
+  border-color: var(--share-accent-ink, #9E4719);
+  color: var(--share-accent-ink, #9E4719);
+}
+
+.share-studio-dialog .share-actions .share-close-text {
+  padding: 9px 10px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--share-ink-soft, #5B493C);
+}
+
+.share-studio-dialog .share-actions .share-close-text:hover {
+  background: var(--share-soft, rgba(192, 90, 36, .1));
+  color: var(--share-ink, #2F2117);
+}
+
+.share-studio-dialog .share-actions .share-download.is-disabled,
+.share-studio-dialog .share-actions .share-download[aria-disabled="true"] {
+  border-color: var(--share-line, rgba(91, 65, 42, .12));
+  background: var(--share-soft, rgba(192, 90, 36, .1));
+  color: var(--share-ink-faint, #7B6959);
+  opacity: .82;
+  filter: none;
+  cursor: not-allowed;
+}
+
+/* ---------- 像素咖啡屋：方角、3px 墨边、硬边投影 ---------- */
+
+.share-studio-dialog.is-pixel-theme,
+#shareStudioDialog.is-pixel-theme {
+  --share-radius: 0px;
+  --share-control-radius: 0px;
+  --share-font-title: "ShareStudioPixel", var(--font-pixel, "ShareStudioPixel", "Microsoft YaHei", "PingFang SC", monospace);
+  border: 3px solid var(--share-ink, #2A2130);
+  border-radius: 0;
+  box-shadow: 9px 9px 0 rgba(42, 33, 48, .82);
+}
+
+.share-studio-dialog.is-pixel-theme .share-title {
+  font-family: var(--share-font-title);
+  font-weight: 400;
+  letter-spacing: .02em;
+}
+
+.share-studio-dialog.is-pixel-theme .share-tabs {
+  gap: 4px;
+  padding: 4px;
+  border: 3px solid var(--share-ink, #2A2130);
+  border-radius: 0;
+  background: var(--share-soft, #F8DDCC);
+}
+
+.share-studio-dialog.is-pixel-theme .share-tab {
+  border: 2px solid transparent;
+  border-radius: 0;
+  font-family: var(--share-font-title);
+  font-weight: 400;
+  letter-spacing: .01em;
+}
+
+.share-studio-dialog.is-pixel-theme .share-tab-mark {
+  border-radius: 0;
+  font-family: var(--share-font-title);
+  font-weight: 400;
+}
+
+.share-studio-dialog.is-pixel-theme .share-tab[aria-pressed="true"] {
+  border-color: var(--share-ink, #2A2130);
+  box-shadow: 3px 3px 0 var(--share-stamp, #C83E2B);
+}
+
+.share-studio-dialog.is-pixel-theme .share-preview-img {
+  border-radius: 0;
+}
+
+.share-studio-dialog.is-pixel-theme .share-preview.is-loading {
+  border-radius: 0;
+}
+
+.share-studio-dialog.is-pixel-theme .share-month-btn {
+  border: 3px solid var(--share-ink, #2A2130);
+  border-radius: 0;
+  box-shadow: 2px 2px 0 var(--share-ink, #2A2130);
+  font-family: var(--share-font-title);
+  font-weight: 400;
+}
+
+.share-studio-dialog.is-pixel-theme .share-month-btn:disabled {
+  box-shadow: none;
+  border-color: var(--share-line-strong, rgba(42, 33, 48, .46));
+}
+
+.share-studio-dialog.is-pixel-theme .share-month-label {
+  font-family: var(--share-font-title);
+  font-weight: 400;
+}
+
+.share-studio-dialog.is-pixel-theme .share-empty {
+  border: 3px dashed var(--share-ink-soft, #55444B);
+  border-radius: 0;
+}
+
+.share-studio-dialog.is-pixel-theme .share-empty-mark {
+  border: 3px solid var(--share-stamp, #C83E2B);
+  border-radius: 0;
+  font-family: var(--share-font-title);
+  font-weight: 400;
+}
+
+.share-studio-dialog.is-pixel-theme .share-actions {
+  border-top: 3px solid var(--share-ink, #2A2130);
+  padding-bottom: 18px;
+}
+
+.share-studio-dialog.is-pixel-theme .share-actions .share-download {
+  border: 3px solid var(--share-ink, #2A2130);
+  border-radius: 0;
+  box-shadow: 4px 4px 0 var(--share-stamp, #C83E2B);
+  font-family: var(--share-font-title);
+  font-weight: 400;
+  letter-spacing: .02em;
+}
+
+.share-studio-dialog.is-pixel-theme .share-actions .share-copy {
+  border: 3px solid var(--share-ink, #2A2130);
+  border-radius: 0;
+  box-shadow: 4px 4px 0 var(--share-ink, #2A2130);
+  font-family: var(--share-font-title);
+  font-weight: 400;
+}
+
+.share-studio-dialog.is-pixel-theme .share-actions .share-copy:disabled {
+  box-shadow: none;
+  border-color: var(--share-line-strong, rgba(42, 33, 48, .46));
+}
+
+.share-studio-dialog.is-pixel-theme .share-actions .share-download.is-disabled {
+  border-color: var(--share-line-strong, rgba(42, 33, 48, .46));
+  box-shadow: none;
+}
+
+.share-studio-dialog.is-pixel-theme .share-actions .share-close-text {
+  border-radius: 0;
+  font-family: var(--share-font-title);
+  font-weight: 400;
+}
+
+.share-studio-dialog.is-pixel-theme .share-record-btn {
+  border: 3px solid var(--share-ink, #2A2130);
+  border-radius: 0;
+  box-shadow: 3px 3px 0 var(--share-ink, #2A2130);
+  font-family: var(--share-font-title);
+  font-weight: 400;
+}
+
+.share-studio-dialog.is-pixel-theme .share-close,
+.share-studio-dialog.is-pixel-theme .dialog-close.share-close {
+  border: 2px solid var(--share-ink, #2A2130);
+  border-radius: 0;
+  box-shadow: 0 2px 0 var(--share-ink, #2A2130);
+  background: var(--share-paper-light, #FFF9E8);
+}
+
+/* ---------- 暗色主题微调（夜读咖啡） ---------- */
+
+.share-studio-dialog.is-dark-theme {
+  color-scheme: dark;
+}
+
+/* ---------- 响应式：≤520 模板 2×2；≤760 贴底 ---------- */
+
+@media (max-width: 520px) {
+  .share-studio-dialog .share-tabs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+    padding: 4px;
+  }
+
+  .share-studio-dialog .share-tab {
+    justify-content: flex-start;
+    gap: 8px;
+    padding: 6px 12px;
+  }
+}
+
+@media (max-width: 760px) {
+  #shareStudioDialog,
+  .share-studio-dialog {
+    inset: auto 0 0;
+    width: 100%;
+    max-width: 100%;
+    max-height: 92dvh;
+    margin: 0;
+    border-radius: 16px 16px 0 0;
+    border-left: 0;
+    border-right: 0;
+    border-bottom: 0;
+    box-shadow: 0 -12px 44px rgba(20, 10, 4, .3);
+  }
+
+  .share-studio-dialog.is-pixel-theme {
+    border-top: 3px solid var(--share-ink, #2A2130);
+    border-radius: 16px 16px 0 0;
+    box-shadow: 0 -8px 0 rgba(42, 33, 48, .25);
+  }
+
+  .share-studio-dialog .share-head {
+    padding: 14px 16px 7px;
+  }
+
+  .share-studio-dialog .share-title {
+    font-size: 22px;
+  }
+
+  .share-studio-dialog .share-sub {
+    line-height: 1.5;
+  }
+
+  .share-studio-dialog .share-body {
+    gap: 7px;
+    padding: 2px 16px 4px;
+  }
+
+  .share-studio-dialog .share-preview {
+    width: min(100%, 300px);
+    margin-top: 0;
+  }
+
+  .share-studio-dialog .share-hint {
+    line-height: 1.56;
+  }
+
+  .share-studio-dialog .share-actions {
+    gap: 8px;
+    padding: 7px 16px 10px;
+  }
+
+  .share-studio-dialog.is-pixel-theme .share-tabs {
+    gap: 2px;
+    padding: 2px;
+  }
+
+  .share-studio-dialog.is-pixel-theme .share-actions {
+    padding-bottom: 10px;
+  }
+
+  .share-studio-dialog .share-actions .share-download,
+  .share-studio-dialog .share-actions .share-copy,
+  .share-studio-dialog .share-actions .share-close-text {
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+
+  .share-studio-dialog .share-month-btn {
+    min-width: 72px;
+    padding: 6px 9px;
+  }
+}
+
+@media (max-width: 350px) {
+  .share-studio-dialog .share-head {
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+
+  .share-studio-dialog .share-body {
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+
+  .share-studio-dialog .share-actions {
+    padding-left: 14px;
+    padding-right: 14px;
+    gap: 6px;
+  }
+
+  .share-studio-dialog .share-title {
+    font-size: 21px;
+  }
+
+  .share-studio-dialog .share-tab {
+    padding-left: 9px;
+    padding-right: 9px;
+  }
+}
+
+/* ---------- 减少动态偏好 ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  #shareStudioDialog[open],
+  .share-studio-dialog[open] {
+    animation: none;
+  }
+
+  .share-studio-dialog .share-loading-dot {
+    animation: none;
+    opacity: .8;
+  }
+
+  .share-studio-dialog .share-tab,
+  .share-studio-dialog .share-month-btn,
+  .share-studio-dialog .share-close,
+  .share-studio-dialog .share-actions .share-download,
+  .share-studio-dialog .share-actions .share-copy,
+  .share-studio-dialog .share-actions .share-close-text,
+  .share-studio-dialog .share-record-btn {
+    transition: none;
+  }
+}

@@ -9,6 +9,7 @@ import {
 import {
   loadPreferences, savePreferences as persistSavePreferences, updatePreferences as persistUpdatePreferences
 } from '../services/preferences.js';
+import { buildPixelCupSvg } from './pixel-art.js';
 
 /* 暖纸手账 · 彩杯色板：奶白瓷杯 + 焦糖/砖红/松绿点缀 + 渐变咖啡液面，保留器物结构。 */
 const PORCELAIN_FILL = '#FFFBF3';
@@ -215,12 +216,15 @@ export const HERO_CUP_SVG = `
 export function buildCupSvg(look, uid = 1, options) {
   const rings = normalizeRingCount(options && options.rings);
   const vessel = normalizeVessel(options && options.vessel);
+  /* 「我的配色」主题：把杯釉色交给 CSS 变量 --glaze；默认主题仍用原来的固定色，输出逐字节不变。 */
+  const customGlaze = Boolean(options && options.customGlaze);
+  const glaze = customGlaze ? 'var(--glaze, #B84A2B)' : undefined;
   const inner = VESSEL_INNERS[vessel];
   if (!look || (look.temperature !== 'hot' && look.temperature !== 'ice' && look.temperature !== 'room')) {
-    if (!rings && vessel === 'mug') return HERO_CUP_SVG;
+    if (!rings && vessel === 'mug' && !customGlaze) return HERO_CUP_SVG;
     return `
     <svg class="cup-svg cup-svg-classic" data-cup-temp="classic" viewBox="0 0 320 210" role="img" aria-label="经典热拿铁杯插画">
-      ${ringMarkup(rings)}${inner({ liquid: LIQUID_COLORS.milk, steam: true, ice: false, id: 'heroClassic' })}
+      ${ringMarkup(rings)}${inner({ liquid: LIQUID_COLORS.milk, steam: true, ice: false, id: 'heroClassic', ...(glaze ? { accent: glaze } : {}) })}
     </svg>`;
   }
   const temp = look.temperature;
@@ -234,16 +238,21 @@ export function buildCupSvg(look, uid = 1, options) {
 
   return `
     <svg class="cup-svg cup-svg-dynamic cup-svg-${temp} cup-brew-${brew}" data-cup-temp="${temp}" data-cup-brew="${brew}" data-cup-time="${time}" viewBox="0 0 320 210" role="img" aria-label="${esc(ariaLabel)}">
-      ${ringMarkup(rings)}${inner({ liquid, steam: isHot, ice: isIce, id, accent: temp === 'ice' ? '#2E7E91' : temp === 'room' ? '#B88A44' : '#B84A2B', brew })}
+      ${ringMarkup(rings)}${inner({ liquid, steam: isHot, ice: isIce, id, accent: glaze || (temp === 'ice' ? '#2E7E91' : temp === 'room' ? '#B88A44' : '#B84A2B'), brew })}
     </svg>`;
 }
 
-const EMPTY_HTML = `
+/* 空账本卡：传入哪张杯图就显示哪张；warm 用 HERO_CUP_SVG，输出与旧版逐字节一致。 */
+function buildEmptyMarkup(art) {
+  return `
         <div class="cup-card cup-card-empty">
-          <div class="cup-empty-art">${HERO_CUP_SVG}</div>
+          <div class="cup-empty-art">${art}</div>
           <h2>第一杯，还在路上</h2>
           <p>记下一杯，或导入订单截图，这里就会画出你的咖啡。</p>
         </div>`;
+}
+
+const EMPTY_HTML = buildEmptyMarkup(HERO_CUP_SVG);
 
 const WEEKDAYS = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
 const DATE_KEY_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
@@ -396,11 +405,16 @@ export function createCupView(options = {}) {
     /* 杯渍环与器物都按 render() 传入的全量记录判定，不只看最新一条。 */
     const rings = resolveCupRings(list);
     const vessel = resolveVessel(record, list);
-    const svg = isDynamic
-      ? buildCupSvg(derived, uidSeed, { rings, vessel })
-      : buildCupSvg(null, uidSeed, { rings, vessel });
     const quote = pickDailyQuote(todayKey);
     const mode = isDynamic ? 'dynamic' : 'classic';
+    /* 像素咖啡屋：换一颗像素杯精灵；其他主题仍走原 buildCupSvg（默认 warm 输出逐字节不变）。 */
+    const isPixel = prefs.theme === 'pixel';
+    const cupOptions = { rings, vessel, customGlaze: prefs.theme === 'custom' };
+    const svg = isPixel
+      ? buildPixelCupSvg(isDynamic ? derived : null, uidSeed, { rings, vessel, mode })
+      : (isDynamic
+        ? buildCupSvg(derived, uidSeed, cupOptions)
+        : buildCupSvg(null, uidSeed, cupOptions));
     const seqText = pad3(resolveSeq(record, list, seqMap));
     const item = record.item && typeof record.item === 'object' ? record.item : {};
     const totals = record.totals && typeof record.totals === 'object' ? record.totals : {};
@@ -457,13 +471,19 @@ export function createCupView(options = {}) {
     const list = Array.isArray(sortedDesc) ? sortedDesc.filter(record => record && typeof record === 'object') : [];
     const latest = list[0];
     if (!latest) {
+      const prefs = readPrefs();
       state.records = [];
       state.seqMap = null;
       state.look = null;
       state.quote = null;
       state.todayKey = '';
       state.flipped = false;
-      root.innerHTML = EMPTY_HTML;
+      /* 空账本也给像素主题一张「开始画面」：经典热奶咖像素杯；其他主题仍用原线稿杯。 */
+      root.innerHTML = prefs.theme === 'pixel'
+        ? buildEmptyMarkup(buildPixelCupSvg(null, uidSeed, { rings: 0, vessel: 'mug', mode: 'classic' }))
+        : prefs.theme === 'custom'
+          ? buildEmptyMarkup(buildCupSvg(null, uidSeed, { rings: 0, vessel: 'mug', customGlaze: true }))
+          : EMPTY_HTML;
       return;
     }
     root.innerHTML = buildRecordMarkup(latest, list, seqMap || null);

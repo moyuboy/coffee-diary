@@ -13,6 +13,7 @@
 import { calcAchievements, getNewlyUnlocked } from '../domain/achievements.js';
 import { esc, formatMoney } from '../domain/format.js';
 import * as preferencesModule from '../services/preferences.js';
+import { buildPixelStampSvg } from './pixel-art.js';
 
 const MAX_ANNOUNCE = 2;
 const MASKED_NAME = '隐藏印章';
@@ -88,19 +89,22 @@ function formatProgress(entry) {
   return `${entry.current} / ${entry.target} ${entry.unit}`;
 }
 
-/* 已收集：64px 双环朱红印章（外粗内细 + 内环小齿点 + 篆意单字）+ 下方名称。 */
-function renderUnlockedCard(entry, freshIds) {
+/* 已收集：warm 保持 64px 双环朱红圆章；像素咖啡屋改用 buildPixelStampSvg 的 8-bit 方章。 */
+function renderUnlockedCard(entry, freshIds, isPixel = false) {
   const classes = ['ach-card', 'is-unlocked'];
   if (freshIds.has(entry.id)) classes.push('is-fresh');
   const icon = entry.icon || '印';
   const ariaLabel = `${entry.name}，已解锁。${entry.description}`;
-  return `<li class="${classes.join(' ')}" data-ach-id="${esc(entry.id)}" data-state="unlocked" aria-label="${esc(ariaLabel)}">
-      <span class="ach-stamp" aria-hidden="true">
-        <svg class="ach-stamp-svg" viewBox="0 0 72 72">
+  const stampInner = isPixel
+    ? buildPixelStampSvg(icon)
+    : `<svg class="ach-stamp-svg" viewBox="0 0 72 72">
           <circle class="ach-stamp-outer" cx="36" cy="36" r="33" fill="none" stroke="currentColor" stroke-width="2.8"/>
           <circle class="ach-stamp-inner" cx="36" cy="36" r="26" fill="none" stroke="currentColor" stroke-width="1.2" stroke-dasharray="2.4 2.2"/>
           <text x="36" y="45" text-anchor="middle" class="ach-stamp-svg-text" fill="currentColor">${esc(icon)}</text>
-        </svg>
+        </svg>`;
+  return `<li class="${classes.join(' ')}" data-ach-id="${esc(entry.id)}" data-state="unlocked" aria-label="${esc(ariaLabel)}">
+      <span class="ach-stamp${isPixel ? ' ach-stamp-pixel' : ''}" aria-hidden="true">
+        ${stampInner}
       </span>
       <span class="ach-name">${esc(entry.name)}</span>
     </li>`;
@@ -133,7 +137,7 @@ function renderLockedCard(entry, index, domId) {
     </li>`;
 }
 
-function buildMarkup(result, freshIds) {
+function buildMarkup(result, freshIds, isPixel = false) {
   const { list, unlockedCount, total } = result;
   const unlocked = list.filter(entry => entry.unlocked);
   let hiddenCounter = 0;
@@ -151,7 +155,7 @@ function buildMarkup(result, freshIds) {
     ? `<div class="ach-group ach-group-unlocked">
         <h3 class="ach-group-title">已收集</h3>
         <ul class="ach-unlocked-grid" aria-label="已收集印章">
-          ${unlocked.map(entry => renderUnlockedCard(entry, freshIds)).join('\n          ')}
+          ${unlocked.map(entry => renderUnlockedCard(entry, freshIds, isPixel)).join('\n          ')}
         </ul>
       </div>`
     : '';
@@ -226,6 +230,8 @@ export function createAchievementsView({ mount, onUnlocked, preferencesApi } = {
     if (!mount || typeof mount !== 'object') return result;
 
     const loadedPrefs = readPersistedPreferences(api);
+    /* 主题只影响已解锁印章的画法，不改变解锁、已看记录或提示逻辑。 */
+    const isPixel = loadedPrefs.theme === 'pixel';
 
     /* 只记账开关关闭：不渲染印章、不提示、不读不写 seenAchievements（关闭期间解锁的印章重新打开后不集中补弹）。 */
     if (loadedPrefs.gamification === false) {
@@ -240,7 +246,7 @@ export function createAchievementsView({ mount, onUnlocked, preferencesApi } = {
     const announced = announce ? newlyUnlocked.slice(0, MAX_ANNOUNCE) : [];
     const freshIds = new Set(announced.map(entry => entry.id));
 
-    mount.innerHTML = buildMarkup(result, freshIds);
+    mount.innerHTML = buildMarkup(result, freshIds, isPixel);
 
     const nextSeen = [...seenUnion];
     for (const id of result.unlockedIds) {

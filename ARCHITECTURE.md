@@ -18,6 +18,10 @@ js/
     achievements.js         咖啡印章成就墙规则
     clink.js                碰杯名片编码/解码/合拍度计算
     appearance.js           四季纸、一杯一相外观映射、每日咖啡签
+    themes.js               六套主题元数据、配色白名单与派生色、对比度计算、配色卡编解码
+    festival.js             节令限定日期表、当日节令判定、限定收藏清洗、节令 SVG 纹样
+    handbook-template.js    「送朋友一本同款手账」白名单载荷与 #starter= 编解码
+    share-report.js         分享工坊纯模型：小票/明信片/集章卡/月度小报，文本清洗与隐私拦截
   services/                 数据与外部 I/O 适配层（“后端接口层”）
     storage.js              localStorage 账本、schemaVersion 2、损坏只读保护、迁移
     backup.js               备份导出/导入校验与合并计划
@@ -33,7 +37,12 @@ js/
     data-panel.js           我的数据卡片、同步弹窗、导入导出、异常恢复、外观设置
     calendar-view.js        杯印月历视图
     achievements-view.js    印章成就墙视图
-    clink-view.js           碰杯名片弹窗
+    clink-view.js           碰杯名片弹窗（含本地 canvas 名片图导出）
+    theme-view.js           手账换装间、我的配色编辑与 #palette= 配色卡接收
+    pixel-art.js            像素主题 SVG 生成器：像素杯、像素方章
+    festival-view.js        首页节令限定小笺、限定册弹窗与静音
+    template-share.js       赠送/接收同款手账模板的弹窗与偏好套用
+    share-studio.js         分享工坊弹窗、四种 canvas 成图、PNG 保存与文字复制
   app.js                    组合根：初始化各层、共享状态、事件绑定、首屏渲染
 ```
 
@@ -60,3 +69,12 @@ js/
 - **一杯一相**：首页大杯按最新记录的温度（热/冰/常温）、品类（奶咖/黑咖/琥珀）、北京时间时段（晨/日/暮/夜）变化；无记录时保留空状态；不影响统计与布局。
 - **四季纸**：按北京时间月份自动映射 春（3–5）/夏（6–8）/秋（9–11）/冬（12–2），保留奶油纸+咖啡色识别；设置可选自动或固定季节，只改 `html[data-season]` 下的 CSS 变量与 `theme-color`，对比度满足可读性。
 - **杯底有字**：首页大杯为可点击按钮，翻面显示当日一句本地短签（约 40 条，按北京时间日期确定性选取，同日固定）；首次/再次打开可看到今日签提示；`prefers-reduced-motion` 降级；不弹第三方请求。
+
+## v7 方向 A（主题化 × 可分享）要点
+
+- **六套主题**：`theme` 偏好为 `warm|pixel|lab|night|book|custom`；`theme-view` 设置 `html[data-theme]` 与自定义配色的内联 CSS 变量；`theme-skins.css` 负责 lab/night/book/custom，`theme-pixel.css` 负责像素咖啡屋（加载顺序在 `warm.css` 之后）；像素杯仅在 `theme==='pixel'` 时由 `cup-view` 调用 `buildPixelCupSvg`，其余主题默认输出不变；像素已解锁章由 `achievements-view` 调用 `buildPixelStampSvg`。像素字体本地打包在 `assets/fonts/fusion-pixel/`（OFL），不运行时外链。
+- **我的配色**：`customPalette` 四槽均为有白名单的色号 id；`getThemePaletteCssVars` 只输出受控十六进制值到根内联变量；`#palette=` 仅编码 `{v:1,n:名称,p:{四槽 id}}`，接收时先确认再套用。`customPaletteName` 在 domain 与 preferences 两层剥离控制符/零宽/双向隔离符并截 16 码点；自定义主题下 `cup-view` 用 `var(--glaze)` 让杯釉色真实生效。
+- **节令限定**：`festival.js` 纯日期规则（固定公历节点 ±1 天/日期表 2025–2028），不联网；`festival-view` 只写偏好 `festivalSeen`(≤24)/`festivalMuted`，不接触账本；不显示/不写入任何用户记录数据。
+- **同款手账模板**：`#starter=` 载荷白名单 `{v:1,theme,p?,pn?,m?}`；寄语≤80 字、名称≤16 字，domain 清洗并在 UI 中以 `textContent` 呈现；套用只调用 `updatePreferences`，绝不修改 `coffee-diary-v1`，存量记录原样保留；接收弹窗由用户确认后才套用。
+- **分享工坊**：`share-report` 只产出白名单视图模型（无金额/门店/订单号/备注/记录 ID），`cleanShareText` 先剥不可见格式字符（含软连字符、组合字连接符、bidi 隔离符等）再做金额/隐私关键词拦截；未解锁隐藏印章不泄露名称/线索；省钱类印章在图上改用非货币别名。`share-studio` 用 1080×1440 canvas 本地绘制，dataURL 预览、Blob 下载，切换模板/关闭时回收 Blob URL；`#shareStudioBtn` 由 app.js 注入 store/preferences 数据。
+- **隐私**：所有新字段都在独立偏好 `coffee-diary-preferences-v1`，不进入账本、备份或 GitHub `ledger.json`；新模块无外部网络请求（字体/样式/脚本均同源）。`window.CoffeeDiary` 额外暴露 `themeView`、`festivalView`、`starterTemplate`、`shareStudio` 供调试与回归测试。
