@@ -247,3 +247,113 @@ export function pickDailyQuote(dateKey) {
 export function getQuoteText(dateKey) {
   return pickDailyQuote(dateKey).text;
 }
+
+/* ---------- 杯渍环 + 器物解锁 ---------- */
+/* 纯计算：只读记录里的 item.quantity / item.name / item.temperature，不碰 DOM、不看时区。 */
+
+export const VESSEL_KEYS = Object.freeze(['mug', 'glass', 'server', 'tumbler']);
+
+export const VESSEL_LABELS = Object.freeze({
+  mug: '瓷杯',
+  glass: '玻璃杯',
+  server: '分享壶',
+  tumbler: '随行杯'
+});
+
+/* 解锁门槛：冷萃类品名累计 ≥5 杯、手冲类品名累计 ≥3 杯、冰饮累计 ≥20 杯。 */
+export const VESSEL_UNLOCK_THRESHOLDS = Object.freeze({ glass: 5, server: 3, tumbler: 20 });
+
+const GLASS_KEYWORDS = Object.freeze(['冷萃', '冷萃咖啡', '冷萃拿铁', '冷泡']);
+const SERVER_KEYWORDS = Object.freeze(['手冲', '单品', '滴滤', '挂耳', '手冲咖啡']);
+
+/* 品名归一：NFKC + 小写 + 去掉全部空白，命中任一关键词即算。 */
+function normalizeName(value) {
+  if (typeof value !== 'string' && typeof value !== 'number') return '';
+  let text = String(value);
+  try { text = text.normalize('NFKC'); } catch (error) { /* 无 normalize 的环境按原文匹配 */ }
+  return text.toLowerCase().replace(/\s+/g, '');
+}
+
+const GLASS_KEYWORDS_NORM = Object.freeze(GLASS_KEYWORDS.map(normalizeName));
+const SERVER_KEYWORDS_NORM = Object.freeze(SERVER_KEYWORDS.map(normalizeName));
+
+function matchesKeyword(text, keywords) {
+  if (!text) return false;
+  return keywords.some(keyword => keyword && text.includes(keyword));
+}
+
+function toRecordList(allRecords) {
+  if (!Array.isArray(allRecords)) return [];
+  return allRecords.filter(record => record && typeof record === 'object' && !Array.isArray(record));
+}
+
+function recordItem(record) {
+  return record && typeof record.item === 'object' && record.item !== null && !Array.isArray(record.item)
+    ? record.item
+    : {};
+}
+
+/* 单条记录的杯数：只认正整数 quantity，其余（缺省、布尔、0、负数、小数、非数字）一律按 1 杯计。 */
+function recordCups(record) {
+  const raw = recordItem(record).quantity;
+  if (typeof raw === 'boolean') return 1;
+  const quantity = Number(raw);
+  return Number.isInteger(quantity) && quantity > 0 ? quantity : 1;
+}
+
+function isIceRecord(record) {
+  return classifyCupTemperature(recordItem(record).temperature) === 'ice';
+}
+
+/** 账本累计杯数：Σ item.quantity（非法值按 1 杯）。空账本/非法入参返回 0。 */
+export function countLedgerCups(allRecords) {
+  let cups = 0;
+  for (const record of toRecordList(allRecords)) cups += recordCups(record);
+  return cups;
+}
+
+/** 杯渍环圈数：≥10 杯 1 圈、≥50 杯 2 圈、≥100 杯 3 圈（封顶 3）；空账本 0 圈。 */
+export function resolveCupRings(allRecords) {
+  const cups = countLedgerCups(allRecords);
+  if (cups >= 100) return 3;
+  if (cups >= 50) return 2;
+  if (cups >= 10) return 1;
+  return 0;
+}
+
+/** 各器物当前累计杯数：glass/server 按品名关键词，tumbler 按冰饮，mug 为不属前三类的其余记录。 */
+export function countVesselUnlocks(allRecords) {
+  const counts = { glass: 0, server: 0, tumbler: 0, mug: 0 };
+  for (const record of toRecordList(allRecords)) {
+    const cups = recordCups(record);
+    const name = normalizeName(recordItem(record).name);
+    const isGlass = matchesKeyword(name, GLASS_KEYWORDS_NORM);
+    const isServer = matchesKeyword(name, SERVER_KEYWORDS_NORM);
+    const isIce = isIceRecord(record);
+    if (isGlass) counts.glass += cups;
+    if (isServer) counts.server += cups;
+    if (isIce) counts.tumbler += cups;
+    if (!isGlass && !isServer && !isIce) counts.mug += cups;
+  }
+  return counts;
+}
+
+/**
+ * 由最新一条记录决定「想用什么器物」，再用全量记录判断是否已解锁；未解锁一律回退 'mug'。
+ * 优先级：冷萃类品名 → glass；手冲类品名 → server；温度为冰 → tumbler；其余 → mug。
+ * @param {object} record 最新一条记录
+ * @param {object[]} allRecords 全量记录（用于解锁判定）
+ * @returns {'mug'|'glass'|'server'|'tumbler'}
+ */
+export function resolveVessel(record, allRecords) {
+  if (!record || typeof record !== 'object' || Array.isArray(record)) return 'mug';
+  const item = recordItem(record);
+  const name = normalizeName(item.name);
+  let wanted = 'mug';
+  if (matchesKeyword(name, GLASS_KEYWORDS_NORM)) wanted = 'glass';
+  else if (matchesKeyword(name, SERVER_KEYWORDS_NORM)) wanted = 'server';
+  else if (classifyCupTemperature(item.temperature) === 'ice') wanted = 'tumbler';
+  if (wanted === 'mug') return 'mug';
+  const counts = countVesselUnlocks(allRecords);
+  return counts[wanted] >= VESSEL_UNLOCK_THRESHOLDS[wanted] ? wanted : 'mug';
+}

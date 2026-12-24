@@ -3,7 +3,8 @@
  * 业务规则在 domain/，存储与外部 I/O 在 services/，DOM 视图在 ui/。
  */
 import { $, $$, showToast, copyToClipboard } from './ui/dom.js';
-import { sortRecords } from './domain/format.js';
+import { sortRecords, getDateKey, getTodayDateKey } from './domain/format.js';
+import { buildEcho } from './domain/echo.js';
 import { SEARCH_DEBOUNCE_MS } from './config.js';
 import { createStorageService } from './services/storage.js';
 import { createSyncService } from './services/sync.js';
@@ -16,7 +17,9 @@ import { createAppearanceView } from './ui/appearance-view.js';
 import { createCalendarView } from './ui/calendar-view.js';
 import { createAchievementsView } from './ui/achievements-view.js';
 import { createClinkView } from './ui/clink-view.js';
-import { loadPreferences } from './services/preferences.js';
+import { createPalateView } from './ui/palette-view.js';
+import { createRecallView } from './ui/recall-view.js';
+import { loadPreferences, updatePreferences } from './services/preferences.js';
 
 const store = createStorageService();
 /* syncService 不显式绑死 store.storage：存储写探针失败时仍需能清理旧 Token。 */
@@ -29,11 +32,17 @@ const searchClear = $('searchClear');
 const tempFilters = $('tempFilters');
 const activeDateBar = $('activeDateBar');
 const activeDateText = $('activeDateText');
+const dailyNudge = $('dailyNudge');
+const dailyNudgeText = $('dailyNudgeText');
+const dailyNudgeClose = $('dailyNudgeClose');
+const gamificationToggle = $('gamificationToggle');
 let searchTimer = null;
 
 /* 记录保存后，把新解锁印章并入同一次提示，避免连续 toast 互相覆盖。 */
 let pendingUnlockNames = [];
 let unlockToastTimer = null;
+/* 入账回声：保存成功时由 domain/echo.js 生成的一句事实短句，拼接在成功提示末尾。 */
+let pendingEcho = '';
 let cupView = null;
 
 function prefersReducedMotion() {
@@ -43,11 +52,15 @@ function prefersReducedMotion() {
 function flushUnlockToast() {
   if (!pendingUnlockNames.length) return;
   const names = pendingUnlockNames.splice(0);
+  const echo = pendingEcho;
+  pendingEcho = '';
   if (unlockToastTimer !== null) {
     window.clearTimeout(unlockToastTimer);
     unlockToastTimer = null;
   }
-  showToast(`新印章：${names.map(name => `「${name}」`).join('、')}`);
+  const parts = [`新印章：${names.map(name => `「${name}」`).join('、')}`];
+  if (echo) parts.push(echo);
+  showToast(parts.join(' · '));
 }
 
 function notifyWithUnlocks(message) {
@@ -56,8 +69,12 @@ function notifyWithUnlocks(message) {
     unlockToastTimer = null;
   }
   const names = pendingUnlockNames.splice(0);
-  const suffix = names.length ? ` · 新印章：${names.map(name => `「${name}」`).join('、')}` : '';
-  showToast(`${message}${suffix}`);
+  const echo = pendingEcho;
+  pendingEcho = '';
+  const parts = [];
+  if (names.length) parts.push(`新印章：${names.map(name => `「${name}」`).join('、')}`);
+  if (echo) parts.push(echo);
+  showToast(parts.length ? `${message} · ${parts.join(' · ')}` : message);
 }
 
 function handleUnlocked(list) {
@@ -107,20 +124,63 @@ const calendarView = createCalendarView({
       const bar = $('activeDateBar') || $('recordFilters');
       if (bar) {
         window.setTimeout(() => {
-          if (uiState.dateKey) bar.scrollIntoView({ behavior: 'auto', block: 'start' });
+          if (!uiState.dateKey) return;
+          const headerH = document.querySelector('.site-header')?.offsetHeight || 64;
+          const top = Math.max(0, bar.getBoundingClientRect().top + window.scrollY - headerH - 12);
+          window.scrollTo({ top, behavior: 'auto' });
         }, 20);
       }
     }
   }
 });
 
-/* 月历内部切月时同步清掉跨月日期筛选；监听用捕获阶段在视图改月份之前读取状态。 */
+const palateView = createPalateView({ mount: $('paletteMount') });
+
+const recallView = createRecallView({
+  mount: $('recallMount'),
+  monthNoteMount: $('monthNoteMount'),
+  onJumpToDate: (dateKey) => {
+    if (!dateKey) return;
+    uiState.dateKey = dateKey;
+    refreshTimeline();
+    const [year, month] = dateKey.split('-').map(Number);
+    if (Number.isFinite(year) && Number.isFinite(month) && typeof calendarView.goToMonth === 'function') {
+      calendarView.goToMonth(year, month);
+    }
+    if (typeof calendarView.setSelectedDay === 'function') calendarView.setSelectedDay(dateKey);
+    else calendarView.render(store.getRecords(), dateKey);
+    syncMonthNote();
+    const bar = $('activeDateBar') || $('recordFilters');
+    if (bar) {
+      const headerH = document.querySelector('.site-header')?.offsetHeight || 64;
+      const top = Math.max(0, bar.getBoundingClientRect().top + window.scrollY - headerH - 12);
+      window.scrollTo({ top, behavior: 'auto' });
+    }
+  }
+});
+
+function currentCalendarMonth() {
+  const view = typeof calendarView.getViewMonth === 'function' ? calendarView.getViewMonth() : null;
+  return view && Number.isFinite(Number(view.year)) && Number.isFinite(Number(view.month))
+    ? { year: Number(view.year), month: Number(view.month) }
+    : {};
+}
+
+function syncMonthNote() {
+  if (typeof recallView.render !== 'function') return;
+  recallView.render(store.getRecords(), currentCalendarMonth());
+}
+
+/* 月历内部切月时同步清掉跨月日期筛选并刷新每月一句；捕获阶段先于视图自身处理。 */
 $('calendarMount').addEventListener('click', (event) => {
   const action = event.target.closest('[data-action]');
-  if (!action || !uiState.dateKey) return;
+  if (!action) return;
   if (!['prev-month', 'next-month', 'current-month', 'latest-month'].includes(action.dataset.action)) return;
-  uiState.dateKey = '';
-  refreshTimeline();
+  if (uiState.dateKey) {
+    uiState.dateKey = '';
+    refreshTimeline();
+  }
+  window.setTimeout(syncMonthNote, 0);
 }, true);
 
 const achievementsView = createAchievementsView({
@@ -140,7 +200,11 @@ const clinkView = createClinkView({
 const entryForm = createEntryForm({
   storage: store,
   notify: notifyWithUnlocks,
-  onSaved: ({ edited } = {}) => {
+  onSaved: (payload = {}) => {
+    const { edited, created, record } = payload;
+    if (created && record && record.id) {
+      pendingEcho = buildEcho(record, store.getRecords().filter(item => item && item.id !== record.id));
+    }
     /* 新增时若当前筛选看不到新记录再清筛选；编辑已有记录时保留用户当前筛选。 */
     if (!edited) resetFilters();
     dataPanel.noteLocalRecordsChanged();
@@ -154,7 +218,10 @@ const entryForm = createEntryForm({
 const visionDialog = createVisionDialog({
   store,
   showToast: notifyWithUnlocks,
-  onSaved: () => {
+  onSaved: (record) => {
+    if (record && record.id) {
+      pendingEcho = buildEcho(record, store.getRecords().filter(item => item && item.id !== record.id));
+    }
     resetFilters();
     dataPanel.noteLocalRecordsChanged();
     renderAllViews({ announce: true });
@@ -207,6 +274,15 @@ function isFilteredNow() {
   return uiState.temp !== 'all' || uiState.query.trim() !== '' || Boolean(uiState.dateKey);
 }
 
+/* 今日轻提示：只在打开页面且今天还没有记录时出现；关闭后本机永不再出现，不发系统推送。 */
+function syncNudge() {
+  if (!dailyNudge) return;
+  const prefs = loadPreferences();
+  const today = getTodayDateKey(new Date());
+  const hasToday = store.getRecords().some(record => record && getDateKey(record.orderedAt) === today);
+  dailyNudge.hidden = !(prefs.gamification !== false && prefs.dailyNudge !== false && !hasToday);
+}
+
 /* 同步筛选条、日期提示条与空状态文案（未筛选时不显示无意义的“清除筛选”）。 */
 function syncFilterChrome() {
   const records = store.getRecords();
@@ -255,8 +331,11 @@ function renderAllViews({ announce = false, reset = false } = {}) {
   cupView.render(result.sortedDesc, result.seqMap);
   calendarView.render(records, uiState.dateKey || '');
   achievementsView.render(records, { announce });
+  palateView.render(records);
+  recallView.render(records, currentCalendarMonth());
   dataPanel.updateDataStatus();
   syncFilterChrome();
+  syncNudge();
 }
 
 function handleCopyButton(button) {
@@ -330,6 +409,24 @@ for (const id of ['visionBtn', 'heroVisionBtn', 'emptyVisionBtn']) {
 $('clinkBtn').addEventListener('click', () => clinkView.open());
 const quickClinkBtn = $('quickClinkBtn');
 if (quickClinkBtn) quickClinkBtn.addEventListener('click', () => clinkView.open());
+
+if (dailyNudgeText) dailyNudgeText.addEventListener('click', () => entryForm.open());
+if (dailyNudgeClose) {
+  dailyNudgeClose.addEventListener('click', () => {
+    updatePreferences({ dailyNudge: false });
+    if (dailyNudge) dailyNudge.hidden = true;
+  });
+}
+
+if (gamificationToggle) {
+  gamificationToggle.checked = loadPreferences().gamification !== false;
+  gamificationToggle.addEventListener('change', () => {
+    updatePreferences({ gamification: gamificationToggle.checked });
+    pendingUnlockNames = [];
+    pendingEcho = '';
+    renderAllViews({ announce: false });
+  });
+}
 
 tempFilters.addEventListener('click', (event) => {
   const button = event.target.closest('.chip');

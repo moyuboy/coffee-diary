@@ -603,6 +603,62 @@ html:not([data-season]) .clink-dialog::backdrop,
 }
 .clink-link-text:focus { outline: 2px solid var(--stamp, var(--tomato-deep, #B43B22)); outline-offset: 1px; }
 
+/* ---------- 名片图片预览（canvas 本地成图后的保存入口） ---------- */
+.clink-image-preview {
+  margin: 12px 0 calc(12px + env(safe-area-inset-bottom, 0px));
+  padding: 12px;
+  border: 1px solid var(--line, rgba(34, 27, 22, .10));
+  border-radius: 10px;
+  background: var(--paper-light, #FFFFFF);
+  box-shadow: none;
+}
+.clink-image-preview img {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+  margin: 0;
+  border: 0;
+  border-radius: 6px;
+  background: var(--paper, #F5F4F1);
+}
+.clink-image-hint {
+  margin: 10px 0 0;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.5;
+  letter-spacing: 0;
+  color: var(--ink-soft, #4E433B);
+}
+.clink-panel .clink-image-download {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  margin: 8px 0 0;
+  padding: 10px 16px;
+  border: 1px solid var(--line, rgba(34, 27, 22, .16));
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink-soft, #4E433B);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: 0;
+  text-align: center;
+  text-decoration: none;
+  box-shadow: none;
+  transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
+}
+.clink-panel .clink-image-download:hover {
+  background: var(--surface-2, #ECEAE4);
+  border-color: var(--line, rgba(34, 27, 22, .24));
+  color: var(--ink, #221B16);
+}
+
 /* ---------- 手机贴底弹层 ---------- */
 @media (max-width: 760px) {
   .clink-dialog {

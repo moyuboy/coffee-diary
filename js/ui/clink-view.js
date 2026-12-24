@@ -206,6 +206,11 @@ function renderLive() {
   return '<span class="clink-live sr-only" role="status" aria-live="polite" data-clink-live></span>';
 }
 
+/* 保存图片：次按钮，夹在主按钮与关闭之间。 */
+function renderSaveImageButton() {
+  return '<button type="button" class="btn-outline clink-btn clink-secondary" data-clink-action="save-image">保存图片</button>';
+}
+
 function renderEmptyHtml() {
   return `${renderHeader('碰杯名片', '分享杯数、品牌和口味，不含金额与门店。')}
     <div class="clink-state clink-empty">
@@ -244,6 +249,7 @@ function renderOwnHtml(profile) {
       <button type="button" class="btn-solid clink-btn clink-primary" data-clink-action="copy-own" data-clink-copy>
         ${COPY_ICON}<span data-clink-copy-label>复制名片链接</span>
       </button>
+      ${renderSaveImageButton()}
       ${canNativeShare() ? '<button type="button" class="btn-outline clink-btn clink-secondary" data-clink-action="share" data-clink-share>分享…</button>' : ''}
       <button type="button" class="btn-outline clink-btn clink-secondary" data-clink-close>关闭</button>
     </div>
@@ -260,10 +266,553 @@ function renderFriendHtml(profile, compat) {
       ${canReturn ? `<button type="button" class="btn-solid clink-btn clink-primary" data-clink-action="copy-return" data-clink-copy>
         ${COPY_ICON}<span data-clink-copy-label>复制我的名片回敬</span>
       </button>` : `<button type="button" class="btn-solid clink-btn clink-primary" data-clink-action="start-record">记一杯，看合拍度</button>`}
+      ${canReturn ? renderSaveImageButton() : ''}
       <button type="button" class="btn-outline clink-btn clink-secondary" data-clink-close>关闭</button>
     </div>
     ${canReturn ? renderFallback() : ''}
     ${renderLive()}`;
+}
+
+/* 杯卡成图（canvas 本地绘制，不加载任何外部字体 / 图片 / 脚本） ---------- */
+
+/* 实际像素 1080×1440（3:4）。所有尺寸按 360×480 的逻辑像素排版再整体 ×3，
+   这样圆角 10px、发丝线 1px、最小 12px 字都与页面上的名片同一口径。 */
+const CARD_IMAGE_WIDTH = 1080;
+const CARD_IMAGE_HEIGHT = 1440;
+const CARD_IMAGE_SCALE = 3;
+const CARD_IMAGE_LOGICAL_WIDTH = CARD_IMAGE_WIDTH / CARD_IMAGE_SCALE;
+const CARD_IMAGE_LOGICAL_HEIGHT = CARD_IMAGE_HEIGHT / CARD_IMAGE_SCALE;
+const CARD_IMAGE_RADIUS = 10;
+const CARD_IMAGE_FONT_STACK = '"PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif';
+const CARD_IMAGE_COLORS = Object.freeze({
+  paper: '#F5F4F1',
+  card: '#FFFFFF',
+  chip: '#ECEAE4',
+  track: '#ECEAE4',
+  ink: '#221B16',
+  inkSoft: '#4E433B',
+  inkFaint: '#6E6258',
+  stamp: '#B43B22',
+  hairline: 'rgba(34,27,22,.10)'
+});
+const CARD_IMAGE_LAYOUT = Object.freeze({
+  margin: 12,
+  padding: 16,
+  columnGap: 12,
+  chipGap: 6,
+  chipPadX: 8,
+  chipRadius: 6,
+  tempLabelWidth: 34,
+  tempCountWidth: 46,
+  tempColumnGap: 10,
+  trackHeight: 4,
+  stampSize: 42,
+  footerPadTop: 10
+});
+const CARD_IMAGE_BRANDMARK = '一杯志 · 咖啡名片';
+const CARD_IMAGE_FINEPRINT = '不含金额与门店 · 仅供娱乐';
+const CARD_IMAGE_STAMP_CHAR = '杯';
+const CARD_IMAGE_DOWNLOAD_NAME = 'coffee-card.png';
+/* 冷热三行：同一种朱红，只用不透明度区分主次（不用橙 / 蓝 / 米三色）。 */
+const CARD_IMAGE_TEMPERATURE_ROWS = Object.freeze([
+  Object.freeze({ key: 'hot', label: '热', alpha: 1 }),
+  Object.freeze({ key: 'ice', label: '冰', alpha: 0.72 }),
+  Object.freeze({ key: 'room', label: '常温', alpha: 0.48 })
+]);
+/* 从舒适到紧凑的排版档位：正文超出卡片版心时依次降档。
+   最小字号 10 逻辑像素 = 30 实际像素（底部一行始终 12 逻辑 = 36 实际像素）。 */
+const CARD_IMAGE_ATTEMPTS = Object.freeze([
+  Object.freeze({ gap: 12, summary: 17, label: 12, chip: 12, chipPadY: 4, rowGap: 7 }),
+  Object.freeze({ gap: 10, summary: 16, label: 12, chip: 12, chipPadY: 3, rowGap: 6 }),
+  Object.freeze({ gap: 8, summary: 15, label: 12, chip: 12, chipPadY: 3, rowGap: 6 }),
+  Object.freeze({ gap: 7, summary: 14, label: 11, chip: 11, chipPadY: 3, rowGap: 5 }),
+  Object.freeze({ gap: 6, summary: 13, label: 11, chip: 10, chipPadY: 2, rowGap: 5 })
+]);
+
+/* 换行用：不能出现在行首的标点跟随上一个 token，不能出现在行尾的标点跟随下一个 token。 */
+const CARD_IMAGE_NO_LINE_START = '，。、；：？！）】》」』”’,.;:?!)]}%…·';
+const CARD_IMAGE_NO_LINE_END = '（【《「『“‘([{';
+const CARD_IMAGE_WORD_CHAR = /[0-9A-Za-z@#&'’_.+\-/%$]/;
+
+function setCardFont(ctx, weight, size) {
+  ctx.font = `${weight} ${size}px ${CARD_IMAGE_FONT_STACK}`;
+}
+
+/* 手写圆角矩形路径（不依赖 ctx.roundRect）。 */
+function traceRoundRect(ctx, x, y, width, height, radius) {
+  const r = Math.max(0, Math.min(radius, width / 2, height / 2));
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.lineTo(x + width - r, y);
+  ctx.arcTo(x + width, y, x + width, y + r, r);
+  ctx.arcTo(x + width, y + height, x + width - r, y + height, r);
+  ctx.arcTo(x, y + height, x, y + height - r, r);
+  ctx.arcTo(x, y, x + r, y, r);
+  ctx.closePath();
+}
+
+function tokenizeCardText(text) {
+  const chars = Array.from(String(text == null ? '' : text));
+  const tokens = [];
+  let index = 0;
+  while (index < chars.length) {
+    if (chars[index] === ' ' || chars[index] === '\t') {
+      tokens.push({ text: ' ', space: true });
+      index += 1;
+      continue;
+    }
+    let token = '';
+    while (index < chars.length && CARD_IMAGE_NO_LINE_END.includes(chars[index])) {
+      token += chars[index];
+      index += 1;
+    }
+    if (index < chars.length) {
+      if (CARD_IMAGE_WORD_CHAR.test(chars[index])) {
+        while (index < chars.length && CARD_IMAGE_WORD_CHAR.test(chars[index])) {
+          token += chars[index];
+          index += 1;
+        }
+      } else {
+        token += chars[index];
+        index += 1;
+      }
+    }
+    while (index < chars.length && CARD_IMAGE_NO_LINE_START.includes(chars[index])) {
+      token += chars[index];
+      index += 1;
+    }
+    if (token) tokens.push({ text: token, space: false });
+  }
+  return tokens;
+}
+
+/**
+ * CJK 感知换行：逐 token 累计宽度，超出即换行。
+ * 中文逐字可断；英文 / 数字连成一个词尽量不拆（只有单词本身比整行还宽时才逐字符硬拆）；
+ * 收尾标点不落行首、起始标点不落行尾。
+ */
+function wrapCardText(ctx, text, maxWidth) {
+  const lines = [];
+  let line = '';
+  let width = 0;
+  const pushLine = () => {
+    const trimmed = line.replace(/\s+$/, '');
+    if (trimmed) lines.push(trimmed);
+    line = '';
+    width = 0;
+  };
+  for (const token of tokenizeCardText(text)) {
+    if (token.space) {
+      if (!line) continue;
+      const spaceWidth = ctx.measureText(' ').width;
+      if (width + spaceWidth > maxWidth) pushLine();
+      else {
+        line += ' ';
+        width += spaceWidth;
+      }
+      continue;
+    }
+    const tokenWidth = ctx.measureText(token.text).width;
+    if (tokenWidth <= maxWidth) {
+      if (line && width + tokenWidth > maxWidth) pushLine();
+      line += token.text;
+      width += tokenWidth;
+      continue;
+    }
+    /* 单个 token 比整行还宽：逐字符硬拆，保证不横向溢出。 */
+    if (line) pushLine();
+    for (const char of Array.from(token.text)) {
+      const charWidth = ctx.measureText(char).width;
+      if (line && width + charWidth > maxWidth) pushLine();
+      line += char;
+      width += charWidth;
+    }
+  }
+  pushLine();
+  return lines.length ? lines : [''];
+}
+
+/* 数字按等宽格子绘制：canvas 没有 font-variant-numeric，tabular 只能自己排。 */
+function measureTabularText(ctx, text) {
+  let cell = 0;
+  for (let digit = 0; digit <= 9; digit += 1) {
+    cell = Math.max(cell, ctx.measureText(String(digit)).width);
+  }
+  let width = 0;
+  for (const char of Array.from(String(text))) {
+    width += /[0-9]/.test(char) ? cell : ctx.measureText(char).width;
+  }
+  return { width, cell };
+}
+
+function drawTabularText(ctx, text, x, centerY) {
+  const { cell } = measureTabularText(ctx, text);
+  let cursor = x;
+  for (const char of Array.from(String(text))) {
+    const charWidth = ctx.measureText(char).width;
+    if (/[0-9]/.test(char)) {
+      ctx.fillText(char, cursor + (cell - charWidth) / 2, centerY);
+      cursor += cell;
+    } else {
+      ctx.fillText(char, cursor, centerY);
+      cursor += charWidth;
+    }
+  }
+}
+
+function toCardLabelList(value) {
+  if (!Array.isArray(value)) return [];
+  return value.map(item => String(item == null ? '' : item)).filter(Boolean);
+}
+
+function collectCardImageData(profile) {
+  const source = profile && typeof profile === 'object' ? profile : {};
+  const temperature = source.temperature && typeof source.temperature === 'object' ? source.temperature : {};
+  const cups = safeNumber(source.cups, 0, MAX_CLINK_CUPS);
+  const days = safeNumber(source.days, 0, MAX_CLINK_DAYS);
+  const digitCount = Math.max(String(cups).length, String(days).length);
+  return {
+    summary: buildSummaryLine(source),
+    cups,
+    days,
+    numberSize: digitCount >= 7 ? 17 : digitCount >= 5 ? 21 : 26,
+    brands: toCardLabelList(source.brands),
+    tags: toCardLabelList(source.tags),
+    temperature: {
+      hot: safeNumber(temperature.hot, 0, MAX_CLINK_CUPS),
+      ice: safeNumber(temperature.ice, 0, MAX_CLINK_CUPS),
+      room: safeNumber(temperature.room, 0, MAX_CLINK_CUPS)
+    }
+  };
+}
+
+/* 小方角标签自动换行排布：返回若干行，每行里的标签已量好宽高。 */
+function planCardChipRows(ctx, items, chipSize, chipPadY, contentWidth) {
+  if (!items.length) return [];
+  const lineHeight = Math.round(chipSize * 1.4);
+  const innerMax = contentWidth - CARD_IMAGE_LAYOUT.chipPadX * 2;
+  const rows = [];
+  let row = { chips: [], width: 0, height: 0 };
+  setCardFont(ctx, 400, chipSize);
+  for (const label of items) {
+    const rawWidth = ctx.measureText(label).width;
+    const lines = rawWidth > innerMax ? wrapCardText(ctx, label, innerMax) : [label];
+    const textWidth = Math.max(...lines.map(line => ctx.measureText(line).width));
+    const chip = {
+      lines,
+      lineHeight,
+      width: Math.min(contentWidth, textWidth + CARD_IMAGE_LAYOUT.chipPadX * 2),
+      height: lines.length * lineHeight + chipPadY * 2
+    };
+    const nextWidth = row.chips.length ? row.width + CARD_IMAGE_LAYOUT.chipGap + chip.width : chip.width;
+    if (row.chips.length && nextWidth > contentWidth) {
+      rows.push(row);
+      row = { chips: [chip], width: chip.width, height: chip.height };
+    } else {
+      row.chips.push(chip);
+      row.width = nextWidth;
+      row.height = Math.max(row.height, chip.height);
+    }
+  }
+  if (row.chips.length) rows.push(row);
+  return rows;
+}
+
+function measureCardImage(ctx, data, attempt) {
+  const contentX = CARD_IMAGE_LAYOUT.margin + CARD_IMAGE_LAYOUT.padding;
+  const contentWidth = CARD_IMAGE_LOGICAL_WIDTH - contentX * 2;
+  const contentTop = contentX;
+  const contentBottom = CARD_IMAGE_LOGICAL_HEIGHT - contentX;
+  const labelLineHeight = Math.round(attempt.label * 1.45);
+  const blocks = [];
+
+  const brandmarkSize = Math.max(attempt.label, 13);
+  blocks.push({ kind: 'top', height: Math.round(brandmarkSize * 1.45), brandmarkSize });
+
+  setCardFont(ctx, 600, attempt.summary);
+  const summaryLines = wrapCardText(ctx, data.summary, contentWidth);
+  const summaryLineHeight = Math.round(attempt.summary * 1.45);
+  blocks.push({
+    kind: 'summary',
+    height: summaryLines.length * summaryLineHeight,
+    lines: summaryLines,
+    lineHeight: summaryLineHeight
+  });
+
+  const numberLineHeight = Math.round(data.numberSize * 1.15);
+  blocks.push({
+    kind: 'numbers',
+    height: 12 + numberLineHeight + 4 + labelLineHeight,
+    padTop: 12,
+    numberLineHeight,
+    labelLineHeight
+  });
+
+  const chipGroups = [
+    { kind: 'brands', title: '常喝品牌', items: data.brands, empty: '暂无品牌记录' },
+    { kind: 'tags', title: '口味偏好', items: data.tags, empty: '暂无口味标签' }
+  ];
+  for (const group of chipGroups) {
+    const rows = planCardChipRows(ctx, group.items, attempt.chip, attempt.chipPadY, contentWidth);
+    const rowsHeight = rows.length
+      ? rows.reduce((sum, row) => sum + row.height, 0) + CARD_IMAGE_LAYOUT.chipGap * (rows.length - 1)
+      : labelLineHeight;
+    blocks.push({
+      kind: group.kind,
+      title: group.title,
+      empty: group.empty,
+      rows,
+      labelLineHeight,
+      height: labelLineHeight + 6 + rowsHeight
+    });
+  }
+
+  const tempRowHeight = 16;
+  blocks.push({
+    kind: 'temp',
+    labelLineHeight,
+    rowHeight: tempRowHeight,
+    height: labelLineHeight + 8 + tempRowHeight * 3 + attempt.rowGap * 2
+  });
+
+  const bodyHeight = blocks.reduce((sum, block) => sum + block.height, 0) + attempt.gap * (blocks.length - 1);
+  const footerHeight = 1 + CARD_IMAGE_LAYOUT.footerPadTop + CARD_IMAGE_LAYOUT.stampSize;
+  return {
+    attempt,
+    blocks,
+    contentX,
+    contentWidth,
+    contentTop,
+    contentBottom,
+    footerHeight,
+    bodyHeight,
+    bodyAvailable: contentBottom - contentTop - footerHeight - attempt.gap
+  };
+}
+
+function planCardImage(ctx, data) {
+  let chosen = null;
+  for (const attempt of CARD_IMAGE_ATTEMPTS) {
+    chosen = measureCardImage(ctx, data, attempt);
+    if (chosen.bodyHeight <= chosen.bodyAvailable) return chosen;
+  }
+  /* 极端长标签仍超出版心：整体等比收紧一次（字号不低于 10 逻辑像素 = 30 实际像素）。 */
+  const ratio = Math.max(0.8, chosen.bodyAvailable / Math.max(1, chosen.bodyHeight));
+  if (ratio < 0.999) {
+    const tight = chosen.attempt;
+    const fallback = measureCardImage(ctx, data, {
+      gap: Math.max(4, Math.round(tight.gap * ratio)),
+      summary: Math.max(12, Math.round(tight.summary * ratio)),
+      label: Math.max(10, Math.round(tight.label * ratio)),
+      chip: Math.max(10, Math.round(tight.chip * ratio)),
+      chipPadY: Math.max(2, Math.round(tight.chipPadY * ratio)),
+      rowGap: Math.max(4, Math.round(tight.rowGap * ratio))
+    });
+    if (fallback.bodyHeight < chosen.bodyHeight) chosen = fallback;
+  }
+  return chosen;
+}
+
+function drawCardChipRows(ctx, plan, block, y) {
+  const { attempt } = plan;
+  let rowY = y;
+  setCardFont(ctx, 400, attempt.chip);
+  for (const row of block.rows) {
+    let chipX = plan.contentX;
+    for (const chip of row.chips) {
+      traceRoundRect(ctx, chipX, rowY, chip.width, chip.height, CARD_IMAGE_LAYOUT.chipRadius);
+      ctx.fillStyle = CARD_IMAGE_COLORS.chip;
+      ctx.fill();
+      ctx.fillStyle = CARD_IMAGE_COLORS.ink;
+      chip.lines.forEach((line, index) => {
+        ctx.fillText(line, chipX + CARD_IMAGE_LAYOUT.chipPadX, rowY + attempt.chipPadY + (index + 0.5) * chip.lineHeight);
+      });
+      chipX += chip.width + CARD_IMAGE_LAYOUT.chipGap;
+    }
+    rowY += row.height + CARD_IMAGE_LAYOUT.chipGap;
+  }
+}
+
+function drawCardBlock(ctx, plan, data, role, block, y) {
+  const { attempt, contentX, contentWidth } = plan;
+  const contentRight = contentX + contentWidth;
+
+  if (block.kind === 'top') {
+    setCardFont(ctx, 600, block.brandmarkSize);
+    ctx.fillStyle = CARD_IMAGE_COLORS.ink;
+    ctx.fillText(CARD_IMAGE_BRANDMARK, contentX, y + block.height / 2);
+    setCardFont(ctx, 400, attempt.label);
+    ctx.fillStyle = CARD_IMAGE_COLORS.inkFaint;
+    ctx.textAlign = 'right';
+    ctx.fillText(role, contentRight, y + block.height / 2);
+    ctx.textAlign = 'left';
+    return;
+  }
+
+  if (block.kind === 'summary') {
+    setCardFont(ctx, 600, attempt.summary);
+    ctx.fillStyle = CARD_IMAGE_COLORS.ink;
+    block.lines.forEach((line, index) => {
+      ctx.fillText(line, contentX, y + (index + 0.5) * block.lineHeight);
+    });
+    return;
+  }
+
+  if (block.kind === 'numbers') {
+    ctx.fillStyle = CARD_IMAGE_COLORS.hairline;
+    ctx.fillRect(contentX, y, contentWidth, 1);
+    const columnWidth = (contentWidth - CARD_IMAGE_LAYOUT.columnGap) / 2;
+    const numberCenter = y + block.padTop + block.numberLineHeight / 2;
+    const labelCenter = y + block.padTop + block.numberLineHeight + 4 + block.labelLineHeight / 2;
+    const columns = [
+      { value: String(data.cups), unit: '杯', label: '累计杯数' },
+      { value: String(data.days), unit: '天', label: '记录天数' }
+    ];
+    columns.forEach((column, index) => {
+      const columnX = contentX + index * (columnWidth + CARD_IMAGE_LAYOUT.columnGap);
+      setCardFont(ctx, 600, data.numberSize);
+      ctx.fillStyle = CARD_IMAGE_COLORS.ink;
+      const metrics = measureTabularText(ctx, column.value);
+      drawTabularText(ctx, column.value, columnX, numberCenter);
+      setCardFont(ctx, 400, 13);
+      ctx.fillStyle = CARD_IMAGE_COLORS.inkSoft;
+      ctx.fillText(column.unit, columnX + metrics.width + 4, numberCenter);
+      setCardFont(ctx, 400, attempt.label);
+      ctx.fillStyle = CARD_IMAGE_COLORS.inkFaint;
+      ctx.fillText(column.label, columnX, labelCenter);
+    });
+    return;
+  }
+
+  if (block.kind === 'brands' || block.kind === 'tags') {
+    setCardFont(ctx, 400, attempt.label);
+    ctx.fillStyle = CARD_IMAGE_COLORS.inkSoft;
+    ctx.fillText(block.title, contentX, y + block.labelLineHeight / 2);
+    if (block.rows.length) {
+      drawCardChipRows(ctx, plan, block, y + block.labelLineHeight + 6);
+      return;
+    }
+    ctx.fillStyle = CARD_IMAGE_COLORS.inkFaint;
+    ctx.fillText(block.empty, contentX, y + block.labelLineHeight + 6 + block.labelLineHeight / 2);
+    return;
+  }
+
+  if (block.kind === 'temp') {
+    setCardFont(ctx, 400, attempt.label);
+    ctx.fillStyle = CARD_IMAGE_COLORS.inkSoft;
+    ctx.fillText('冷热偏好', contentX, y + block.labelLineHeight / 2);
+    const trackX = contentX + CARD_IMAGE_LAYOUT.tempLabelWidth + CARD_IMAGE_LAYOUT.tempColumnGap;
+    const trackWidth = Math.max(
+      0,
+      contentWidth - CARD_IMAGE_LAYOUT.tempLabelWidth - CARD_IMAGE_LAYOUT.tempCountWidth - CARD_IMAGE_LAYOUT.tempColumnGap * 2
+    );
+    const total = data.temperature.hot + data.temperature.ice + data.temperature.room;
+    let rowY = y + block.labelLineHeight + 8;
+    for (const row of CARD_IMAGE_TEMPERATURE_ROWS) {
+      const count = data.temperature[row.key];
+      const centerY = rowY + block.rowHeight / 2;
+      setCardFont(ctx, 400, 13);
+      ctx.fillStyle = CARD_IMAGE_COLORS.inkSoft;
+      ctx.fillText(row.label, contentX, centerY);
+      traceRoundRect(ctx, trackX, centerY - CARD_IMAGE_LAYOUT.trackHeight / 2, trackWidth, CARD_IMAGE_LAYOUT.trackHeight, 2);
+      ctx.fillStyle = CARD_IMAGE_COLORS.track;
+      ctx.fill();
+      const percent = total > 0 ? Math.round((count / total) * 100) : 0;
+      const fillWidth = count > 0 ? (Math.max(3, percent) / 100) * trackWidth : 0;
+      if (fillWidth > 0) {
+        traceRoundRect(ctx, trackX, centerY - CARD_IMAGE_LAYOUT.trackHeight / 2, fillWidth, CARD_IMAGE_LAYOUT.trackHeight, 2);
+        ctx.save();
+        ctx.globalAlpha = row.alpha;
+        ctx.fillStyle = CARD_IMAGE_COLORS.stamp;
+        ctx.fill();
+        ctx.restore();
+      }
+      ctx.fillStyle = CARD_IMAGE_COLORS.ink;
+      ctx.textAlign = 'right';
+      ctx.fillText(`${count} 杯`, contentRight, centerY);
+      ctx.textAlign = 'left';
+      rowY += block.rowHeight + attempt.rowGap;
+    }
+  }
+}
+
+/* 底部：发丝线 + 12px 弱墨一行 + 右下角朱红圆印。 */
+function drawCardFooter(ctx, plan) {
+  const footerTop = plan.contentBottom - plan.footerHeight;
+  ctx.fillStyle = CARD_IMAGE_COLORS.hairline;
+  ctx.fillRect(plan.contentX, footerTop, plan.contentWidth, 1);
+  const rowCenter = footerTop + 1 + CARD_IMAGE_LAYOUT.footerPadTop + CARD_IMAGE_LAYOUT.stampSize / 2;
+  setCardFont(ctx, 400, 12);
+  ctx.fillStyle = CARD_IMAGE_COLORS.inkFaint;
+  ctx.fillText(CARD_IMAGE_FINEPRINT, plan.contentX, rowCenter);
+  const centerX = plan.contentX + plan.contentWidth - CARD_IMAGE_LAYOUT.stampSize / 2;
+  ctx.beginPath();
+  ctx.arc(centerX, rowCenter, CARD_IMAGE_LAYOUT.stampSize / 2 - 1.5, 0, Math.PI * 2);
+  ctx.lineWidth = 1.5;
+  ctx.strokeStyle = CARD_IMAGE_COLORS.stamp;
+  ctx.stroke();
+  setCardFont(ctx, 600, 20);
+  ctx.fillStyle = CARD_IMAGE_COLORS.stamp;
+  /* 用字形墨迹盒做垂直居中：middle 基线按 em 盒居中，汉字会略偏上。 */
+  const metrics = ctx.measureText(CARD_IMAGE_STAMP_CHAR);
+  const ascent = Number.isFinite(metrics.actualBoundingBoxAscent) ? metrics.actualBoundingBoxAscent : 0;
+  const descent = Number.isFinite(metrics.actualBoundingBoxDescent) ? metrics.actualBoundingBoxDescent : 0;
+  const baseline = ascent || descent ? rowCenter + (ascent - descent) / 2 : rowCenter;
+  ctx.textBaseline = ascent || descent ? 'alphabetic' : 'middle';
+  ctx.textAlign = 'center';
+  ctx.fillText(CARD_IMAGE_STAMP_CHAR, centerX, baseline);
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+}
+
+/** 画一张 1080×1440 的竖版名片图。数据只来自传入的 profile 与 buildSummaryLine。 */
+function drawCardImage(profile, role) {
+  const canvas = document.createElement('canvas');
+  canvas.width = CARD_IMAGE_WIDTH;
+  canvas.height = CARD_IMAGE_HEIGHT;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('canvas 2d 不可用');
+  const data = collectCardImageData(profile);
+  const plan = planCardImage(ctx, data);
+
+  ctx.setTransform(CARD_IMAGE_SCALE, 0, 0, CARD_IMAGE_SCALE, 0, 0);
+  ctx.textBaseline = 'middle';
+  ctx.textAlign = 'left';
+  ctx.fillStyle = CARD_IMAGE_COLORS.paper;
+  ctx.fillRect(0, 0, CARD_IMAGE_LOGICAL_WIDTH, CARD_IMAGE_LOGICAL_HEIGHT);
+
+  const cardWidth = CARD_IMAGE_LOGICAL_WIDTH - CARD_IMAGE_LAYOUT.margin * 2;
+  const cardHeight = CARD_IMAGE_LOGICAL_HEIGHT - CARD_IMAGE_LAYOUT.margin * 2;
+  traceRoundRect(
+    ctx,
+    CARD_IMAGE_LAYOUT.margin + 0.5,
+    CARD_IMAGE_LAYOUT.margin + 0.5,
+    cardWidth - 1,
+    cardHeight - 1,
+    CARD_IMAGE_RADIUS
+  );
+  ctx.fillStyle = CARD_IMAGE_COLORS.card;
+  ctx.fill();
+  ctx.lineWidth = 1;
+  ctx.strokeStyle = CARD_IMAGE_COLORS.hairline;
+  ctx.stroke();
+
+  let y = plan.contentTop;
+  for (const block of plan.blocks) {
+    drawCardBlock(ctx, plan, data, role, block, y);
+    y += block.height + plan.attempt.gap;
+  }
+  drawCardFooter(ctx, plan);
+  return canvas;
+}
+
+function dataUrlToBlob(dataUrl) {
+  const parts = String(dataUrl).split(',');
+  const mimeMatch = /:(.*?);/.exec(parts[0] || '');
+  const binary = atob(parts[1] || '');
+  const bytes = new Uint8Array(binary.length);
+  for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index);
+  return new Blob([bytes], { type: mimeMatch ? mimeMatch[1] : 'image/png' });
 }
 
 /* token 输入规范化 */
@@ -326,6 +875,8 @@ export function createClinkView({
 
   /* 只在内存中保存的「先去记一杯，稍后回看」好友 token；绝不持久化。 */
   let pendingFriendToken = '';
+  /* 「保存图片」生成的下载用 object URL：下次打开 / 关闭 / 销毁时 revoke，不留引用。 */
+  let imageObjectUrl = '';
   /* 已被用户主动关闭的好友 token：浏览器后退或初始 hash 不再自动弹出。 */
   const dismissedTokens = new Set();
 
@@ -385,8 +936,19 @@ export function createClinkView({
   }
 
   function setHtml(html) {
+    releaseImagePreview();
     state.renderId += 1;
     panel.innerHTML = html;
+  }
+
+  /* 清掉名片图预览块与 object URL（幂等）。 */
+  function releaseImagePreview() {
+    if (imageObjectUrl) {
+      try { URL.revokeObjectURL(imageObjectUrl); } catch (error) { /* ignore */ }
+      imageObjectUrl = '';
+    }
+    const blocks = panel.querySelectorAll('.clink-image-preview');
+    for (const block of blocks) block.remove();
   }
 
   function openDialog() {
@@ -420,6 +982,7 @@ export function createClinkView({
     state.profile = null;
     state.compat = null;
     state.renderId += 1;
+    releaseImagePreview();
     panel.innerHTML = '';
     cleanupCupHash();
     releaseScrollLock();
@@ -658,6 +1221,81 @@ export function createClinkView({
     }
   }
 
+  /* 把新生成的预览块滚进弹层可视区（只动弹层自身滚动，不滚页面）。 */
+  function revealImagePreview(block) {
+    try {
+      const panelRect = panel.getBoundingClientRect();
+      const blockRect = block.getBoundingClientRect();
+      if (blockRect.bottom > panelRect.bottom) {
+        panel.scrollTop += blockRect.bottom - panelRect.bottom + 8;
+      }
+    } catch (error) {
+      /* 量不到位置时不影响图片本身。 */
+    }
+  }
+
+  async function handleSaveImage(button) {
+    if (!button || button.dataset.clinkBusy === '1') return;
+    if (!state.profile || (state.mode !== 'own' && state.mode !== 'friend')) return;
+    const renderId = state.renderId;
+    const role = state.mode === 'own' ? '我的名片' : '好友名片';
+    button.dataset.clinkBusy = '1';
+    button.setAttribute('aria-busy', 'true');
+    let dataUrl = '';
+    let blob = null;
+    try {
+      const canvas = drawCardImage(state.profile, role);
+      dataUrl = canvas.toDataURL('image/png');
+      if (typeof canvas.toBlob === 'function') {
+        blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+      }
+      if (!blob) blob = dataUrlToBlob(dataUrl);
+    } catch (error) {
+      dataUrl = '';
+      blob = null;
+    }
+    delete button.dataset.clinkBusy;
+    button.removeAttribute('aria-busy');
+    /* 等待期间弹窗被关闭或重新渲染：不要动已经换掉的 DOM。 */
+    if (state.renderId !== renderId || !isDialogOpen()) return;
+    if (!dataUrl || !blob) {
+      announce('名片图片没有生成成功，请稍后再试');
+      return;
+    }
+
+    /* 幂等：先清掉旧预览块与旧 object URL，再插入新的，保证只有一个预览块。 */
+    releaseImagePreview();
+    const actions = panel.querySelector('.clink-actions');
+    if (!actions) return;
+    const block = document.createElement('div');
+    block.className = 'clink-image-preview';
+    const img = document.createElement('img');
+    img.alt = '咖啡名片图片，可长按保存';
+    img.width = CARD_IMAGE_WIDTH;
+    img.height = CARD_IMAGE_HEIGHT;
+    img.decoding = 'async';
+    img.src = dataUrl;
+    const hint = document.createElement('p');
+    hint.className = 'clink-image-hint';
+    hint.textContent = '长按图片保存，或点下面的下载';
+    const link = document.createElement('a');
+    link.className = 'clink-image-download';
+    link.download = CARD_IMAGE_DOWNLOAD_NAME;
+    try {
+      imageObjectUrl = URL.createObjectURL(blob);
+      link.href = imageObjectUrl;
+    } catch (error) {
+      imageObjectUrl = '';
+      link.href = dataUrl;
+    }
+    block.append(img, hint, link);
+    actions.insertAdjacentElement('afterend', block);
+    announce('名片图片已生成');
+    revealImagePreview(block);
+    /* 图片解码完成后版式高度才最终确定，再对齐一次。 */
+    img.addEventListener('load', () => revealImagePreview(block), { once: true });
+  }
+
   function handleStartRecord() {
     if (state.mode !== 'friend' || !state.token) return;
     /* 暂存好友 token（仅内存），主动关闭名片（把当前好友加入 dismissedTokens，
@@ -695,6 +1333,7 @@ export function createClinkView({
     const action = trigger.getAttribute('data-clink-action');
     if (action === 'copy-own' || action === 'copy-return') handleCopy(action, trigger);
     else if (action === 'share') handleShare(trigger);
+    else if (action === 'save-image') handleSaveImage(trigger);
     else if (action === 'start-record') handleStartRecord();
   }
 
@@ -799,6 +1438,7 @@ export function createClinkView({
     }
     state.mode = 'closed';
     state.renderId += 1;
+    releaseImagePreview();
     panel.innerHTML = '';
     cleanupCupHash();
     releaseScrollLock();

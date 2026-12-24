@@ -38,6 +38,15 @@
  *   - 补全缺失的咖啡名称 / 下单时间后动态重置二次确认；确认时重新 normalizeRecord(..., 'ai') + isValidRecord；
  *   - store.addRecord(record) 返回 { ok, saved, readOnly, reason, error, record }：只读/重复/失败只提示不崩溃，
  *     成功后 close → onSaved(record) → showToast（saved=false 时提示本地存储不可用）。
+ *
+ * v5 新增（不改变上面任何既有契约）：
+ *   - 规格入档：结果页规格渲染成可删除的 .vision-spec-chip 按钮，下方 #vision-spec-add 一行「补一个」常用规格；
+ *     增删直接改 state.result.record.item.specs，并重置二次确认、刷新确认按钮、清空 #visionResultError；
+ *     confirmVisionRecord() 使用编辑后的 specs。
+ *   - 隐私裁边：选图后在 #visionPreview 内创建 #visionCropLayer（虚线框 + 框外白遮罩 + 「全图」「只发框内」按钮），
+ *     拖拽重新框选后用 prepareImagePayload(file, { crop }) 重新处理；裁剪走 prepareToken 竞态保护，
+ *     loading/preparing 期间禁用拖拽与按钮。#visionFileMeta 追加「发送的是压缩后的 JPG，约 N KB，原图不外传」。
+ *     样式放在 styles/app.css 的「识图：可编辑规格与隐私裁边」一节。
  */
 import {
   $, esc, openModal, closeModal, showToast as defaultShowToast
@@ -64,6 +73,35 @@ export const READONLY_TOAST = '本机账本需要先恢复或重置，暂时不�
 export const SAVE_FAILED_TOAST = '保存失败，请稍后重试';
 export const PRIVACY_NOTICE = '识图会把订单截图发送给你选择的模型服务商，截图可能包含收货地址、手机号等隐私信息。请确认已在手机相册中裁掉敏感信息。\n\n继续开始识图？';
 export const FOCUS_DELAY_MS = 40;
+
+/* ---------- 规格入档（结果页可编辑规格） ---------- */
+
+/* 结果页最多保留的规格条数；超出时忽略追加并提示。 */
+const VISION_SPEC_MAX = 8;
+/* 「补一个」一行里的常用规格。 */
+const VISION_SPEC_OPTIONS = ['少冰', '去冰', '无糖', '少糖', '不另外加糖', '燕麦奶', '鲜牛奶', '双份浓缩'];
+
+/* ---------- 隐私裁边（预览区裁剪框） ---------- */
+
+/* 拖拽框选小于该比例（相对整图）时视为误触，恢复上一次的框。 */
+const VISION_CROP_MIN_RATIO = 0.02;
+
+function clamp01(value) {
+  if (!Number.isFinite(value)) return 0;
+  return Math.min(1, Math.max(0, value));
+}
+
+function isFullCrop(crop) {
+  return !crop || (crop.x <= 0 && crop.y <= 0 && crop.width >= 1 && crop.height >= 1);
+}
+
+function cropRectFromPoints(startX, startY, endX, endY) {
+  const left = clamp01(Math.min(startX, endX));
+  const top = clamp01(Math.min(startY, endY));
+  const right = clamp01(Math.max(startX, endX));
+  const bottom = clamp01(Math.max(startY, endY));
+  return { x: left, y: top, width: Math.max(0, right - left), height: Math.max(0, bottom - top) };
+}
 
 /* index.html 里 #visionDialog 必须存在的全部元素（缺一个就尽早报错，而不是事件里静默失败）。 */
 const ELEMENT_IDS = {
@@ -156,13 +194,29 @@ export function createVisionDialog(options = {}) {
     prepareToken: 0,
     abortController: null,
     parsedDraft: null,
-    result: null
+    result: null,
+    /* 裁剪：crop 是预览上当前的框（相对原图归一化），appliedCrop 是当前 prepared 实际使用的框。 */
+    crop: { x: 0, y: 0, width: 1, height: 1 },
+    appliedCrop: null,
+    previewWidth: 0,
+    previewHeight: 0
   };
   let privacyNoticeAccepted = false; // 本实例（页面会话）内只确认一次
   let focusTimer = null;
   let bound = false;
   let destroyed = false;
   const listeners = [];
+
+  /* 裁剪层 DOM（首次成功处理图片时创建，之后复用）。 */
+  let cropStage = null;
+  let cropLayer = null;
+  let cropBox = null;
+  let cropActions = null;
+  let cropResetBtn = null;
+  let cropApplyBtn = null;
+  let cropDrag = null;
+  let cropLayerSize = { width: 0, height: 0 };
+
 
   /* ---------- 小工具 ---------- */
 
@@ -336,15 +390,241 @@ export function createVisionDialog(options = {}) {
 
   /* ---------- 上传 / 状态 ---------- */
 
+  /* 文件名与「原图 / 发送」说明；裁剪后重新计算发送字节数。 */
+  function updateVisionFileMeta(prepared, file) {
+    const safeFile = file && typeof file === 'object' ? file : {};
+    el.fileName.textContent = safeFile.name || '剪贴板截图.jpg';
+    const originalKb = Math.max(1, Math.round((Number(safeFile.size) || 0) / 1024));
+    const sentKb = Math.max(1, Math.round(prepared.bytes / 1024));
+    const parts = prepared.imageDataUrls.length > 1 ? `分 ${prepared.imageDataUrls.length} 段发送` : '压缩后发送';
+    el.fileMeta.textContent = `${prepared.originalWidth} × ${prepared.originalHeight} 像素 · 原图约 ${originalKb} KB · ${parts}，约 ${sentKb} KB；发送的是压缩后的 JPG，约 ${sentKb} KB，原图不外传`;
+  }
+
+  /* 供测试与调试读取当前 prepared 的发送尺寸（不改变返回对象契约）。 */
+  function syncVisionPreparedDataset(prepared) {
+    if (!el.preview || !prepared) return;
+    try {
+      el.preview.dataset.visionPrepared = JSON.stringify({
+        cropped: Boolean(prepared.cropped),
+        sentWidth: prepared.sentWidth,
+        sentHeight: prepared.sentHeight,
+        bytes: prepared.bytes,
+        originalWidth: prepared.originalWidth,
+        originalHeight: prepared.originalHeight,
+        tiles: Array.isArray(prepared.imageDataUrls) ? prepared.imageDataUrls.length : 0
+      });
+    } catch (error) { /* 忽略 */ }
+  }
+
   function renderVisionPreview(prepared, file) {
     el.dropzone.hidden = true;
     el.preview.hidden = false;
     el.previewImg.src = prepared.dataUrl;
-    el.fileName.textContent = file.name || '剪贴板截图.jpg';
-    const originalKb = Math.max(1, Math.round(file.size / 1024));
-    const sentKb = Math.max(1, Math.round(prepared.bytes / 1024));
-    const parts = prepared.imageDataUrls.length > 1 ? `分 ${prepared.imageDataUrls.length} 段发送` : '压缩后发送';
-    el.fileMeta.textContent = `${prepared.originalWidth} × ${prepared.originalHeight} 像素 · 原图约 ${originalKb} KB · ${parts}，约 ${sentKb} KB`;
+    el.preview.classList.add('has-crop');
+    ensureVisionCropDom();
+    updateVisionFileMeta(prepared, file);
+    syncVisionPreparedDataset(prepared);
+    layoutVisionCropLayer();
+    updateVisionCropControls();
+  }
+
+  /* ---------- 裁剪框（隐私裁边） ---------- */
+
+  /* 首次成功处理图片时创建裁剪层：把预览图移进一个固定高度的舞台，再叠加 #visionCropLayer 与两个按钮。 */
+  function ensureVisionCropDom() {
+    if (cropStage && cropLayer && cropBox && cropActions) return;
+    const img = el.previewImg;
+    if (!img || !el.preview || !img.parentNode) return;
+    cropStage = el.preview.querySelector('#visionCropStage');
+    if (!cropStage) {
+      cropStage = document.createElement('div');
+      cropStage.id = 'visionCropStage';
+      cropStage.className = 'vision-crop-stage';
+      img.parentNode.insertBefore(cropStage, img);
+      cropStage.appendChild(img);
+    }
+    cropLayer = cropStage.querySelector('#visionCropLayer');
+    if (!cropLayer) {
+      cropLayer = document.createElement('div');
+      cropLayer.id = 'visionCropLayer';
+      cropLayer.className = 'vision-crop-layer';
+      cropLayer.setAttribute('role', 'group');
+      cropLayer.setAttribute('aria-label', '裁剪框选区域，可拖拽重新框选');
+      cropStage.appendChild(cropLayer);
+    }
+    cropBox = cropLayer.querySelector('.vision-crop-box');
+    if (!cropBox) {
+      cropBox = document.createElement('div');
+      cropBox.id = 'visionCropBox';
+      cropBox.className = 'vision-crop-box';
+      cropLayer.appendChild(cropBox);
+    }
+    cropActions = el.preview.querySelector('#visionCropActions');
+    if (!cropActions) {
+      cropActions = document.createElement('div');
+      cropActions.id = 'visionCropActions';
+      cropActions.className = 'vision-crop-actions';
+      cropActions.innerHTML = '<p class="vision-crop-hint">拖动可重新框选，只发送框内的部分。</p>'
+        + '<button type="button" class="vision-crop-btn" id="visionCropResetBtn">全图</button>'
+        + '<button type="button" class="vision-crop-btn" id="visionCropApplyBtn">只发框内</button>';
+      cropStage.insertAdjacentElement('afterend', cropActions);
+    }
+    cropResetBtn = cropActions.querySelector('#visionCropResetBtn');
+    cropApplyBtn = cropActions.querySelector('#visionCropApplyBtn');
+    bindEvent(cropLayer, 'pointerdown', handleCropPointerDown);
+    bindEvent(cropLayer, 'pointermove', handleCropPointerMove);
+    bindEvent(cropLayer, 'pointerup', handleCropPointerUp);
+    bindEvent(cropLayer, 'pointercancel', handleCropPointerCancel);
+    bindEvent(cropResetBtn, 'click', resetVisionCrop);
+    bindEvent(cropApplyBtn, 'click', applyVisionCrop);
+  }
+
+  /* 裁剪层要对齐预览图里 object-fit: contain 之后真正画出来的区域，否则框和图对不上。 */
+  function layoutVisionCropLayer() {
+    if (!cropLayer || !cropStage || el.preview.hidden) return;
+    const stageWidth = cropStage.clientWidth;
+    const stageHeight = cropStage.clientHeight;
+    const naturalWidth = state.previewWidth || 0;
+    const naturalHeight = state.previewHeight || 0;
+    if (!stageWidth || !stageHeight || !naturalWidth || !naturalHeight) return;
+    const scale = Math.min(stageWidth / naturalWidth, stageHeight / naturalHeight);
+    const drawWidth = Math.max(1, naturalWidth * scale);
+    const drawHeight = Math.max(1, naturalHeight * scale);
+    cropLayerSize = { width: drawWidth, height: drawHeight };
+    cropLayer.style.left = ((stageWidth - drawWidth) / 2) + 'px';
+    cropLayer.style.top = ((stageHeight - drawHeight) / 2) + 'px';
+    cropLayer.style.width = drawWidth + 'px';
+    cropLayer.style.height = drawHeight + 'px';
+    renderVisionCropBox();
+  }
+
+  function renderVisionCropBox() {
+    if (!cropBox) return;
+    const crop = state.crop || { x: 0, y: 0, width: 1, height: 1 };
+    cropBox.style.left = (clamp01(crop.x) * cropLayerSize.width) + 'px';
+    cropBox.style.top = (clamp01(crop.y) * cropLayerSize.height) + 'px';
+    cropBox.style.width = (clamp01(crop.width) * cropLayerSize.width) + 'px';
+    cropBox.style.height = (clamp01(crop.height) * cropLayerSize.height) + 'px';
+  }
+
+  function cropPointFromEvent(event) {
+    if (!cropLayer) return null;
+    const rect = cropLayer.getBoundingClientRect();
+    if (!rect.width || !rect.height) return null;
+    return {
+      x: clamp01((event.clientX - rect.left) / rect.width),
+      y: clamp01((event.clientY - rect.top) / rect.height)
+    };
+  }
+
+  function handleCropPointerDown(event) {
+    if (!state.file || state.loading || state.preparing) return;
+    if (typeof event.button === 'number' && event.button !== 0) return;
+    const point = cropPointFromEvent(event);
+    if (!point) return;
+    cropDrag = { startX: point.x, startY: point.y, previous: { ...state.crop }, pointerId: event.pointerId };
+    state.crop = { x: point.x, y: point.y, width: 0, height: 0 };
+    if (cropLayer && typeof cropLayer.setPointerCapture === 'function' && event.pointerId != null) {
+      try { cropLayer.setPointerCapture(event.pointerId); } catch (error) { /* 忽略 */ }
+    }
+    if (typeof event.preventDefault === 'function') event.preventDefault();
+    renderVisionCropBox();
+  }
+
+  function handleCropPointerMove(event) {
+    if (!cropDrag) return;
+    const point = cropPointFromEvent(event);
+    if (!point) return;
+    state.crop = cropRectFromPoints(cropDrag.startX, cropDrag.startY, point.x, point.y);
+    renderVisionCropBox();
+  }
+
+  function releaseCropPointer(event) {
+    if (!cropDrag) return;
+    const drag = cropDrag;
+    cropDrag = null;
+    if (cropLayer && typeof cropLayer.releasePointerCapture === 'function' && drag.pointerId != null) {
+      try { cropLayer.releasePointerCapture(drag.pointerId); } catch (error) { /* 忽略 */ }
+    }
+    /* 误触（拖出来几乎没有面积）时恢复上一次的框，避免把整张图裁成一条线。 */
+    if (!state.crop || state.crop.width < VISION_CROP_MIN_RATIO || state.crop.height < VISION_CROP_MIN_RATIO) {
+      state.crop = drag.previous;
+    }
+    renderVisionCropBox();
+    updateVisionCropControls();
+  }
+
+  function handleCropPointerUp(event) {
+    if (!cropDrag) return;
+    const point = cropPointFromEvent(event);
+    if (point) state.crop = cropRectFromPoints(cropDrag.startX, cropDrag.startY, point.x, point.y);
+    releaseCropPointer(event);
+  }
+
+  function handleCropPointerCancel() {
+    if (!cropDrag) return;
+    state.crop = cropDrag.previous;
+    cropDrag = null;
+    renderVisionCropBox();
+    updateVisionCropControls();
+  }
+
+  function updateVisionCropControls() {
+    const locked = Boolean(state.loading || state.preparing) || !state.file;
+    if (cropResetBtn) cropResetBtn.disabled = locked;
+    if (cropApplyBtn) cropApplyBtn.disabled = locked;
+    if (cropLayer) cropLayer.classList.toggle('is-disabled', locked);
+  }
+
+  /* 用当前框重新处理图片：crop 走 prepareToken 竞态保护，过期结果直接丢弃；全图时不传第二个参数，保持与基线一致。 */
+  async function applyVisionCrop() {
+    if (!state.file || state.loading || state.preparing) return;
+    const crop = isFullCrop(state.crop) ? null : { ...state.crop };
+    const token = (state.prepareToken || 0) + 1;
+    state.prepareToken = token;
+    state.preparing = true;
+    updateVisionRecognizeButton();
+    updateVisionControls();
+    try {
+      const prepared = crop
+        ? await api.prepareImagePayload(state.file, { crop })
+        : await api.prepareImagePayload(state.file);
+      if (token !== state.prepareToken) return;
+      state.prepared = prepared;
+      state.appliedCrop = crop;
+      /* 预览图始终显示整张原图，裁剪只改变实际发送的内容。 */
+      updateVisionFileMeta(prepared, state.file);
+      syncVisionPreparedDataset(prepared);
+    } catch (error) {
+      if (token !== state.prepareToken) return;
+      showVisionError((error && error.message) || '图片处理失败，请换一张图片');
+    } finally {
+      if (token === state.prepareToken) {
+        state.preparing = false;
+        updateVisionRecognizeButton();
+        updateVisionControls();
+      }
+    }
+  }
+
+  function resetVisionCrop() {
+    if (!state.file || state.loading || state.preparing) return;
+    state.crop = { x: 0, y: 0, width: 1, height: 1 };
+    renderVisionCropBox();
+    if (state.appliedCrop) applyVisionCrop();
+  }
+
+  function resetVisionCropState() {
+    state.crop = { x: 0, y: 0, width: 1, height: 1 };
+    state.appliedCrop = null;
+    state.previewWidth = 0;
+    state.previewHeight = 0;
+    cropDrag = null;
+    if (el.preview) {
+      el.preview.classList.remove('has-crop');
+      if (el.preview.dataset) delete el.preview.dataset.visionPrepared;
+    }
+    renderVisionCropBox();
   }
 
   function updateVisionRecognizeButton() {
@@ -362,6 +642,7 @@ export function createVisionDialog(options = {}) {
     const panel = el.dialog.querySelector('.vision-panel');
     if (panel) panel.setAttribute('aria-busy', state.loading || state.preparing ? 'true' : 'false');
     if (el.preparing) el.preparing.hidden = !state.preparing;
+    updateVisionCropControls();
   }
 
   function setVisionLoading(loading, message = '') {
@@ -437,6 +718,7 @@ export function createVisionDialog(options = {}) {
     state.prepared = null;
     state.preparing = false;
     state.result = null;
+    resetVisionCropState();
     el.fileInput.value = '';
     el.preview.hidden = true;
     el.dropzone.hidden = false;
@@ -462,6 +744,7 @@ export function createVisionDialog(options = {}) {
     state.file = null;
     state.prepared = null;
     state.result = null;
+    resetVisionCropState();
     state.preparing = true;
     el.preview.hidden = true;
     el.dropzone.hidden = false;
@@ -472,6 +755,9 @@ export function createVisionDialog(options = {}) {
       if (token !== state.prepareToken) return;
       state.file = file;
       state.prepared = prepared;
+      /* 预览与裁剪框始终以整张原图为基准，裁剪只影响实际发送的内容。 */
+      state.previewWidth = prepared.originalWidth || 0;
+      state.previewHeight = prepared.originalHeight || 0;
       renderVisionPreview(prepared, file);
     } catch (error) {
       if (token !== state.prepareToken) return;
@@ -649,11 +935,96 @@ export function createVisionDialog(options = {}) {
     else button.textContent = result.duplicateAcknowledged ? '确认仍要入账' : '可能重复，仍要入账';
   }
 
+  /* ---------- 规格入档：结果页可编辑规格 ---------- */
+
+  function resultSpecs() {
+    const result = state.result;
+    if (!result || !result.record || !result.record.item) return null;
+    if (!Array.isArray(result.record.item.specs)) result.record.item.specs = [];
+    return result.record.item.specs;
+  }
+
+  /* data-spec-index 与 state.result.record.item.specs 的下标一一对应，删除后重新渲染保持一致。 */
+  function specChipsHtml(specs) {
+    return specs
+      .map((spec, index) => (spec
+        ? `<button type="button" class="vision-spec-chip" data-spec-index="${index}" aria-label="删除规格：${esc(spec)}">${esc(spec)}<span aria-hidden="true">×</span></button>`
+        : ''))
+      .join('');
+  }
+
+  function specAddHtml() {
+    const options = VISION_SPEC_OPTIONS
+      .map(spec => `<button type="button" class="vision-spec-option" data-spec-value="${esc(spec)}">${esc(spec)}</button>`)
+      .join('');
+    return `<div class="vision-spec-add" id="vision-spec-add"><span class="vision-spec-add-label">补一个</span>${options}</div>`;
+  }
+
+  function renderVisionSpecChips() {
+    const chipsEl = $('visionSpecChips');
+    const specs = resultSpecs();
+    if (!chipsEl || !specs) return;
+    chipsEl.innerHTML = specChipsHtml(specs);
+  }
+
+  function clearVisionResultError() {
+    const errorEl = $('visionResultError');
+    if (errorEl && !errorEl.hidden) {
+      errorEl.hidden = true;
+      errorEl.textContent = '';
+    }
+  }
+
+  /* 删除/追加规格后的统一收尾：重置二次确认、刷新确认按钮、清空结果页错误提示。 */
+  function afterSpecChange() {
+    if (!state.result) return;
+    state.result.duplicateAcknowledged = false;
+    updateVisionConfirmButton(state.result);
+    clearVisionResultError();
+    renderVisionSpecChips();
+  }
+
+  function removeVisionSpec(index) {
+    const specs = resultSpecs();
+    if (!specs) return;
+    if (!Number.isInteger(index) || index < 0 || index >= specs.length) return;
+    specs.splice(index, 1);
+    afterSpecChange();
+  }
+
+  function addVisionSpec(rawValue) {
+    const specs = resultSpecs();
+    if (!specs) return;
+    const spec = sanitizeText(rawValue, 40);
+    if (!spec) return;
+    if (specs.includes(spec)) return;
+    if (specs.length >= VISION_SPEC_MAX) {
+      toast(`规格最多 ${VISION_SPEC_MAX} 条，这条没有加上`);
+      return;
+    }
+    specs.push(spec);
+    afterSpecChange();
+  }
+
+  function handleResultClick(event) {
+    const target = event && event.target;
+    if (!target || typeof target.closest !== 'function') return;
+    const button = target.closest('button');
+    if (!button || !state.result) return;
+    if (button.classList.contains('vision-spec-chip')) {
+      removeVisionSpec(Number(button.dataset.specIndex));
+      return;
+    }
+    if (button.classList.contains('vision-spec-option')) {
+      addVisionSpec(button.dataset.specValue);
+    }
+  }
+
   function renderVisionResult(result) {
     const record = result.record;
     const parts = getDateParts(record.orderedAt);
-    /* 标题已含杯型、温度不重复作为规格胶囊，规格 chips 只展示 item.specs 中的口味/配料。 */
-    const specs = [...new Set((Array.isArray(record.item.specs) ? record.item.specs : []).filter(Boolean))];
+    /* 标题已含杯型、温度不重复作为规格胶囊，规格 chips 只展示 item.specs 中的口味/配料（可删可补）。 */
+    const specs = Array.isArray(record.item.specs) ? record.item.specs : [];
     const hasFees = toCents(record.fees.packaging) > 0 || toCents(record.fees.deliveryOriginal) > 0;
     const discountParts = [
       { label: '商品优惠', value: record.discounts.item },
@@ -696,7 +1067,8 @@ export function createVisionDialog(options = {}) {
         </div>
         <div class="vision-result-price"><span>实付</span><strong>¥${formatMoney(record.totals.paid)}</strong></div>
       </div>
-      ${specs.length ? `<div class="vision-result-chips">${specs.map(spec => `<span class="receipt-chip">${esc(spec)}</span>`).join('')}</div>` : ''}
+      <div class="vision-result-chips" id="visionSpecChips">${specChipsHtml(specs)}</div>
+      ${specAddHtml()}
       <div class="vision-result-grid">
         <div><span>下单时间</span><strong>${esc(dateText)}</strong></div>
         <div><span>${isGeneratedId ? '记录编号' : '订单号'}</span><strong>${esc(record.id)}</strong></div>
@@ -724,11 +1096,7 @@ export function createVisionDialog(options = {}) {
     const target = event && event.target;
     if (!target || (target.id !== 'visionResultName' && target.id !== 'visionResultOrderedAt')) return;
     if (!state.result) return;
-    const errorEl = $('visionResultError');
-    if (errorEl && !errorEl.hidden) {
-      errorEl.hidden = true;
-      errorEl.textContent = '';
-    }
+    clearVisionResultError();
     state.result.duplicateAcknowledged = false;
     if (Array.isArray(state.result.possibleDuplicates) && state.result.possibleDuplicates.length) {
       updateVisionConfirmButton(state.result);
@@ -755,7 +1123,9 @@ export function createVisionDialog(options = {}) {
       return false;
     }
     error.hidden = true;
-    const record = normalizeRecord({ ...result.record, orderedAt, item: { ...result.record.item, name } }, 'ai');
+    /* 规格取结果页编辑后的当前值（删除/追加都直接改 state.result.record.item.specs），不用渲染时的旧值。 */
+    const editedSpecs = Array.isArray(result.record.item.specs) ? result.record.item.specs.slice() : [];
+    const record = normalizeRecord({ ...result.record, orderedAt, item: { ...result.record.item, name, specs: editedSpecs } }, 'ai');
     if (!isValidRecord(record)) {
       toast('识别结果校验未通过，请重新识别');
       return false;
@@ -953,6 +1323,10 @@ export function createVisionDialog(options = {}) {
     bindEvent(el.manualFallback, 'click', handleDraftFallback);
     if (el.switchFreeModel) bindEvent(el.switchFreeModel, 'click', handleSwitchFreeModelClick);
     bindEvent(el.resultContent, 'input', handleResultInput);
+    bindEvent(el.resultContent, 'click', handleResultClick);
+    if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+      bindEvent(window, 'resize', layoutVisionCropLayer);
+    }
 
     bindEvent(el.dropzone, 'click', () => el.fileInput.click());
     bindEvent(el.replaceBtn, 'click', () => el.fileInput.click());

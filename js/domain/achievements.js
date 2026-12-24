@@ -207,7 +207,7 @@ function dayNumberOf(dayKey) {
 
 /* 一组日期键里最长的连续自然日天数；空集合为 0。 */
 function longestConsecutive(dayKeys) {
-  const numbers = Array.from(new Set(Array.from(dayKeys, dayNumberOf))).sort((a, b) => a - b);
+  const numbers = Array.from(dayNumberSet(dayKeys)).sort((a, b) => a - b);
   let best = 0;
   let run = 0;
   let previous = null;
@@ -217,6 +217,42 @@ function longestConsecutive(dayKeys) {
     previous = number;
   }
   return best;
+}
+
+/* 日期键集合 → 去重后的「自 1970-01-01 起的天数」集合。 */
+function dayNumberSet(dayKeys) {
+  const numbers = new Set();
+  for (const dayKey of dayKeys) {
+    const number = dayNumberOf(dayKey);
+    if (Number.isFinite(number)) numbers.add(number);
+  }
+  return numbers;
+}
+
+/* 北京时间「今天」的天数；无法解析 now 时返回 null（此时当前连记按 0 处理）。 */
+function todayDayNumber(now) {
+  try {
+    const parts = getDateParts(now);
+    if (!parts) return null;
+    const month = String(parts.month).padStart(2, '0');
+    const day = String(parts.day).padStart(2, '0');
+    return dayNumberOf(`${parts.year}-${month}-${day}`);
+  } catch (error) {
+    return null;
+  }
+}
+
+/* 当前连续天数：以今天或昨天为终点向前数连续自然日；今天与昨天都没有记录则为 0。 */
+function currentConsecutive(dayNumbers, todayNumber) {
+  if (!dayNumbers || dayNumbers.size === 0) return 0;
+  if (!Number.isFinite(todayNumber)) return 0;
+  let end = null;
+  if (dayNumbers.has(todayNumber)) end = todayNumber;
+  else if (dayNumbers.has(todayNumber - 1)) end = todayNumber - 1;
+  if (end === null) return 0;
+  let run = 0;
+  while (run < dayNumbers.size && dayNumbers.has(end - run)) run += 1;
+  return run;
 }
 
 function clampProgress(value, target) {
@@ -229,7 +265,7 @@ function clampProgress(value, target) {
 
 /* ---------- 统计 ---------- */
 
-function analyzeRecords(records) {
+function analyzeRecords(records, now) {
   const list = Array.isArray(records) ? records : [];
   let cups = 0;
   let savedCents = 0;
@@ -286,7 +322,10 @@ function analyzeRecords(records) {
     }
   }
 
+  const dayNumbers = dayNumberSet(recordDays);
   const longestStreak = longestConsecutive(recordDays);
+  const totalDays = recordDays.size;
+  const currentStreak = currentConsecutive(dayNumbers, todayDayNumber(now));
   let bestMonthCups = 0;
   for (const value of monthCups.values()) {
     if (value > bestMonthCups) bestMonthCups = value;
@@ -312,6 +351,8 @@ function analyzeRecords(records) {
     savedCents,
     nightOrders,
     longestStreak,
+    totalDays,
+    currentStreak,
     bestMonthCups,
     brandCount: brands.size,
     iceFireProgress,
@@ -378,18 +419,22 @@ function presentAchievement(def, current, unlocked) {
 /**
  * 由账本记录实时推导全部咖啡印章。
  * @param {Array<object>} records 归一化后的账本记录（只读，不会被修改）
+ * @param {{now?: Date|string|number}} [options] 可选；now 用于判定「当前连记」的北京时间今天（默认取系统当前时间）
  * @returns {{
  *   list: Array<{id:string,name:string,description:string,icon:string,mark:string,tier:string,category:string,
  *     hidden:boolean,masked:boolean,hint:string,target:number,unit:string,unlocked:boolean,current:number,progress:number}>,
  *   unlockedCount:number,total:number,unlockedIds:string[],
+ *   streak:{totalDays:number,longestStreak:number,currentStreak:number},
  *   stats:{cups:number,longestStreak:number,savedCents:number,saved:number,brandCount:number,
  *     bestMonthCups:number,nightOrders:number,longestSameFlavor:number}
  * }}
  * `current` 是 0..target 的数值进度（金额印章以元为单位），`progress` 是 0..1 的比例。
  * 锁定中的隐藏印章：name/mark 为「？？？」，icon 为「？」，description 为空串，只给 hint 与进度。
  */
-export function calcAchievements(records) {
-  const stats = analyzeRecords(records);
+export function calcAchievements(records, options = {}) {
+  const safeOptions = options && typeof options === 'object' && !Array.isArray(options) ? options : {};
+  const now = safeOptions.now === undefined ? new Date() : safeOptions.now;
+  const stats = analyzeRecords(records, now);
   const list = ACHIEVEMENT_DEFS.map(def => {
     const rule = RULES[def.id];
     const outcome = rule ? rule(stats) : { value: 0, unlocked: false };
@@ -403,6 +448,11 @@ export function calcAchievements(records) {
     unlockedCount: unlockedIds.length,
     total: list.length,
     unlockedIds,
+    streak: {
+      totalDays: stats.totalDays,
+      longestStreak: stats.longestStreak,
+      currentStreak: stats.currentStreak
+    },
     stats: {
       cups: stats.cups,
       longestStreak: stats.longestStreak,

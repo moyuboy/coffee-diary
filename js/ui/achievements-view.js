@@ -3,6 +3,9 @@
    - 「已提示过的印章 ID」存在 preferences 的 seenAchievements：首次静默记为已看，
      之后仅在 announce=true 时对新解锁的印章调用 onUnlocked（最多同时提示 2 枚），
      并立刻把所有已解锁 ID 记为已看。
+   - 头部只给「已收集 N / 12」与一行「累计 X 天 · 最长连记 Y 天」，不展示「当前连续」。
+   - 只记账开关（preferences.gamification === false）：不渲染印章、不提示、不读不写 seenAchievements，
+     只留一行收起提示；render 仍返回 calcAchievements 的完整结果。
    - DOM 契约：#achievementsMount 内恒有 12 个 .ach-card，已解锁带 .is-unlocked；
      已解锁与非隐藏锁定项 data-ach-id 为真实 id，未解锁隐藏项 data-ach-id 用 hidden-1 / hidden-2 占位，
      界面只显示「隐藏印章」与含蓄线索，不泄露真实名称与 id。 */
@@ -13,6 +16,7 @@ import * as preferencesModule from '../services/preferences.js';
 
 const MAX_ANNOUNCE = 2;
 const MASKED_NAME = '隐藏印章';
+const OFF_TEXT = '印章已关闭，可在「手账设置」里重新打开。';
 
 /* ---------- 偏好适配（支持注入；任何存储异常都静默降级为内存已看） ---------- */
 
@@ -157,13 +161,32 @@ function buildMarkup(result, freshIds) {
       </div>`
     : '';
 
+  const streakLine = buildStreakLine(result.streak);
+
   return `<section class="ach" aria-labelledby="achTitle">
-    <header class="ach-head">
+    <header class="ach-head${streakLine ? ' has-streak' : ''}">
       <h2 class="ach-title" id="achTitle">印章</h2>
       <span class="ach-tally-line">已收集 <strong class="ach-tally-num">${unlockedCount}</strong><span class="ach-tally-total">/ ${total}</span></span>
     </header>
+    ${streakLine}
     ${unlockedMarkup}
     ${lockedMarkup}
+  </section>`;
+}
+
+/* 累计 + 最长连记一行（12px 弱墨）；没有记录日时不显示，也不展示「当前连续」这类制造压力的口径。 */
+function buildStreakLine(streak) {
+  const totalDays = Number(streak && streak.totalDays);
+  const longestStreak = Number(streak && streak.longestStreak);
+  if (!Number.isFinite(totalDays) || totalDays <= 0) return '';
+  const longest = Number.isFinite(longestStreak) && longestStreak > 0 ? longestStreak : 0;
+  return `<p class="ach-streak-line">累计 ${esc(totalDays)} 天 · 最长连记 ${esc(longest)} 天</p>`;
+}
+
+/* 只记账开关关闭时：一行收起提示，不渲染任何印章，不带图标、动效与按钮。 */
+function buildOffMarkup() {
+  return `<section class="ach ach-off-wrap">
+    <p class="ach-off">${esc(OFF_TEXT)}</p>
   </section>`;
 }
 
@@ -185,6 +208,13 @@ export function createAchievementsView({ mount, onUnlocked, preferencesApi } = {
     if (!mount || typeof mount !== 'object') return result;
 
     const loadedPrefs = readPersistedPreferences(api);
+
+    /* 只记账开关关闭：不渲染印章、不提示、不读不写 seenAchievements（关闭期间解锁的印章重新打开后不集中补弹）。 */
+    if (loadedPrefs.gamification === false) {
+      mount.innerHTML = buildOffMarkup();
+      return result;
+    }
+
     const persistedSeen = normalizeSeen(loadedPrefs.seenAchievements);
     const seenUnion = new Set([...persistedSeen, ...memorySeen]);
     const newlyUnlocked = getNewlyUnlocked(seenUnion, result);

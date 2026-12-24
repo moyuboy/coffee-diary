@@ -4,7 +4,7 @@
 import { esc, formatMoney, getTodayDateKey, pad3 } from '../domain/format.js';
 import {
   CUP_BREW_LABELS, CUP_TEMPERATURE_LABELS, CUP_TIME_LABELS,
-  deriveCupLook, pickDailyQuote
+  deriveCupLook, pickDailyQuote, resolveCupRings, resolveVessel, VESSEL_KEYS
 } from '../domain/appearance.js';
 import {
   loadPreferences, savePreferences as persistSavePreferences, updatePreferences as persistUpdatePreferences
@@ -54,16 +54,138 @@ function porcelainCupInner({ liquid, steam, ice, id }) {
       ${iceMarkup}`;
 }
 
+/* 四件器物共用的杯碟与落影：环与杯碟同心，全部器物都坐在这只碟子上。 */
+const SAUCER_MARKUP = `<ellipse cx="160" cy="187" rx="104" ry="9" fill="${INK_STROKE}" opacity=".06"/>
+      <ellipse cx="160" cy="183" rx="100" ry="11" fill="#FFFFFF" stroke="${INK_STROKE}" stroke-width="1.7"/>
+      <ellipse cx="160" cy="182" rx="72" ry="6.5" fill="#F3EFE8" stroke="${INK_STROKE}" stroke-opacity=".22" stroke-width="1"/>`;
+
+/* 蒸汽：与瓷杯同一组曲线，按器物口沿高低整体上移（dy 为负）。 */
+function steamMarkup(dy = 0) {
+  const shift = dy ? ` transform="translate(0 ${dy})"` : '';
+  return `<g class="steam" fill="none" stroke="${INK_STROKE}" stroke-width="1.5" stroke-linecap="round" opacity=".3"${shift}>
+        <path d="M138 54 C131 43 145 35 138 22"/>
+        <path d="M181 56 C174 45 188 37 181 24"/>
+      </g>`;
+}
+
+/* 冰块：与瓷杯同一套淡蓝线稿，按器物液面位置摆放。 */
+function iceMarkup(id, cubes) {
+  if (!cubes || !cubes.length) return '';
+  const body = cubes.map((cube, index) => {
+    const [x, y, w, h, angle, cx, cy] = cube;
+    const fill = index % 2 === 0 ? '#DCE9F0' : '#E3EEF4';
+    return `<g transform="rotate(${angle} ${cx} ${cy})">
+          <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="5" fill="${fill}" fill-opacity=".82" stroke="#6B8796" stroke-opacity=".5" stroke-width="1.2"/>
+        </g>`;
+  }).join('\n        ');
+  return `<g class="cup-ice" clip-path="url(#${id}-rimclip)">
+        ${body}
+      </g>`;
+}
+
+/* 直身玻璃杯：无杯把、杯壁双线、可见液面与冰块。 */
+function glassInner({ liquid, steam, ice, id }) {
+  const liquidMarkup = liquid
+    ? `<ellipse cx="160" cy="98" rx="42" ry="8" fill="${liquid}"/>`
+    : '';
+  return `<defs><clipPath id="${id}-rimclip"><ellipse cx="160" cy="92" rx="42" ry="13"/></clipPath></defs>
+      ${steam ? steamMarkup(-3) : ''}
+      ${SAUCER_MARKUP}
+      <path d="M110 80 L117 174 Q160 187 203 174 L210 80 Z" fill="${PORCELAIN_FILL}" stroke="${INK_STROKE}" stroke-width="1.8" stroke-linejoin="round"/>
+      <path d="M116 84 L122 170 Q160 181 198 170 L204 84" fill="none" stroke="${INK_STROKE}" stroke-opacity=".35" stroke-width="1"/>
+      <ellipse cx="160" cy="80" rx="50" ry="10" fill="${PORCELAIN_FILL}" stroke="${INK_STROKE}" stroke-width="1.8"/>
+      <ellipse cx="160" cy="81" rx="44" ry="8" fill="none" stroke="${INK_STROKE}" stroke-opacity=".35" stroke-width="1"/>
+      ${liquidMarkup}
+      ${ice ? iceMarkup(id, [[126, 79, 30, 27, -10, 141, 92], [164, 80, 30, 27, 9, 179, 93]]) : ''}`;
+}
+
+/* 分享壶：带壶嘴与细长把手。 */
+function serverInner({ liquid, steam, ice, id }) {
+  const liquidMarkup = liquid
+    ? `<ellipse cx="160" cy="100" rx="40" ry="7" fill="${liquid}"/>`
+    : '';
+  return `<defs><clipPath id="${id}-rimclip"><ellipse cx="160" cy="96" rx="40" ry="12"/></clipPath></defs>
+      ${steam ? steamMarkup(-10) : ''}
+      ${SAUCER_MARKUP}
+      <path d="M205 88 C240 84 248 138 214 150" fill="none" stroke="${INK_STROKE}" stroke-width="1.8" stroke-linecap="round"/>
+      <path d="M118 72 C112 108 100 136 104 156 C108 174 132 180 160 180 C188 180 212 174 216 156 C220 136 208 108 202 72 Z" fill="${PORCELAIN_FILL}" stroke="${INK_STROKE}" stroke-width="1.8" stroke-linejoin="round"/>
+      <path d="M120 73 L100 67 L111 89 Z" fill="${PORCELAIN_FILL}" stroke="${INK_STROKE}" stroke-width="1.8" stroke-linejoin="round"/>
+      <ellipse cx="160" cy="72" rx="42" ry="8" fill="${PORCELAIN_FILL}" stroke="${INK_STROKE}" stroke-width="1.8"/>
+      ${liquidMarkup}
+      ${ice ? iceMarkup(id, [[128, 82, 28, 26, -10, 142, 95], [164, 83, 28, 26, 9, 178, 96]]) : ''}`;
+}
+
+/* 随行杯：带杯盖与杯套线；盖着盖子不冒蒸汽。 */
+function tumblerInner({ liquid, steam, ice, id }) {
+  const liquidMarkup = liquid
+    ? `<ellipse cx="160" cy="94" rx="43" ry="7" fill="${liquid}"/>`
+    : '';
+  return `<defs><clipPath id="${id}-rimclip"><ellipse cx="160" cy="90" rx="43" ry="11"/></clipPath></defs>
+      ${SAUCER_MARKUP}
+      <path d="M113 74 L119 174 Q160 187 201 174 L207 74 Z" fill="${PORCELAIN_FILL}" stroke="${INK_STROKE}" stroke-width="1.8" stroke-linejoin="round"/>
+      <path d="M151 58 L153 50 L167 50 L169 58 Z" fill="${PORCELAIN_FILL}" stroke="${INK_STROKE}" stroke-width="1.8" stroke-linejoin="round"/>
+      <path d="M109 74 L111 60 Q160 54 209 60 L211 74 Q160 80 109 74 Z" fill="${PORCELAIN_FILL}" stroke="${INK_STROKE}" stroke-width="1.8" stroke-linejoin="round"/>
+      <path d="M115 108 Q160 116 205 108" fill="none" stroke="${INK_STROKE}" stroke-width="1.8" stroke-linecap="round"/>
+      <path d="M117 148 Q160 156 203 148" fill="none" stroke="${INK_STROKE}" stroke-width="1.8" stroke-linecap="round"/>
+      ${liquidMarkup}
+      ${ice ? iceMarkup(id, [[126, 78, 30, 26, -10, 141, 91], [164, 79, 30, 26, 9, 179, 92]]) : ''}`;
+}
+
+const VESSEL_INNERS = Object.freeze({
+  mug: porcelainCupInner,
+  glass: glassInner,
+  server: serverInner,
+  tumbler: tumblerInner
+});
+
+/* 杯渍环：与杯碟同心、落在碟沿之外 3.5 / 5.5 / 7.5px 的极淡墨色描边，最多 3 圈，无动效。 */
+const RING_OFFSETS = Object.freeze([3.5, 5.5, 7.5]);
+const RING_OPACITIES = Object.freeze(['.12', '.10', '.08']);
+
+function normalizeRingCount(value) {
+  const count = Math.floor(Number(value));
+  if (!Number.isFinite(count) || count <= 0) return 0;
+  return Math.min(3, count);
+}
+
+function normalizeVessel(value) {
+  return VESSEL_KEYS.includes(value) ? value : 'mug';
+}
+
+function ringMarkup(rings) {
+  if (!rings) return '';
+  let markup = `<g class="cup-rings" fill="none" stroke="${INK_STROKE}" stroke-width="1">`;
+  for (let index = 0; index < rings; index += 1) {
+    const rx = 100 + RING_OFFSETS[index];
+    const ry = 11 + RING_OFFSETS[index];
+    markup += `<ellipse class="cup-ring" cx="160" cy="183" rx="${rx}" ry="${ry}" fill="none" stroke-opacity="${RING_OPACITIES[index]}"/>`;
+  }
+  return `${markup}</g>`;
+}
+
 /* 经典杯（cupVisual 关闭或温度 unknown 时回退）：热奶咖瓷白杯，无贴纸与光晕。 */
 export const HERO_CUP_SVG = `
     <svg class="cup-svg cup-svg-classic" data-cup-temp="classic" viewBox="0 0 320 210" role="img" aria-label="经典热拿铁杯插画">
       ${porcelainCupInner({ liquid: LIQUID_COLORS.milk, steam: true, ice: false, id: 'heroClassic' })}
     </svg>`;
 
-/** 生成干净的器物线稿杯 SVG：按温度决定蒸汽/冰块，按品类决定液面颜色。 */
-export function buildCupSvg(look, uid = 1) {
+/**
+ * 生成干净的器物线稿杯 SVG：按温度决定蒸汽/冰块，按品类决定液面颜色。
+ * @param {object} look 一杯一相结果（温度非法/缺省时回退经典杯）
+ * @param {number|string} [uid] 实例 id，用于 clipPath 去重
+ * @param {{rings?: number, vessel?: string}} [options] 可选：杯渍环圈数（0–3）与器物（mug/glass/server/tumbler）；
+ *   不传第三参时输出与旧版逐字节一致。
+ */
+export function buildCupSvg(look, uid = 1, options) {
+  const rings = normalizeRingCount(options && options.rings);
+  const vessel = normalizeVessel(options && options.vessel);
+  const inner = VESSEL_INNERS[vessel];
   if (!look || (look.temperature !== 'hot' && look.temperature !== 'ice' && look.temperature !== 'room')) {
-    return HERO_CUP_SVG;
+    if (!rings && vessel === 'mug') return HERO_CUP_SVG;
+    return `
+    <svg class="cup-svg cup-svg-classic" data-cup-temp="classic" viewBox="0 0 320 210" role="img" aria-label="经典热拿铁杯插画">
+      ${ringMarkup(rings)}${inner({ liquid: LIQUID_COLORS.milk, steam: true, ice: false, id: 'heroClassic' })}
+    </svg>`;
   }
   const temp = look.temperature;
   const brew = CUP_BREW_LABELS[look.brew] ? look.brew : 'other';
@@ -76,7 +198,7 @@ export function buildCupSvg(look, uid = 1) {
 
   return `
     <svg class="cup-svg cup-svg-dynamic cup-svg-${temp} cup-brew-${brew}" data-cup-temp="${temp}" data-cup-brew="${brew}" data-cup-time="${time}" viewBox="0 0 320 210" role="img" aria-label="${esc(ariaLabel)}">
-      ${porcelainCupInner({ liquid, steam: isHot, ice: isIce, id })}
+      ${ringMarkup(rings)}${inner({ liquid, steam: isHot, ice: isIce, id })}
     </svg>`;
 }
 
@@ -234,7 +356,12 @@ export function createCupView(options = {}) {
     const derived = deriveCupLook(record, nowValue);
     const cupVisualOn = prefs.cupVisual !== false;
     const isDynamic = cupVisualOn && derived.temperature !== 'unknown';
-    const svg = isDynamic ? buildCupSvg(derived, uidSeed) : HERO_CUP_SVG;
+    /* 杯渍环与器物都按 render() 传入的全量记录判定，不只看最新一条。 */
+    const rings = resolveCupRings(list);
+    const vessel = resolveVessel(record, list);
+    const svg = isDynamic
+      ? buildCupSvg(derived, uidSeed, { rings, vessel })
+      : buildCupSvg(null, uidSeed, { rings, vessel });
     const quote = pickDailyQuote(todayKey);
     const mode = isDynamic ? 'dynamic' : 'classic';
     const seqText = pad3(resolveSeq(record, list, seqMap));
@@ -249,7 +376,7 @@ export function createCupView(options = {}) {
 
     state.records = list;
     state.seqMap = seqMap;
-    state.look = { ...derived, mode };
+    state.look = { ...derived, mode, vessel, rings };
     state.quote = quote;
     state.todayKey = todayKey;
 
@@ -259,7 +386,7 @@ export function createCupView(options = {}) {
           <span class="cup-badge">最新一杯</span>
           <span class="cup-no">NO. ${seqText}</span>
         </div>
-        <div class="cup-stage" data-cup-mode="${mode}" data-cup-temp="${isDynamic ? derived.temperature : 'classic'}" data-cup-brew="${isDynamic ? derived.brew : 'classic'}" data-cup-time="${isDynamic ? derived.time : 'classic'}">
+        <div class="cup-stage" data-cup-mode="${mode}" data-cup-temp="${isDynamic ? derived.temperature : 'classic'}" data-cup-brew="${isDynamic ? derived.brew : 'classic'}" data-cup-time="${isDynamic ? derived.time : 'classic'}" data-cup-vessel="${vessel}" data-cup-rings="${rings}">
           <button class="cup-flip-btn" type="button" aria-label="翻开今日一句" aria-expanded="false" aria-controls="${quoteId}">
             <span class="cup-flip-inner">
               <span class="cup-face cup-face-front" aria-hidden="false">

@@ -71,6 +71,52 @@ html[data-season] .ach-tally-num {
   color: var(--ink-faint, #6E6258);
 }
 
+/* ---------- 累计 + 最长连记（12px 弱墨一行；不展示「当前连续」） ---------- */
+.ach-head.has-streak,
+html[data-season] .ach-head.has-streak { margin-bottom: 0; }
+.ach-streak-line,
+html[data-season] .ach-streak-line {
+  margin: 4px 0 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  font-family: inherit;
+  font-size: .75rem;
+  font-weight: 400;
+  line-height: 1.4;
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-soft, #4E433B);
+}
+
+/* ---------- 只记账开关关闭时的收起提示（无图标、无动效、无按钮） ---------- */
+.ach-off-wrap,
+html[data-season] .ach-off-wrap {
+  margin: 0;
+  padding: 4px 0 6px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.ach-off,
+html[data-season] .ach-off {
+  margin: 4px 0 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  font-family: inherit;
+  font-size: .75rem;
+  font-weight: 400;
+  line-height: 1.5;
+  letter-spacing: 0;
+  color: var(--ink-soft, #4E433B);
+}
+
 /* ---------- 分组 ---------- */
 .ach-group { margin-top: 14px; min-width: 0; }
 .ach-group-title {

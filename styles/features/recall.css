@@ -1,0 +1,105 @@
+/* ==========================================================================
+   时间回顾 · 「白页墨字 · 一枚朱印」
+   - 「去年今天」小卡：白底 + 1px 发丝线 + 10px 圆角；文案 13px --ink；按钮为次按钮（透明底、6px 圆角、≥44px）。
+   - 「每月一句」：无列表符号、无边框、无圆点，12px --ink-soft，行距 4px。
+   - 只用 .recall-* / .mnote-* 类名；不写全局规则、不写 !important；字号一律 ≥12px；
+     圆角只用 6px / 10px；无胶囊、无英文小眉标、无装饰图形。
+   ========================================================================== */
+
+/* 空容器保持隐藏：hidden 属性 + 类名双保险，避免外部样式把空块重新显示出来。 */
+.recall-mount[hidden],
+.mnote-mount[hidden] { display: none; }
+
+/* ---------- 去年今天 ---------- */
+.recall-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  margin: 12px 0;
+  padding: 10px 12px;
+  border: 1px solid var(--line, rgba(34, 27, 22, .10));
+  border-radius: 10px;
+  background: var(--paper-light, #FFFFFF);
+  box-shadow: none;
+  color: var(--ink, #221B16);
+  font-family: inherit;
+  letter-spacing: 0;
+}
+
+.recall-line {
+  /* flex-basis 取 max-content：文案 + 按钮放不下时整行换到按钮上方，
+     文案独占整卡宽度，不会被按钮挤成「· 冰 · 大杯」这种以分隔符开头的折行。 */
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.5;
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink, #221B16);
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.recall-jump {
+  flex: 0 0 auto;
+  min-height: 44px;
+  margin: 0;
+  padding: 0 14px;
+  border: 1px solid var(--input-border, #B8AEA4);
+  border-radius: 6px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--ink-soft, #4E433B);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.4;
+  letter-spacing: 0;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
+}
+
+.recall-jump:hover {
+  background: var(--surface-2, #ECEAE4);
+  border-color: var(--input-border, #B8AEA4);
+  color: var(--ink, #221B16);
+}
+
+.recall-jump:focus-visible {
+  outline: 2px solid var(--stamp, #B43B22);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .recall-jump { transition: none; }
+}
+
+/* ---------- 每月一句 ---------- */
+.mnote-list {
+  display: grid;
+  gap: 4px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mnote-line {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.5;
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-soft, #4E433B);
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}

@@ -181,6 +181,16 @@ html[data-season] .cup-face-front .cup-svg,
 html[data-season] .cup-svg .steam path,
 .hero-visual .cup-svg .steam path { animation: none !important; }
 
+/* 杯渍环与器物线稿：只做描边，不加动效、不加发光；环不拦截点击（翻面按钮仍可点）。 */
+html[data-season] .cup-svg .cup-rings,
+.hero-visual .cup-svg .cup-rings { pointer-events: none; }
+html[data-season] .cup-svg .cup-ring,
+.hero-visual .cup-svg .cup-ring {
+  animation: none !important;
+  transition: none !important;
+  vector-effect: none;
+}
+
 /* 翻面签文卡：浅暖白 #FAF8F4 细边小卡，无内虚线、无咖啡渍、无缝线 */
 html[data-season] .cup-quote,
 .hero-visual .cup-quote {

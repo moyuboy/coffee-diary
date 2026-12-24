@@ -323,7 +323,7 @@ function loadImageElement(url) {
   });
 }
 
-function encodeVisionImage(image, originalWidth, top, sourceHeight, width, height) {
+function encodeVisionImage(image, sourceX, sourceY, sourceWidth, sourceHeight, width, height) {
   try {
     if (!Number.isFinite(width) || !Number.isFinite(height) || width < 1 || height < 1) {
       throw createVisionImageError('图片尺寸无效，请换一张 PNG / JPG / WebP 图片');
@@ -335,7 +335,7 @@ function encodeVisionImage(image, originalWidth, top, sourceHeight, width, heigh
     if (!context) throw new Error('canvas context unavailable');
     context.fillStyle = '#ffffff';
     context.fillRect(0, 0, width, height);
-    context.drawImage(image, 0, top, originalWidth, sourceHeight, 0, 0, width, height);
+    context.drawImage(image, sourceX, sourceY, sourceWidth, sourceHeight, 0, 0, width, height);
     const dataUrl = canvas.toDataURL('image/jpeg', 0.86);
     if (!dataUrl || dataUrl.indexOf('data:image/') !== 0) throw new Error('canvas encode failed');
     return dataUrl;
@@ -345,17 +345,49 @@ function encodeVisionImage(image, originalWidth, top, sourceHeight, width, heigh
   }
 }
 
+/* 归一化裁剪框：{ x, y, width, height } 相对原图、归一化 0–1、左上角原点。
+   非对象、任一坐标不是有限数字、宽高 ≤ 0、越界（负数或超出整图）一律返回 null，调用方按「不裁剪」处理。 */
+export function normalizeCrop(crop) {
+  if (!crop || typeof crop !== 'object' || Array.isArray(crop)) return null;
+  const { x, y, width, height } = crop;
+  const values = [x, y, width, height];
+  if (!values.every(value => typeof value === 'number' && Number.isFinite(value))) return null;
+  if (width <= 0 || height <= 0) return null;
+  if (x < 0 || y < 0) return null;
+  /* 允许 1e-6 量级的浮点误差，避免 0.1 + 0.9 !== 1 这类误判。 */
+  const epsilon = 1e-6;
+  if (x + width > 1 + epsilon || y + height > 1 + epsilon) return null;
+  return { x, y, width, height };
+}
+
+/* 把归一化裁剪框落到原图像素上；不裁剪或框住整图时返回整图矩形（cropped=false）。 */
+function resolveCropSource(crop, fullWidth, fullHeight) {
+  if (!crop) return { x: 0, y: 0, width: fullWidth, height: fullHeight, cropped: false };
+  const x = Math.min(fullWidth - 1, Math.max(0, Math.round(crop.x * fullWidth)));
+  const y = Math.min(fullHeight - 1, Math.max(0, Math.round(crop.y * fullHeight)));
+  const right = Math.min(fullWidth, Math.max(x + 1, Math.round((crop.x + crop.width) * fullWidth)));
+  const bottom = Math.min(fullHeight, Math.max(y + 1, Math.round((crop.y + crop.height) * fullHeight)));
+  const width = Math.max(1, right - x);
+  const height = Math.max(1, bottom - y);
+  const cropped = !(x === 0 && y === 0 && width === fullWidth && height === fullHeight);
+  return { x, y, width, height, cropped };
+}
+
 /* 用浏览器 Image + canvas 预处理截图：
+   - 可选 options.crop（相对原图的归一化 0–1 坐标）在缩放与长图分段之前生效；裁剪无效时等同不传。
    - 普通图：长边压到 2048，编码一次 JPEG（0.86）。
    - 长截图（高 >= 宽 2.5 倍且高 > 2048）：按旧逻辑直接从原图裁切编码重叠的 direct tiles（最多 6 段），
      再单独生成一张长边 480 的小预览；不会先把整张长图编码再丢弃。
-   返回 { dataUrl, imageDataUrls, originalWidth, originalHeight, bytes }，失败抛 VISION_IMAGE_ERROR。 */
-export async function prepareImagePayload(file) {
+   返回 { dataUrl, imageDataUrls, originalWidth, originalHeight, bytes, cropped, sentWidth, sentHeight }，
+   失败抛 VISION_IMAGE_ERROR。originalWidth/originalHeight 始终是原图尺寸；sentWidth/sentHeight 是实际
+   发送的像素尺寸（单图为编码尺寸，长图分段时为整段缩放后的尺寸）。 */
+export async function prepareImagePayload(file, options = {}) {
   if (!file) throw createVisionImageError('请选择一张订单截图');
   if (!getVisionImageType(file)) throw createVisionImageError(VISION_IMAGE_FORMAT_MESSAGE);
   if (Number(file.size) > VISION_IMAGE_MAX_BYTES) {
     throw createVisionImageError('图片超过 15 MB，请压缩或裁剪后再上传');
   }
+  const crop = normalizeCrop(options && typeof options === 'object' && !Array.isArray(options) ? options.crop : null);
   /* 全量解码前先读头部尺寸拦截像素炸弹（如 30000×30000 纯色 PNG）。 */
   const header = await readImageDimensionsHeader(file);
   if (header) assertImageDimensionsAllowed(header.width, header.height);
@@ -367,40 +399,52 @@ export async function prepareImagePayload(file) {
     const originalHeight = image.naturalHeight || image.height;
     if (!originalWidth || !originalHeight) throw createVisionImageError('图片尺寸无效，请换一张 PNG / JPG / WebP 图片');
     assertImageDimensionsAllowed(originalWidth, originalHeight);
+    /* 裁剪后的区域是后续缩放与分段计算的基准；不裁剪时就是整图，调用参数与旧版逐项相同。 */
+    const source = resolveCropSource(crop, originalWidth, originalHeight);
+    const sourceX = source.x;
+    const sourceY = source.y;
+    const sourceWidth = source.width;
+    const sourceHeight = source.height;
     const maxSide = 2048;
-    const scale = Math.min(1, maxSide / Math.max(originalWidth, originalHeight));
-    const width = Math.max(1, Math.round(originalWidth * scale));
-    const height = Math.max(1, Math.round(originalHeight * scale));
+    const scale = Math.min(1, maxSide / Math.max(sourceWidth, sourceHeight));
+    const width = Math.max(1, Math.round(sourceWidth * scale));
+    const height = Math.max(1, Math.round(sourceHeight * scale));
     let dataUrl = '';
     let imageDataUrls = [];
+    let sentWidth = width;
+    let sentHeight = height;
 
-    if (originalHeight >= originalWidth * 2.5 && originalHeight > maxSide) {
+    if (sourceHeight >= sourceWidth * 2.5 && sourceHeight > maxSide) {
       const overlap = 96;
       const maxTiles = 6;
-      const tileScale = Math.min(1, 1200 / originalWidth, (maxTiles * (maxSide - overlap) + overlap) / originalHeight);
-      const scaledHeight = Math.floor(originalHeight * tileScale);
+      const tileScale = Math.min(1, 1200 / sourceWidth, (maxTiles * (maxSide - overlap) + overlap) / sourceHeight);
+      const scaledHeight = Math.floor(sourceHeight * tileScale);
       if (scaledHeight > maxSide) {
-        const tileWidth = Math.max(1, Math.round(originalWidth * tileScale));
+        const tileWidth = Math.max(1, Math.round(sourceWidth * tileScale));
         const tileCount = Math.ceil((scaledHeight - overlap) / (maxSide - overlap));
         const step = Math.ceil((scaledHeight - overlap) / tileCount);
         for (let top = 0; top < scaledHeight - overlap; top += step) {
           const tileHeight = Math.min(step + overlap, scaledHeight - top);
-          imageDataUrls.push(encodeVisionImage(image, originalWidth, top / tileScale, tileHeight / tileScale, tileWidth, tileHeight));
+          imageDataUrls.push(encodeVisionImage(image, sourceX, sourceY + top / tileScale, sourceWidth, tileHeight / tileScale, tileWidth, tileHeight));
         }
+        sentWidth = tileWidth;
+        sentHeight = scaledHeight;
         /* 分段图只生成一张小预览图，不再先整张编码再丢弃重编码。 */
-        const previewScale = Math.min(1, 480 / Math.max(originalWidth, originalHeight));
-        const previewWidth = Math.max(1, Math.round(originalWidth * previewScale));
-        const previewHeight = Math.max(1, Math.round(originalHeight * previewScale));
-        dataUrl = encodeVisionImage(image, originalWidth, 0, originalHeight, previewWidth, previewHeight);
+        const previewScale = Math.min(1, 480 / Math.max(sourceWidth, sourceHeight));
+        const previewWidth = Math.max(1, Math.round(sourceWidth * previewScale));
+        const previewHeight = Math.max(1, Math.round(sourceHeight * previewScale));
+        dataUrl = encodeVisionImage(image, sourceX, sourceY, sourceWidth, sourceHeight, previewWidth, previewHeight);
       }
     }
     if (!imageDataUrls.length) {
-      dataUrl = encodeVisionImage(image, originalWidth, 0, originalHeight, width, height);
+      dataUrl = encodeVisionImage(image, sourceX, sourceY, sourceWidth, sourceHeight, width, height);
       imageDataUrls = [dataUrl];
+      sentWidth = width;
+      sentHeight = height;
     }
 
     const bytes = imageDataUrls.reduce((total, url) => total + Math.round((url.length - url.indexOf(',') - 1) * 3 / 4), 0);
-    return { dataUrl, imageDataUrls, originalWidth, originalHeight, bytes };
+    return { dataUrl, imageDataUrls, originalWidth, originalHeight, bytes, cropped: source.cropped, sentWidth, sentHeight };
   } catch (error) {
     if (error && error.code === 'VISION_IMAGE_ERROR') throw error;
     throw createVisionImageError('图片处理失败，请确认是有效的 PNG / JPG / WebP 图片后重试');

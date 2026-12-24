@@ -15,7 +15,11 @@ export const DEFAULT_PREFERENCES = Object.freeze({
   season: 'auto',
   cupVisual: true,
   seenAchievements: Object.freeze([]),
-  lastQuoteDate: ''
+  lastQuoteDate: '',
+  /* 只记账开关：关闭后不再渲染印章墙、不弹解锁提示、不显示今日轻提示。默认开启。 */
+  gamification: true,
+  /* 今日轻提示：打开页面且今天还没有记录时，在首页显示一行可永久关闭的提示。 */
+  dailyNudge: true
 });
 
 const MAX_SEEN_ACHIEVEMENTS = 500;
@@ -24,7 +28,14 @@ const MAX_SEASON_LENGTH = 24;
 const DATE_KEY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
 export function createDefaultPreferences() {
-  return { season: 'auto', cupVisual: true, seenAchievements: [], lastQuoteDate: '' };
+  return {
+    season: 'auto',
+    cupVisual: true,
+    seenAchievements: [],
+    lastQuoteDate: '',
+    gamification: true,
+    dailyNudge: true
+  };
 }
 
 function sanitizeSeason(value) {
@@ -68,6 +79,8 @@ export function normalizePreferences(input) {
   if (seen !== undefined) result.seenAchievements = seen;
   const lastQuoteDate = sanitizeLastQuoteDate(input.lastQuoteDate);
   if (lastQuoteDate !== undefined) result.lastQuoteDate = lastQuoteDate;
+  if (typeof input.gamification === 'boolean') result.gamification = input.gamification;
+  if (typeof input.dailyNudge === 'boolean') result.dailyNudge = input.dailyNudge;
   return result;
 }
 
@@ -82,6 +95,8 @@ function mergePreferences(base, patch) {
   if (seen !== undefined) result.seenAchievements = seen;
   const lastQuoteDate = sanitizeLastQuoteDate(patch.lastQuoteDate);
   if (lastQuoteDate !== undefined) result.lastQuoteDate = lastQuoteDate;
+  if (typeof patch.gamification === 'boolean') result.gamification = patch.gamification;
+  if (typeof patch.dailyNudge === 'boolean') result.dailyNudge = patch.dailyNudge;
   return result;
 }
 

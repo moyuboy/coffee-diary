@@ -1,0 +1,160 @@
+/* ==========================================================================
+   四字判词 · 「白页墨字 · 一枚朱印」
+   - 判词是一枚方印：1.5px 朱红描边 + 6px 圆角 + 朱红 600 字重 18px 字，无阴影、无渐变、无胶囊。
+   - 明细是四行「轴名 + 事实证据 + 4px 朱红细条」，细条只表示占比，不做评价。
+   - 只用 .pal-* 类名；色板全部带 fallback；最小字号 12px；不写优先级覆盖；无过渡动画。
+   ========================================================================== */
+
+.pal {
+  display: block;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  color: var(--ink, #221B16);
+  font-family: inherit;
+}
+
+/* ---------- 未就绪 ---------- */
+.pal-note {
+  margin: 0;
+  padding: 0;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.6;
+  letter-spacing: 0;
+  color: var(--ink-faint, #6E6258);
+}
+
+/* ---------- 判词方印 ---------- */
+.pal-verdict {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  min-height: 44px;
+  margin: 0;
+  padding: 8px 12px;
+  border: 1.5px solid var(--stamp, #B43B22);
+  border-radius: 6px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--stamp, #B43B22);
+  font-family: inherit;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: 0;
+  text-align: left;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.pal-verdict-text {
+  display: block;
+  min-width: 0;
+  font-family: inherit;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: 0;
+  color: var(--stamp, #B43B22);
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.pal-verdict:focus-visible {
+  outline: 2px solid var(--ink, #221B16);
+  outline-offset: 2px;
+}
+
+/* ---------- 四轴明细 ---------- */
+.pal-axes {
+  display: grid;
+  gap: 12px;
+  margin: 12px 0 0;
+  padding: 0;
+  min-width: 0;
+}
+
+.pal-axes[hidden] { display: none; }
+
+.pal-axis {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: baseline;
+  gap: 6px 12px;
+  min-width: 0;
+}
+
+.pal-axis-label {
+  grid-column: 1;
+  grid-row: 1;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: 0;
+  color: var(--ink-soft, #4E433B);
+  white-space: nowrap;
+}
+
+.pal-axis-evidence {
+  grid-column: 2;
+  grid-row: 1;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+  letter-spacing: 0;
+  color: var(--ink-soft, #4E433B);
+  text-align: right;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.pal-axis-track {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  display: block;
+  width: 100%;
+  height: 4px;
+  border: 0;
+  border-radius: 2px;
+  background: var(--surface-2, #ECEAE4);
+  overflow: hidden;
+}
+
+.pal-axis-fill {
+  display: block;
+  height: 100%;
+  border: 0;
+  border-radius: 2px;
+  background: var(--stamp, #B43B22);
+}
+
+/* ---------- 脚注 ---------- */
+.pal-foot {
+  margin: 12px 0 0;
+  padding: 0;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.6;
+  letter-spacing: 0;
+  color: var(--ink-faint, #6E6258);
+}
+
+/* ---------- 窄屏：细条与文字都不溢出 ---------- */
+@media (max-width: 380px) {
+  .pal-axis { gap: 6px 8px; }
+  .pal-axis-label,
+  .pal-axis-evidence { font-size: 12px; }
+}
+
+/* ---------- 动效：本组件本来就没有动画，这里只做显式兜底 ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .pal-axis-fill { transition: none; animation: none; }
+}
