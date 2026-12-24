@@ -252,7 +252,8 @@ h1, h2, h3, h4 { font-family: var(--font-sans); font-weight: 600; letter-spacing
 .month-label + .day-group-head { margin-top: 6px; }
 .day-group-date { font-size: 14px; font-weight: 600; color: var(--ink); }
 .day-group-summary { font-size: 12px; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
-.entry { margin: 0; content-visibility: auto; contain-intrinsic-size: auto 88px; }
+/* 不用 content-visibility:auto：手机长截图 / 强制深色渲染遇到离屏记录会只留空白占位。 */
+.entry { margin: 0; }
 .entry-card {
   appearance: none; -webkit-appearance: none;
   display: flex; align-items: center; justify-content: space-between; gap: 12px;

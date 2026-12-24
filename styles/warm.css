@@ -350,7 +350,6 @@ html[data-season] .cup-no {
 
 .entry {
   margin-top: 8px;
-  contain-intrinsic-size: auto 96px;
 }
 .entry-card {
   padding: 14px 14px !important;
@@ -882,4 +881,44 @@ body {
   .daily-nudge { grid-column: 1; grid-row: 4; margin-top: -4px; }
   .hero-visual { grid-column: 2; grid-row: 1 / span 4; margin: 0 !important; }
   .hero-visual .cup-card { margin: 0 !important; }
+}
+
+/* 手账浅色主题是精心配色的纸面，禁止浏览器强制深色算法二次改色；仅显式选择夜读咖啡时使用自带深色。 */
+html { color-scheme: only light; }
+html[data-theme="night"] { color-scheme: only dark; }
+
+/* ---------- 320px 窄屏：杯卡底部改为「咖啡信息整行 + 价格右下」，避免咖啡名/规格被价格挤成省略号 ---------- */
+@media (max-width: 350px) {
+  .hero-visual .cup-card .cup-card-foot {
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 6px 8px;
+  }
+  .hero-visual .cup-card .cup-main { flex: 1 1 100%; }
+  .hero-visual .cup-card .cup-title { flex-wrap: wrap; row-gap: 0; }
+  .hero-visual .cup-card .cup-price {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 6px;
+    margin-left: auto;
+    text-align: right;
+  }
+  .hero-visual .cup-card .cup-price span { margin: 0; }
+}
+
+/* ---------- ≤350px 窄屏布局细节：回顾卡不把英文品牌拆开；节令眉标在窄屏不再挤成两行 ---------- */
+@media (max-width: 350px) {
+  #recallMount .recall-card {
+    flex-wrap: wrap !important;
+    row-gap: 4px !important;
+  }
+  #recallMount .recall-line { flex: 1 1 100%; }
+  .recall-sep { display: none; }
+  .recall-when,
+  .recall-rest { display: block; }
+  #recallMount .recall-jump {
+    margin-left: auto;
+    min-height: 38px !important;
+    padding: 6px 14px !important;
+  }
 }

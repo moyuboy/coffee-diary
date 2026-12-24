@@ -10,7 +10,7 @@
 
 /* ---------- 1. 四季点缀色（纸底、墨色、印章朱红均不随季节变） ---------- */
 html[data-season] {
-  color-scheme: light;
+  color-scheme: only light;
   --tomato: var(--accent);
   --tomato-deep: var(--accent-ink);
   --tomato-soft: var(--accent-soft);

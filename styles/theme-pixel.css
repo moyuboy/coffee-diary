@@ -22,7 +22,7 @@
 /* ---------- 1. 像素色板与基础令牌（与 domain/themes.js 的 PIXEL_PALETTE 对齐） ---------- */
 html[data-theme="pixel"],
 html[data-theme="pixel"][data-season] {
-  color-scheme: light;
+  color-scheme: only light;
   --px-paper: #F6EBD3;
   --px-paper-light: #FFF9E8;
   --px-surface: #F0DFB9;

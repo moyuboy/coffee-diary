@@ -667,7 +667,7 @@ html[data-theme="warm"] .festival-album-card.is-collected[data-festival-id="xinn
 
 /* ---------- 窄屏：320px 仍不溢出，限定册改单列更好读 ---------- */
 
-@media (max-width: 350px) {
+@media (max-width: 480px) {
   .festival-strip {
     grid-template-areas:
       "motif eyebrow actions"
@@ -788,4 +788,10 @@ html[data-theme="night"] .festival-album-dialog::backdrop {
   .festival-album-seal {
     transform: none;
   }
+}
+
+/* 320px 极窄屏：省掉「节令小笺」与节令名之间的额外间隔点，眉标单行可读。 */
+@media (max-width: 350px) {
+  .festival-strip .festival-eyebrow-sep { display: none; }
+  .festival-eyebrow { column-gap: 4px; }
 }

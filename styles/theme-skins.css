@@ -10,7 +10,7 @@
 /* ---------- 1. 主题色板与表面令牌 ---------- */
 
 html[data-theme="lab"] {
-  color-scheme: light;
+  color-scheme: only light;
   --paper: #F3F5EE;
   --paper-light: #FBFDF7;
   --surface-2: #E5EDE4;
@@ -81,7 +81,7 @@ html[data-theme="lab"] {
 }
 
 html[data-theme="book"] {
-  color-scheme: light;
+  color-scheme: only light;
   --paper: #F1E7D3;
   --paper-light: #FBF5E7;
   --surface-2: #E8DCC6;
@@ -151,7 +151,7 @@ html[data-theme="book"] {
 }
 
 html[data-theme="night"] {
-  color-scheme: dark;
+  color-scheme: only dark;
   --paper: #221B16;
   --paper-light: #2C241D;
   --surface-2: #1B1511;
@@ -222,7 +222,7 @@ html[data-theme="night"] {
 
 /* custom 的纸/墨/点缀/印泥来自 inline style；这里只给由它们派生的表面令牌。 */
 html[data-theme="custom"] {
-  color-scheme: light;
+  color-scheme: only light;
   --r-control: 8px;
   --r-surface: 12px;
   --shadow-card: var(--skin-shadow-card);

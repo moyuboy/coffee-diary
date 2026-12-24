@@ -131,7 +131,26 @@ export function createRecallView(options = {}) {
 
     const paragraph = doc.createElement('p');
     paragraph.className = 'recall-line';
-    paragraph.textContent = line;
+    /* 把「去年今天 时间」与后面的「品牌 品名 · 温度 · 杯型」拆成两个可控制换行的片段：
+       textContent 与 formatMemoryLine 完全一致；窄屏（≤350px）由 CSS 分成两行并隐藏分隔点，
+       避免在 320px 下把英文品牌名和品名从中间拆开，也避免第二行以分隔符开头。 */
+    const splitAt = line.indexOf(' · ');
+    const whenSpan = doc.createElement('span');
+    whenSpan.className = 'recall-when';
+    if (splitAt > 0) {
+      whenSpan.textContent = line.slice(0, splitAt);
+      paragraph.appendChild(whenSpan);
+      const sep = doc.createElement('span');
+      sep.className = 'recall-sep';
+      sep.textContent = ' · ';
+      const restSpan = doc.createElement('span');
+      restSpan.className = 'recall-rest';
+      restSpan.textContent = line.slice(splitAt + 3);
+      paragraph.append(sep, restSpan);
+    } else {
+      whenSpan.textContent = line;
+      paragraph.appendChild(whenSpan);
+    }
     card.appendChild(paragraph);
 
     if (onJumpToDate) {
