@@ -161,6 +161,10 @@ export function createAppearanceView(options = {}) {
             : DEFAULT_AUTO_LABEL;
         }
       }
+      const seasonNoteEl = doc && typeof doc.getElementById === 'function' ? doc.getElementById('seasonNote') : null;
+      if (seasonNoteEl) {
+        seasonNoteEl.textContent = SEASONS[getResolvedSeason()]?.tagline || '';
+      }
       if (typeof selectEl.setAttribute === 'function') selectEl.setAttribute('data-season-preference', state.season);
     }
     if (toggleInput) {

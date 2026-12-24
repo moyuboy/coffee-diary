@@ -16,28 +16,31 @@ html[data-season] {
   --tomato-soft: var(--accent-soft);
 }
 html[data-season="spring"] {
-  --accent: #B43B3F;
-  --accent-ink: #A02E35;
-  --accent-soft: #F8E9EA;
+  --accent: #C2464B;
+  --accent-ink: #A6373D;
+  --accent-soft: #F8E3E4;
+  --paper: #FAF1EE;
 }
 html[data-season="summer"] {
-  --accent: #246B7C;
-  --accent-ink: #1B5665;
-  --accent-soft: #E5F1F3;
+  --accent: #23778A;
+  --accent-ink: #1C616F;
+  --accent-soft: #DFF0F2;
+  --paper: #EFF6F4;
 }
 html[data-season="autumn"] {
-  --accent: #B43B22;
-  --accent-ink: #A3331C;
-  --accent-soft: #F7E8E2;
+  --accent: #C05A24;
+  --accent-ink: #9E4719;
+  --accent-soft: #F7E6D5;
+  --paper: #FAF3E7;
 }
 html[data-season="winter"] {
-  --accent: #2F5D46;
-  --accent-ink: #264C39;
-  --accent-soft: #E7F0EA;
+  --accent: #356B50;
+  --accent-ink: #2B5941;
+  --accent-soft: #E3EFE6;
+  --paper: #F3F3EC;
 }
 
 /* ---------- 2. 杯子器物插画卡（白底 1px hairline，无网格、无光晕、无贴纸、无胶囊） ---------- */
-html[data-season] .cup-card,
 .hero-visual .cup-card {
   position: relative;
   overflow: hidden;
@@ -53,22 +56,18 @@ html[data-season] .cup-card,
   font-family: inherit;
   letter-spacing: 0;
 }
-html[data-season] .cup-card::before,
-html[data-season] .cup-card::after,
 .hero-visual .cup-card::before,
 .hero-visual .cup-card::after {
   content: none !important;
   display: none !important;
 }
 
-html[data-season] .cup-card-top,
 .hero-visual .cup-card-top {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
 }
-html[data-season] .cup-card .cup-badge,
 .hero-visual .cup-card .cup-badge {
   display: inline;
   margin: 0;
@@ -83,10 +82,8 @@ html[data-season] .cup-card .cup-badge,
   text-transform: none;
   color: var(--ink-soft, #4E433B);
 }
-html[data-season] .cup-card .cup-badge i,
 .hero-visual .cup-card .cup-badge i { display: none !important; }
 
-html[data-season] .cup-card .cup-no,
 .hero-visual .cup-card .cup-no {
   margin: 0;
   font-family: inherit;
@@ -97,9 +94,8 @@ html[data-season] .cup-card .cup-no,
   letter-spacing: 0;
   color: var(--ink-faint, #6E6258);
 }
-html[data-season] .cup-card .cup-no b { font-size: inherit; color: inherit; font-weight: 500; }
+.cup-card .cup-no b { font-size: inherit; color: inherit; font-weight: 500; }
 
-html[data-season] .cup-stage,
 .hero-visual .cup-stage {
   position: relative;
   display: grid;
@@ -108,10 +104,8 @@ html[data-season] .cup-stage,
   height: 188px;
   margin: 8px 0 4px;
 }
-html[data-season] .cup-stage::before,
 .hero-visual .cup-stage::before { content: none !important; display: none !important; }
 
-html[data-season] .cup-flip-btn,
 .hero-visual .cup-flip-btn {
   appearance: none;
   -webkit-appearance: none;
@@ -134,13 +128,11 @@ html[data-season] .cup-flip-btn,
   -webkit-user-select: none;
   user-select: none;
 }
-html[data-season] .cup-flip-btn:focus-visible,
 .hero-visual .cup-flip-btn:focus-visible {
   outline: 2px solid var(--accent, #B43B22);
   outline-offset: 2px;
 }
 
-html[data-season] .cup-flip-inner,
 .hero-visual .cup-flip-inner {
   position: relative;
   display: block;
@@ -149,10 +141,8 @@ html[data-season] .cup-flip-inner,
   transform-style: preserve-3d;
   transition: transform .42s cubic-bezier(.2, .75, .25, 1);
 }
-html[data-season] .cup-stage.is-flipped .cup-flip-inner,
 .hero-visual .cup-stage.is-flipped .cup-flip-inner { transform: rotateY(180deg); }
 
-html[data-season] .cup-face,
 .hero-visual .cup-face {
   position: absolute;
   inset: 0;
@@ -162,13 +152,9 @@ html[data-season] .cup-face,
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
 }
-html[data-season] .cup-face-front,
 .hero-visual .cup-face-front { transform: rotateY(0deg); }
-html[data-season] .cup-face-back,
 .hero-visual .cup-face-back { transform: rotateY(180deg); }
 
-html[data-season] .cup-card .cup-svg,
-html[data-season] .cup-face-front .cup-svg,
 .hero-visual .cup-svg {
   position: static;
   width: min(100%, 250px);
@@ -178,13 +164,10 @@ html[data-season] .cup-face-front .cup-svg,
   transform: none;
   transition: none;
 }
-html[data-season] .cup-svg .steam path,
 .hero-visual .cup-svg .steam path { animation: none !important; }
 
 /* 杯渍环与器物线稿：只做描边，不加动效、不加发光；环不拦截点击（翻面按钮仍可点）。 */
-html[data-season] .cup-svg .cup-rings,
 .hero-visual .cup-svg .cup-rings { pointer-events: none; }
-html[data-season] .cup-svg .cup-ring,
 .hero-visual .cup-svg .cup-ring {
   animation: none !important;
   transition: none !important;
@@ -192,7 +175,6 @@ html[data-season] .cup-svg .cup-ring,
 }
 
 /* 翻面签文卡：浅暖白 #FAF8F4 细边小卡，无内虚线、无咖啡渍、无缝线 */
-html[data-season] .cup-quote,
 .hero-visual .cup-quote {
   display: flex;
   flex-direction: column;
@@ -211,8 +193,6 @@ html[data-season] .cup-quote,
   color: var(--ink, #221B16);
   text-align: left;
 }
-html[data-season] .cup-quote::before,
-html[data-season] .cup-quote::after,
 .hero-visual .cup-quote::before,
 .hero-visual .cup-quote::after { content: none !important; display: none !important; }
 
@@ -223,7 +203,6 @@ html[data-season] .cup-quote::after,
   flex-wrap: wrap;
   gap: 4px 12px;
 }
-html[data-season] .cup-quote .cup-quote-kicker,
 .hero-visual .cup-quote .cup-quote-kicker {
   display: inline;
   margin: 0;
@@ -236,7 +215,6 @@ html[data-season] .cup-quote .cup-quote-kicker,
   text-indent: 0;
   color: var(--stamp, #B43B22);
 }
-html[data-season] .cup-quote .cup-quote-date,
 .hero-visual .cup-quote .cup-quote-date {
   display: inline;
   margin: 0;
@@ -247,7 +225,6 @@ html[data-season] .cup-quote .cup-quote-date,
   letter-spacing: 0;
   color: var(--ink-faint, #6E6258);
 }
-html[data-season] .cup-quote .cup-quote-text,
 .hero-visual .cup-quote .cup-quote-text {
   display: block;
   margin: 0;
@@ -262,7 +239,6 @@ html[data-season] .cup-quote .cup-quote-text,
 }
 
 /* 底部信息：品牌·门店 / 咖啡名+杯型 / 规格一行 / 右对齐实付 */
-html[data-season] .cup-card-foot,
 .hero-visual .cup-card-foot {
   display: flex;
   align-items: flex-end;
@@ -273,7 +249,6 @@ html[data-season] .cup-card-foot,
 }
 .hero-visual .cup-main { flex: 1 1 auto; min-width: 0; }
 
-html[data-season] .cup-card .cup-brand,
 .hero-visual .cup-card .cup-brand {
   margin: 0 0 4px;
   font-family: inherit;
@@ -286,7 +261,6 @@ html[data-season] .cup-card .cup-brand,
   overflow: hidden;
   text-overflow: ellipsis;
 }
-html[data-season] .cup-card .cup-title,
 .hero-visual .cup-card .cup-title {
   display: flex;
   align-items: baseline;
@@ -314,7 +288,6 @@ html[data-season] .cup-card .cup-title,
   font-weight: inherit;
   color: inherit;
 }
-html[data-season] .cup-card .cup-title .cup-size,
 .hero-visual .cup-card .cup-title .cup-size {
   display: inline-block;
   flex: 0 0 auto;
@@ -334,7 +307,6 @@ html[data-season] .cup-card .cup-title .cup-size,
   overflow: hidden;
   text-overflow: ellipsis;
 }
-html[data-season] .cup-card .cup-specs,
 .hero-visual .cup-card .cup-specs {
   display: block;
   margin: 4px 0 0;
@@ -348,13 +320,11 @@ html[data-season] .cup-card .cup-specs,
   overflow: hidden;
   text-overflow: ellipsis;
 }
-html[data-season] .cup-card .cup-price,
 .hero-visual .cup-card .cup-price {
   flex: 0 0 auto;
   margin: 0;
   text-align: right;
 }
-html[data-season] .cup-card .cup-price span,
 .hero-visual .cup-card .cup-price span {
   display: block;
   margin: 0 0 2px;
@@ -365,7 +335,6 @@ html[data-season] .cup-card .cup-price span,
   letter-spacing: 0;
   color: var(--ink-faint, #6E6258);
 }
-html[data-season] .cup-card .cup-price strong,
 .hero-visual .cup-card .cup-price strong {
   font-family: inherit;
   font-size: 1.25rem;
@@ -379,7 +348,6 @@ html[data-season] .cup-card .cup-price strong,
 .hero-visual .cup-time { display: none; }
 
 /* 空账本杯卡：干净白底文字块，无虚线圆图标 */
-html[data-season] .cup-card.cup-card-empty,
 .hero-visual .cup-card.cup-card-empty {
   display: flex;
   flex-direction: column;
@@ -390,9 +358,7 @@ html[data-season] .cup-card.cup-card-empty,
   padding: 26px 20px;
   text-align: center;
 }
-html[data-season] .cup-card.cup-card-empty::before,
 .hero-visual .cup-card.cup-card-empty::before { content: none !important; display: none !important; }
-html[data-season] .cup-card.cup-card-empty h2,
 .hero-visual .cup-card.cup-card-empty h2 {
   margin: 0;
   font-family: inherit;
@@ -402,7 +368,6 @@ html[data-season] .cup-card.cup-card-empty h2,
   letter-spacing: 0;
   color: var(--ink, #221B16);
 }
-html[data-season] .cup-card.cup-card-empty p,
 .hero-visual .cup-card.cup-card-empty p {
   margin: 0;
   font-size: .8125rem;
@@ -472,7 +437,7 @@ html[data-season] #seasonSelect:focus-visible,
 #seasonSelect option { background: #FFFFFF; color: var(--ink, #221B16); font-weight: 400; }
 
 /* 开关：左文案、右原生 checkbox（DOM 中 input 在前，用 row-reverse 排布），无卡中卡边框 */
-html[data-season] .appearance-card .config-check,
+.appearance-card .config-check,
 .appearance-card .config-check {
   flex-direction: row-reverse;
   align-items: center;
@@ -513,50 +478,34 @@ html[data-season] .appearance-card .config-check,
 @media (max-width: 760px) {
   html[data-season] #seasonSelect,
   .appearance-card #seasonSelect { font-size: 16px; min-height: 44px; }
-  html[data-season] .cup-stage,
-  .hero-visual .cup-stage { height: 176px; margin-top: 6px; }
-  html[data-season] .cup-card .cup-svg,
-  html[data-season] .cup-face-front .cup-svg,
-  .hero-visual .cup-svg { width: min(100%, 236px); }
-  html[data-season] .cup-quote,
-  .hero-visual .cup-quote { padding: 15px 16px; gap: 8px; }
+    .hero-visual .cup-stage { height: 176px; margin-top: 6px; }
+      .hero-visual .cup-svg { width: min(100%, 236px); }
+    .hero-visual .cup-quote { padding: 15px 16px; gap: 8px; }
 }
 
 @media (max-width: 380px) {
-  html[data-season] .cup-card,
-  .hero-visual .cup-card { padding: 14px 14px 14px; }
-  html[data-season] .cup-stage,
-  .hero-visual .cup-stage { height: 164px; }
-  html[data-season] .cup-card-foot,
-  .hero-visual .cup-card-foot { gap: 10px; }
-  html[data-season] .cup-card .cup-price strong,
-  .hero-visual .cup-card .cup-price strong { font-size: 1.1875rem; }
-  html[data-season] .cup-quote,
-  .hero-visual .cup-quote { padding: 14px 14px; gap: 6px; }
+    .hero-visual .cup-card { padding: 14px 14px 14px; }
+    .hero-visual .cup-stage { height: 164px; }
+    .hero-visual .cup-card-foot { gap: 10px; }
+    .hero-visual .cup-card .cup-price strong { font-size: 1.1875rem; }
+    .hero-visual .cup-quote { padding: 14px 14px; gap: 6px; }
 }
 
 /* ---------- 减少动态效果：翻面改为纯淡入淡出，无 3D 旋转 ---------- */
 @media (prefers-reduced-motion: reduce) {
-  html[data-season] .cup-flip-inner,
-  .hero-visual .cup-flip-inner {
+    .hero-visual .cup-flip-inner {
     transform: none !important;
     transition: none !important;
   }
-  html[data-season] .cup-stage.is-flipped .cup-flip-inner,
-  .hero-visual .cup-stage.is-flipped .cup-flip-inner { transform: none !important; }
-  html[data-season] .cup-face,
-  .hero-visual .cup-face {
+    .hero-visual .cup-stage.is-flipped .cup-flip-inner { transform: none !important; }
+    .hero-visual .cup-face {
     transform: none !important;
     backface-visibility: visible !important;
     -webkit-backface-visibility: visible !important;
     transition: opacity .16s ease !important;
   }
-  html[data-season] .cup-face-front,
-  .hero-visual .cup-face-front { opacity: 1; }
-  html[data-season] .cup-face-back,
-  .hero-visual .cup-face-back { opacity: 0; }
-  html[data-season] .cup-stage.is-flipped .cup-face-front,
-  .hero-visual .cup-stage.is-flipped .cup-face-front { opacity: 0; }
-  html[data-season] .cup-stage.is-flipped .cup-face-back,
-  .hero-visual .cup-stage.is-flipped .cup-face-back { opacity: 1; }
+    .hero-visual .cup-face-front { opacity: 1; }
+    .hero-visual .cup-face-back { opacity: 0; }
+    .hero-visual .cup-stage.is-flipped .cup-face-front { opacity: 0; }
+    .hero-visual .cup-stage.is-flipped .cup-face-back { opacity: 1; }
 }

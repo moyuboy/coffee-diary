@@ -66,13 +66,13 @@ function renderDayCell(cell, todayKey, selectedDayKey) {
 
 function buildTipText(selectedCell, fallbackKey) {
   if (selectedCell) {
-    return `已选 ${selectedCell.month}月${selectedCell.day}日 · 再点一次取消`;
+    return `选中了 ${selectedCell.month} 月 ${selectedCell.day} 日，再点一次取消筛选`;
   }
   if (fallbackKey && /^\d{4}-\d{2}-\d{2}$/.test(fallbackKey)) {
     const [, m, d] = fallbackKey.split('-').map(Number);
-    return `已选 ${m}月${d}日 · 再点一次取消`;
+    return `选中了 ${m} 月 ${d} 日，再点一次取消筛选`;
   }
-  return '点有杯印的日子筛选';
+  return '点一点盖了杯印的日期，看看那天喝了什么';
 }
 
 function renderEmptyState(latestMonth, viewYear, viewMonth) {
@@ -86,7 +86,7 @@ function renderEmptyState(latestMonth, viewYear, viewMonth) {
     : '';
   return `
     <div class="cal-empty">
-      <p class="cal-empty-title">本月还没有记录</p>
+      <p class="cal-empty-title">这个月还是一张干净的纸，第一杯等你来盖。</p>
       ${jumpMarkup}
     </div>`;
 }
@@ -114,7 +114,7 @@ function buildMarkup(view) {
   <header class="cal-head">
     <h2 class="cal-title" id="cal-title-${uid}">月历</h2>
     <div class="cal-summary">
-      <p class="cal-summary-line">本月点亮 ${esc(formatCups(summary.litDays))} 天 · ${esc(formatCups(summary.cups))} 杯 · ¥${esc(formatMoney(summary.paid))}</p>
+      <p class="cal-summary-line">点亮 ${esc(formatCups(summary.litDays))} 天 · 共 ${esc(formatCups(summary.cups))} 杯</p>
     </div>
   </header>
 
@@ -133,7 +133,7 @@ function buildMarkup(view) {
   </div>
   ${isEmpty ? renderEmptyState(latestMonth, month.year, month.month) : ''}
   <footer class="cal-foot">
-    <p class="cal-legend">浅色 1 杯 · 中色 2 杯 · 深色 3 杯以上</p>
+    <p class="cal-legend">杯印颜色越深，那天喝的杯数越多</p>
     <p class="${tipClass}" aria-live="polite" aria-atomic="true">${tipMarkup}</p>
   </footer>
 </section>`;

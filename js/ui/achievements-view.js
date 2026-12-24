@@ -16,7 +16,7 @@ import * as preferencesModule from '../services/preferences.js';
 
 const MAX_ANNOUNCE = 2;
 const MASKED_NAME = '隐藏印章';
-const OFF_TEXT = '印章已关闭，可在「手账设置」里重新打开。';
+const OFF_TEXT = '印章先收进盒子里了。想盖章的时候，去「手账设置」打开就好。';
 
 /* ---------- 偏好适配（支持注入；任何存储异常都静默降级为内存已看） ---------- */
 
@@ -88,19 +88,25 @@ function formatProgress(entry) {
   return `${entry.current} / ${entry.target} ${entry.unit}`;
 }
 
-/* 已收集：56px 朱红细线单线圆章（圆内一个汉字 icon）+ 下方 12px 名称。 */
+/* 已收集：64px 双环朱红印章（外粗内细 + 内环小齿点 + 篆意单字）+ 下方名称。 */
 function renderUnlockedCard(entry, freshIds) {
   const classes = ['ach-card', 'is-unlocked'];
   if (freshIds.has(entry.id)) classes.push('is-fresh');
   const icon = entry.icon || '印';
   const ariaLabel = `${entry.name}，已解锁。${entry.description}`;
   return `<li class="${classes.join(' ')}" data-ach-id="${esc(entry.id)}" data-state="unlocked" aria-label="${esc(ariaLabel)}">
-      <span class="ach-stamp" aria-hidden="true"><span class="ach-stamp-glyph">${esc(icon)}</span></span>
+      <span class="ach-stamp" aria-hidden="true">
+        <svg class="ach-stamp-svg" viewBox="0 0 72 72">
+          <circle class="ach-stamp-outer" cx="36" cy="36" r="33" fill="none" stroke="currentColor" stroke-width="2.8"/>
+          <circle class="ach-stamp-inner" cx="36" cy="36" r="26" fill="none" stroke="currentColor" stroke-width="1.2" stroke-dasharray="2.4 2.2"/>
+          <text x="36" y="45" text-anchor="middle" class="ach-stamp-svg-text" fill="currentColor">${esc(icon)}</text>
+        </svg>
+      </span>
       <span class="ach-name">${esc(entry.name)}</span>
     </li>`;
 }
 
-/* 待解锁：44px 扁平清单行（细线圈序号 + 名称/条件 + 右侧进度），行间 1px hairline。 */
+/* 待解锁：暖白清单卡（序号圆环 + 名称/条件 + 右侧进度与小进度条）。 */
 function renderLockedCard(entry, index, domId) {
   const masked = Boolean(entry.hidden);
   const displayName = masked ? MASKED_NAME : entry.name;
@@ -112,14 +118,18 @@ function renderLockedCard(entry, index, domId) {
     ? `隐藏印章，未解锁。${entry.hint || ''} 进度 ${progressText}`
     : `${entry.name}，未解锁。${entry.description} 进度 ${progressText}`;
   const seq = String(index + 1).padStart(2, '0');
+  const ratio = entry.target > 0 ? Math.max(0, Math.min(100, Math.round((entry.current / entry.target) * 100))) : 0;
 
   return `<li class="${classes.join(' ')}" data-ach-id="${esc(domId)}" data-state="locked" aria-label="${esc(ariaLabel)}">
-      <span class="ach-order" aria-hidden="true">${esc(seq)}</span>
+      <span class="ach-order" aria-hidden="true"><span>${esc(seq)}</span></span>
       <span class="ach-body">
         <span class="ach-name">${esc(displayName)}</span>
         ${detailText ? `<span class="ach-desc${masked ? ' is-hint' : ''}">${esc(detailText)}</span>` : ''}
       </span>
-      <span class="ach-progress" aria-hidden="true">${esc(progressText)}</span>
+      <span class="ach-progress-wrap">
+        <span class="ach-progress" aria-hidden="true">${esc(progressText)}</span>
+        <span class="ach-mini-track" aria-hidden="true"><span class="ach-mini-fill" style="width:${ratio}%"></span></span>
+      </span>
     </li>`;
 }
 
@@ -162,10 +172,18 @@ function buildMarkup(result, freshIds) {
     : '';
 
   const streakLine = buildStreakLine(result.streak);
+  const introLine = unlockedCount === 0
+    ? '记下的每一杯，都会攒成一枚小小的印章。'
+    : unlockedCount >= total
+      ? '十二枚都集齐了，这本手账已经很有分量。'
+      : `已经集到 ${unlockedCount} 枚，下一枚也快了。`;
 
   return `<section class="ach" aria-labelledby="achTitle">
     <header class="ach-head${streakLine ? ' has-streak' : ''}">
-      <h2 class="ach-title" id="achTitle">印章</h2>
+      <div class="ach-title-block">
+        <h2 class="ach-title" id="achTitle">印章收集册</h2>
+        <p class="ach-subline">${esc(introLine)}</p>
+      </div>
       <span class="ach-tally-line">已收集 <strong class="ach-tally-num">${unlockedCount}</strong><span class="ach-tally-total">/ ${total}</span></span>
     </header>
     ${streakLine}
@@ -180,7 +198,7 @@ function buildStreakLine(streak) {
   const longestStreak = Number(streak && streak.longestStreak);
   if (!Number.isFinite(totalDays) || totalDays <= 0) return '';
   const longest = Number.isFinite(longestStreak) && longestStreak > 0 ? longestStreak : 0;
-  return `<p class="ach-streak-line">累计 ${esc(totalDays)} 天 · 最长连记 ${esc(longest)} 天</p>`;
+  return `<p class="ach-streak-line">账本里留下了 ${esc(totalDays)} 天的记录，最长连着记了 ${esc(longest)} 天</p>`;
 }
 
 /* 只记账开关关闭时：一行收起提示，不渲染任何印章，不带图标、动效与按钮。 */

@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
-<meta name="theme-color" content="#F5F4F1">
-<title>一杯志 · 我的咖啡手账</title>
+<meta name="theme-color" content="#FBF6ED">
+<title>一杯志 · 把喝过的日子留个印</title>
 <meta name="description" content="一杯志：把每天喝过的咖啡、口味和花费记成一本小账。">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='32' fill='%232A1A12'/%3E%3Cpath d='M18 27h22v10a8 8 0 0 1-8 8h-6a8 8 0 0 1-8-8V27Z' fill='%23F6EDDF'/%3E%3Cpath d='M40 29h3a5 5 0 0 1 0 10h-3' fill='none' stroke='%23F6EDDF' stroke-width='3'/%3E%3Cpath d='M24 17c0-2 2-3 2-5M31 17c0-2 2-3 2-5' fill='none' stroke='%23F0A66B' stroke-width='2.5' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="modulepreload" href="./js/domain/records.js">
@@ -25,6 +25,7 @@
 <link rel="stylesheet" href="./styles/features/palette.css">
 <link rel="stylesheet" href="./styles/features/recall.css">
 <link rel="stylesheet" href="./styles/mobile.css">
+<link rel="stylesheet" href="./styles/warm.css">
 </head><body id="top">
 <a class="skip-link" href="#journal">跳到咖啡记录</a>
 
@@ -54,7 +55,7 @@
         </svg>
       </span>
       <span class="brand-text">
-        <strong>一杯志</strong>
+        <strong>一杯志</strong><small class="brand-sub">咖啡手账小册</small>
       </span>
     </a>
     <nav class="site-nav" aria-label="主导航">
@@ -80,8 +81,15 @@
 <main class="page">
   <section class="ledger-head" aria-labelledby="pageTitle">
     <div class="ledger-head-top">
-      <h1 id="pageTitle">咖啡手账</h1>
-      <p class="ledger-date-note" id="headerDate">—</p>
+      <div class="ledger-title-wrap">
+        <span class="ledger-eyebrow">咖啡手账 · 我的口味日记</span>
+        <h1 id="pageTitle">喝过的每一杯，<br class="title-br">都算数。</h1>
+      </div>
+      <div class="ledger-date-box">
+        <span class="ledger-date-label">今日</span>
+        <p class="ledger-date-note" id="headerDate">—</p>
+        <p class="ledger-season-note" id="seasonNote">捧一杯热乎的</p>
+      </div>
     </div>
     <dl class="ledger-stats" aria-label="账本概览">
       <div class="ledger-stat"><dt>累计杯数</dt><dd><span id="statCups">0</span> 杯</dd></div>
@@ -102,7 +110,7 @@
 
   <section class="journal" id="journal" aria-labelledby="journalTitle">
     <div class="section-head">
-      <h2 id="journalTitle">记录</h2>
+      <h2 id="journalTitle">最近的咖啡</h2>
       <p class="section-note" id="recordCount" aria-live="polite">共 0 条记录</p>
     </div>
     <div class="journal-layout">
@@ -142,7 +150,7 @@
 
         <section class="journal-block" id="cupCalendarSection" aria-label="杯印月历">
           <div id="calendarMount"></div>
-          <div id="monthNoteMount" hidden></div>
+          <aside class="month-note-card" id="monthNoteWrap" aria-label="本月小结"><span class="month-note-pin" aria-hidden="true"></span><div id="monthNoteMount" hidden></div></aside>
         </section>
         <section class="journal-block" id="sealSection" aria-label="咖啡印章">
           <div id="achievementsMount"></div>
@@ -180,10 +188,10 @@
             <span>季节点缀色</span>
             <select id="seasonSelect" name="seasonSelect">
               <option value="auto">自动（随月份）</option>
-              <option value="spring">春</option>
-              <option value="summer">夏</option>
-              <option value="autumn">秋</option>
-              <option value="winter">冬</option>
+              <option value="spring">春 · 山茶红</option>
+              <option value="summer">夏 · 青瓷蓝</option>
+              <option value="autumn">秋 · 栗橙</option>
+              <option value="winter">冬 · 松针绿</option>
             </select>
           </label>
           <label class="config-check appearance-toggle" for="cupVisualToggle">

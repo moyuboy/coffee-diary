@@ -51,10 +51,10 @@ export function buildSummaryLine(profile) {
   const source = profile && typeof profile === 'object' ? profile : {};
   const tag = Array.isArray(source.tags) && source.tags[0] ? String(source.tags[0]) : '';
   const brand = Array.isArray(source.brands) && source.brands[0] ? String(source.brands[0]) : '';
-  if (tag && brand) return `常点${tag}，常喝${brand}`;
-  if (brand) return `常喝${brand}`;
-  if (tag) return `偏爱${tag}`;
-  return '正在积累自己的咖啡口味';
+  if (tag && brand) return `一杯「${tag}」，最常去${brand}`;
+  if (brand) return `最常去的那家，是${brand}`;
+  if (tag) return `这一阵子偏爱「${tag}」`;
+  return '正把每一杯慢慢写进手账里';
 }
 
 function renderHeader(title, subtitle = '') {
@@ -108,6 +108,7 @@ function renderCard(profile, mode) {
       <span class="clink-card-role">${role}</span>
     </div>
     <p class="clink-card-summary">${esc(buildSummaryLine(profile))}</p>
+    <p class="clink-card-intro">${isOwn ? '如果你也想认识我的口味，从这里开始：' : '朋友把 TA 的咖啡口味寄了过来：'}</p>
     <dl class="clink-card-numbers${numbersClass}">
       <div>
         <dt>累计杯数</dt>
@@ -130,7 +131,12 @@ function renderCard(profile, mode) {
       <h4 class="clink-card-label">冷热偏好</h4>
       ${renderTemperature(profile)}
     </section>
-    <footer class="clink-card-foot"><span class="clink-card-fineprint">不含金额与门店</span></footer>
+    <footer class="clink-card-foot">
+      <span class="clink-card-fineprint">只聊口味，不谈账单</span>
+      <span class="clink-card-seal" aria-hidden="true">
+        <svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="29" fill="none" stroke="currentColor" stroke-width="2.6"/><circle cx="32" cy="32" r="23" fill="none" stroke="currentColor" stroke-width="1.1" stroke-dasharray="2 2"/><text x="32" y="39" text-anchor="middle" fill="currentColor" font-size="20" font-weight="700">碰杯</text></svg>
+      </span>
+    </footer>
   </article>`;
 }
 
@@ -212,7 +218,7 @@ function renderSaveImageButton() {
 }
 
 function renderEmptyHtml() {
-  return `${renderHeader('碰杯名片', '分享杯数、品牌和口味，不含金额与门店。')}
+  return `${renderHeader('碰杯名片', '把你的口味写成一张小卡，寄给朋友碰个杯。')}
     <div class="clink-state clink-empty">
       <p class="clink-state-copy">先记下一杯咖啡，就能生成可以分享给朋友的碰杯名片。</p>
     </div>
@@ -243,7 +249,7 @@ function canNativeShare() {
 }
 
 function renderOwnHtml(profile) {
-  return `${renderHeader('碰杯名片', '分享杯数、品牌和口味，不含金额与门店。')}
+  return `${renderHeader('碰杯名片', '把你的口味写成一张小卡，寄给朋友碰个杯。')}
     ${renderCard(profile, 'own')}
     <div class="clink-actions">
       <button type="button" class="btn-solid clink-btn clink-primary" data-clink-action="copy-own" data-clink-copy>
@@ -259,7 +265,7 @@ function renderOwnHtml(profile) {
 
 function renderFriendHtml(profile, compat) {
   const canReturn = !!(compat && compat.available);
-  return `${renderHeader('好友的碰杯名片', '这是一张只读名片，不会写入你的账本。')}
+  return `${renderHeader('朋友寄来一张名片', '看看你们的口味有多合得来（只读，不会写进你的账本）。')}
     ${renderCard(profile, 'friend')}
     ${renderMatch(compat)}
     <div class="clink-actions">
@@ -285,15 +291,15 @@ const CARD_IMAGE_LOGICAL_HEIGHT = CARD_IMAGE_HEIGHT / CARD_IMAGE_SCALE;
 const CARD_IMAGE_RADIUS = 10;
 const CARD_IMAGE_FONT_STACK = '"PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif';
 const CARD_IMAGE_COLORS = Object.freeze({
-  paper: '#F5F4F1',
-  card: '#FFFFFF',
-  chip: '#ECEAE4',
-  track: '#ECEAE4',
-  ink: '#221B16',
-  inkSoft: '#4E433B',
-  inkFaint: '#6E6258',
-  stamp: '#B43B22',
-  hairline: 'rgba(34,27,22,.10)'
+  paper: '#FBF6ED',
+  card: '#FFFDF8',
+  chip: '#F3E8D6',
+  track: '#EFE5D6',
+  ink: '#2F2117',
+  inkSoft: '#5B493C',
+  inkFaint: '#7A6959',
+  stamp: '#B63A21',
+  hairline: 'rgba(74,51,35,.14)'
 });
 const CARD_IMAGE_LAYOUT = Object.freeze({
   margin: 12,
@@ -310,14 +316,14 @@ const CARD_IMAGE_LAYOUT = Object.freeze({
   footerPadTop: 10
 });
 const CARD_IMAGE_BRANDMARK = '一杯志 · 咖啡名片';
-const CARD_IMAGE_FINEPRINT = '不含金额与门店 · 仅供娱乐';
-const CARD_IMAGE_STAMP_CHAR = '杯';
+const CARD_IMAGE_FINEPRINT = '只聊口味，不谈账单';
+const CARD_IMAGE_STAMP_CHAR = '碰';
 const CARD_IMAGE_DOWNLOAD_NAME = 'coffee-card.png';
 /* 冷热三行：同一种朱红，只用不透明度区分主次（不用橙 / 蓝 / 米三色）。 */
 const CARD_IMAGE_TEMPERATURE_ROWS = Object.freeze([
-  Object.freeze({ key: 'hot', label: '热', alpha: 1 }),
-  Object.freeze({ key: 'ice', label: '冰', alpha: 0.72 }),
-  Object.freeze({ key: 'room', label: '常温', alpha: 0.48 })
+  Object.freeze({ key: 'hot', label: '热', color: '#B84A2B', alpha: 1 }),
+  Object.freeze({ key: 'ice', label: '冰', color: '#2B7C8F', alpha: 1 }),
+  Object.freeze({ key: 'room', label: '常温', color: '#C99742', alpha: 1 })
 ]);
 /* 从舒适到紧凑的排版档位：正文超出卡片版心时依次降档。
    最小字号 10 逻辑像素 = 30 实际像素（底部一行始终 12 逻辑 = 36 实际像素）。 */
@@ -721,11 +727,8 @@ function drawCardBlock(ctx, plan, data, role, block, y) {
       const fillWidth = count > 0 ? (Math.max(3, percent) / 100) * trackWidth : 0;
       if (fillWidth > 0) {
         traceRoundRect(ctx, trackX, centerY - CARD_IMAGE_LAYOUT.trackHeight / 2, fillWidth, CARD_IMAGE_LAYOUT.trackHeight, 2);
-        ctx.save();
-        ctx.globalAlpha = row.alpha;
-        ctx.fillStyle = CARD_IMAGE_COLORS.stamp;
+        ctx.fillStyle = row.color || CARD_IMAGE_COLORS.stamp;
         ctx.fill();
-        ctx.restore();
       }
       ctx.fillStyle = CARD_IMAGE_COLORS.ink;
       ctx.textAlign = 'right';

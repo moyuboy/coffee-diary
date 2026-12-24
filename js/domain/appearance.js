@@ -13,27 +13,27 @@ const BEIJING_OFFSET_MS = 8 * 60 * 60 * 1000;
 export const SEASONS = Object.freeze({
   spring: Object.freeze({
     key: 'spring', label: '春', shortLabel: '春', months: Object.freeze([3, 4, 5]),
-    themeColor: '#F5F4F1',
-    accent: '#B43B3F', accentInk: '#A02E35', soft: '#F8E9EA',
-    tagline: ''
+    themeColor: '#FAF1EE', paper: '#FAF1EE', paperLight: '#FFFDFB',
+    accent: '#C2464B', accentInk: '#A6373D', soft: '#F8E3E4',
+    tagline: '春暖花开，适合点一杯带花香的'
   }),
   summer: Object.freeze({
     key: 'summer', label: '夏', shortLabel: '夏', months: Object.freeze([6, 7, 8]),
-    themeColor: '#F5F4F1',
-    accent: '#246B7C', accentInk: '#1B5665', soft: '#E5F1F3',
-    tagline: ''
+    themeColor: '#EFF6F4', paper: '#EFF6F4', paperLight: '#FFFFFF',
+    accent: '#23778A', accentInk: '#1C616F', soft: '#DFF0F2',
+    tagline: '盛夏蝉鸣，冰块碰着杯壁叮当作响'
   }),
   autumn: Object.freeze({
     key: 'autumn', label: '秋', shortLabel: '秋', months: Object.freeze([9, 10, 11]),
-    themeColor: '#F5F4F1',
-    accent: '#B43B22', accentInk: '#A3331C', soft: '#F7E8E2',
-    tagline: ''
+    themeColor: '#FAF3E7', paper: '#FAF3E7', paperLight: '#FFFCF6',
+    accent: '#C05A24', accentInk: '#9E4719', soft: '#F7E6D5',
+    tagline: '桂香栗子熟了，该喝一杯热拿铁'
   }),
   winter: Object.freeze({
     key: 'winter', label: '冬', shortLabel: '冬', months: Object.freeze([12, 1, 2]),
-    themeColor: '#F5F4F1',
-    accent: '#2F5D46', accentInk: '#264C39', soft: '#E7F0EA',
-    tagline: ''
+    themeColor: '#F3F3EC', paper: '#F3F3EC', paperLight: '#FFFDF7',
+    accent: '#356B50', accentInk: '#2B5941', soft: '#E3EFE6',
+    tagline: '天冷了，捧一杯热手冲暖手'
   })
 });
 
@@ -42,7 +42,7 @@ export const SEASON_KEYS = Object.freeze(['spring', 'summer', 'autumn', 'winter'
 /* 供设置下拉框使用的顺序选项：自动 + 四季。 */
 export const SEASON_OPTIONS = Object.freeze([
   Object.freeze({ value: 'auto', label: '自动（随月份）' }),
-  ...SEASON_KEYS.map(key => Object.freeze({ value: key, label: SEASONS[key].label }))
+  ...SEASON_KEYS.map(key => Object.freeze({ value: key, label: SEASONS[key].label + ' · ' + (key === 'spring' ? '山茶红' : key === 'summer' ? '青瓷蓝' : key === 'autumn' ? '栗橙' : '松针绿') }))
 ]);
 
 export function isSeasonKey(value) {
